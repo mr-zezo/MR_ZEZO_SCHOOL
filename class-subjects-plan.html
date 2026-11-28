@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>خطة المواد والفصول - منظومة مستر زيزو</title>
+    
+    <!-- خط Cairo والأيقونات الرسمية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- مكتبات Supabase & SheetJS & SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0f2b48;
+            --primary-light: #1e3a8a;
+            --gold: #d97706;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --border: #cbd5e1;
+            --success: #15803d;
+            --danger: #be123c;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            margin: 0; padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #0f172a;
+            padding: 10px;
+            min-height: 100vh;
+            padding-bottom: 45px;
+        }
+
+        .app-container { width: 100%; max-width: 1320px; margin: 0 auto; }
+
+        .top-nav {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-bottom: 4px solid var(--gold);
+        }
+
+        .btn-3d {
+            border-bottom: 3.5px solid rgba(0,0,0,0.25);
+            transition: all 0.12s ease;
+            cursor: pointer;
+        }
+        .btn-3d:active {
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+        }
+
+        /* كارت الفصل */
+        .class-plan-card {
+            background: #ffffff;
+            border: 1.5px solid var(--border);
+            border-top: 5px solid var(--primary);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 4px 12px rgba(15, 43, 72, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .class-plan-card.is-lower { border-top-color: #0284c7; }
+        .class-plan-card.is-upper { border-top-color: #d97706; }
+
+        /* خانة المادة والبحث */
+        .subject-slot-box {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+            transition: 0.15s;
+        }
+        .subject-slot-box.has-teacher {
+            background: #eff6ff;
+            border-color: #60a5fa;
+        }
+
+        .sub-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 900;
+            color: #0f2b48;
+        }
+
+        .search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .teacher-slot-input {
+            width: 100%;
+            height: 38px;
+            padding: 4px 10px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            background: #ffffff;
+            font-size: 13px;
+            font-weight: 900;
+            color: #0f2b48;
+            outline: none;
+            transition: 0.15s;
+        }
+        .teacher-slot-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(15, 43, 72, 0.12);
+        }
+        .has-teacher .teacher-slot-input {
+            border-color: #2563eb;
+            color: #1e3a8a;
+        }
+
+        .btn-clear-slot {
+            width: 34px;
+            height: 38px;
+            border-radius: 9px;
+            background: #fee2e2;
+            color: #be123c;
+            border: 1px solid #fecaca;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+        .btn-clear-slot:hover { background: #fecaca; }
+
+        /* القائمة المنسدلة للبحث */
+        .slot-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.25);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 2500;
+            display: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .slot-dropdown-item {
+            padding: 9px 11px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 800;
+        }
+        .slot-dropdown-item:hover, .slot-dropdown-item:active {
+            background: #dbeafe;
+            color: #1e3a8a;
+        }
+
+        /* نافذة العرض المجمع للطباعة والإكسيل */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
+            display: none; justify-content: center; align-items: center;
+            z-index: 3000; padding: 10px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #ffffff;
+            width: 100%; max-width: 1250px;
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            max-height: 92vh;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+        }
+
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1.5px solid #cbd5e1; border-radius: 12px; }
+        .matrix-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; min-width: 850px; }
+        .matrix-table th { background: var(--primary); color: white; padding: 9px 5px; font-weight: 900; border: 1px solid #334155; white-space: nowrap; }
+        .matrix-table td { padding: 7px 5px; border: 1px solid #cbd5e1; font-weight: 800; white-space: nowrap; }
+        .matrix-table tr:nth-child(even) { background: #f8fafc; }
+
+        .print-only { display: none; }
+        .swal2-container { z-index: 99999 !important; }
+
+        @media print {
+            @page { size: A4 landscape; margin: 7mm; }
+            body { background: white !important; padding: 0 !important; }
+            .no-print, #main-workspace, header { display: none !important; }
+            .modal-overlay { position: static !important; display: block !important; background: transparent !important; padding: 0 !important; }
+            .modal-box { max-height: none !important; box-shadow: none !important; border: none !important; max-width: 100% !important; }
+            .modal-head-hide-print { display: none !important; }
+            .table-responsive { overflow: visible !important; border: none !important; }
+            .matrix-table { min-width: 100% !important; font-size: 11px !important; border: 2px solid #000 !important; }
+            .matrix-table th { background: #0f2b48 !important; color: white !important; border: 1px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .matrix-table td { border: 1px solid #000 !important; }
+            .print-only { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container space-y-3">
+
+        <!-- 1. الشريط العلوي -->
+        <header class="top-nav rounded-2xl shadow-lg p-3.5 sm:p-4 flex flex-wrap justify-between items-center gap-3 no-print">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-yellow-300 text-2xl shrink-0">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-black leading-tight text-white">
+                        خطة المواد والمعلمين لكل فصل
+                    </h1>
+                    <p class="text-[11px] text-blue-200 font-bold">مدرسة الشهيد أشرف حبيب الابتدائية • إعداد: مستر زيزو</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="mode-badge" class="text-[11px] font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <i class="fa-solid fa-wifi"></i> متصل بالسحابة
+                </span>
+                <a href="schedule.html" class="btn-3d px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-black rounded-xl text-xs flex items-center gap-1 shadow">
+                    <i class="fa-solid fa-table-cells"></i> الجدول المدرسي
+                </a>
+                <a href="index.html" class="btn-3d px-3.5 py-1.5 bg-blue-800 hover:bg-blue-700 text-white font-black rounded-xl text-xs flex items-center gap-1 shadow">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </a>
+            </div>
+        </header>
+
+        <!-- 2. شريط الفلاتر والأزرار الرئيسية -->
+        <div id="main-workspace" class="space-y-3">
+            
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-3 no-print">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-black text-slate-600 mb-1">١. الصف الدراسي:</label>
+                        <select id="sel-grade-filter" onchange="onGradeFilterChange()" class="w-full p-2.5 bg-slate-50 border-2 border-blue-900 rounded-xl text-xs sm:text-sm font-black text-[#0f2b48] outline-none">
+                            <option value="ALL">جميع الصفوف (الأول ← السادس)</option>
+                            <optgroup label="الصفوف الأولى (٥ مواد)">
+                                <option value="الأول">الصف الأول</option>
+                                <option value="الثاني">الصف الثاني</option>
+                                <option value="الثالث">الصف الثالث</option>
+                            </optgroup>
+                            <optgroup label="الصفوف العليا (١١ مادة)">
+                                <option value="الرابع">الصف الرابع</option>
+                                <option value="الخامس">الصف الخامس</option>
+                                <option value="السادس">الصف السادس</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-black text-slate-600 mb-1">٢. تصفية بفصل محدد:</label>
+                        <select id="sel-class-filter" onchange="renderClassesCards()" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-black outline-none">
+                            <option value="ALL">كل فصول الصف المختار</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-black text-slate-600 mb-1">٣. بحث سريع باسم معلم أو فصل:</label>
+                        <input type="text" id="inp-quick-search" oninput="renderClassesCards()" placeholder="🔍 اكتب اسم المعلم أو الفصل..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold outline-none focus:border-blue-900">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="openSummaryMatrixModal()" class="btn-3d px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-table-list text-yellow-300"></i> كشف الخطة الشامل (طباعة / إكسيل)
+                        </button>
+                        <button type="button" onclick="loadAllData(true)" class="btn-3d px-3 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-arrows-rotate text-yellow-300"></i> استدعاء وتحديث
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="unsaved-indicator" class="hidden text-xs font-black text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
+                            يوجد تعديلات غير محفوظة
+                        </span>
+                        <button type="button" onclick="saveFullPlanToCloud(true)" id="btn-save-all" class="btn-3d px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-cloud-arrow-up text-yellow-300"></i> حفظ جميع التعديلات بالسحابة
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. حاوية كروت الفصول وموادها -->
+            <div id="classes-cards-container" class="space-y-4">
+                <div class="bg-white rounded-2xl p-10 text-center text-slate-400 font-bold border border-slate-200">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block text-blue-900"></i>
+                    جاري تحميل المعلمين والفصول وخطة المواد...
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ================= 4. نافذة كشف الخطة الشامل (تصفية بالمادة + طباعة + إكسيل) ================= -->
+    <div class="modal-overlay" id="summaryModal" onclick="if(event.target===this) closeSummaryMatrixModal()">
+        <div class="modal-box">
+            <div class="bg-[#0f2b48] text-white p-3.5 flex flex-wrap justify-between items-center gap-2 border-b-4 border-amber-500 modal-head-hide-print">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-yellow-300 text-lg"></i>
+                    <h3 class="text-sm sm:text-base font-black">كشف توزيع المعلمين على المواد والفصول</h3>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="matrix-stage-select" onchange="renderSummaryMatrixTable()" class="p-1.5 bg-blue-900 text-white border border-blue-400 rounded-lg text-xs font-black outline-none">
+                        <option value="lower">الصفوف الأولى (الأول - الثالث)</option>
+                        <option value="upper">الصفوف العليا (الرابع - السادس)</option>
+                    </select>
+                    <select id="matrix-subject-filter" onchange="renderSummaryMatrixTable()" class="p-1.5 bg-amber-600 text-white border border-amber-300 rounded-lg text-xs font-black outline-none">
+                        <option value="ALL">جميع المواد</option>
+                    </select>
+                    <button type="button" onclick="exportMatrixToExcel()" class="btn-3d px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-black flex items-center gap-1">
+                        <i class="fa-solid fa-file-excel"></i> إكسيل
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn-3d px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-black flex items-center gap-1">
+                        <i class="fa-solid fa-print"></i> طباعة
+                    </button>
+                    <button type="button" onclick="closeSummaryMatrixModal()" class="text-white text-2xl leading-none px-1">&times;</button>
+                </div>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-1 space-y-3">
+                <!-- ترويسة للطباعة فقط -->
+                <div class="print-only text-center border-b-2 border-black pb-2 mb-3">
+                    <h2 class="text-base font-black">مدرسة الشهيد أشرف حبيب الابتدائية — شئون العاملين والجدول</h2>
+                    <h3 class="text-sm font-black mt-1" id="print-matrix-title">كشف توزيع معلمي المواد على الفصول</h3>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="matrix-table" id="summary-matrix-table">
+                        <thead id="summary-matrix-thead"></thead>
+                        <tbody id="summary-matrix-tbody"></tbody>
+                    </table>
+                </div>
+
+                <!-- تذييل للطباعة -->
+                <div class="print-only grid grid-cols-3 gap-6 pt-6 text-center text-xs font-black">
+                    <div>مسئول الجدول المدرسي<br><br>.........................</div>
+                    <div>وكيل المدرسة<br><br>.........................</div>
+                    <div>يعتمد / مدير المدرسة<br><br>.........................</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= المحرك البرمجي ================= -->
+    <script>
+        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
+        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
+        const DB_VERSION = 2;
+        const PLAN_CAPSULE_ID = "class_subjects_teachers_plan";
+
+        // المواد المطلوبة بدقة حسب المرحلة
+        const LOWER_SUBJECTS = [
+            { key: "arabic",   name: "لغة عربية" },
+            { key: "math",     name: "رياضيات" },
+            { key: "english",  name: "انجليزى" },
+            { key: "religion", name: "دين" },
+            { key: "pe",       name: "تربية رياضية" }
+        ];
+
+        const UPPER_SUBJECTS = [
+            { key: "arabic",   name: "لغة عربية" },
+            { key: "math",     name: "رياضيات" },
+            { key: "science",  name: "علوم" },
+            { key: "social",   name: "دراسات" },
+            { key: "english",  name: "انجليزى" },
+            { key: "tech",     name: "تكنولوجيا" },
+            { key: "religion", name: "دين" },
+            { key: "pe",       name: "تربية رياضية" },
+            { key: "art",      name: "تربية فنية" },
+            { key: "skills",   name: "مهارات" },
+            { key: "music",    name: "موسيقى" }
+        ];
+
+        const ALL_GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+        const GRADE_NUM_MAP = { "الأول": "1", "الثاني": "2", "الثالث": "3", "الرابع": "4", "الخامس": "5", "السادس": "6" };
+
+        let ALL_TEACHERS = [];
+        let TEACHERS_BY_NID = new Map();
+        let CLASSES_LIST = []; // [{ className: "1/3", grade: "الثالث", gradeNum: 3, isLower: true }]
+        let SAVED_ASSIGNMENTS = {}; // { "1/3": { arabic: { nid, short_name, full_name }, ... } }
+        let HAS_UNSAVED = false;
+
+        const toAr = n => (n === 0 ? "٠" : (!n && n !== 0 ? "-" : String(n).replace(/[0-9]/g, w => ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][w])));
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function normalizeArabic(text) {
+            if (!text) return "";
+            return String(text)
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[\u064B-\u0652]/g, '')
+                .replace(/\u0640/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function normalizeClassDigits(str) {
+            if (!str) return '';
+            const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+            let s = String(str).trim();
+            for (let i = 0; i < 10; i++) s = s.replace(new RegExp(ar[i], 'g'), i);
+            return s.replace(/\s+/g, '');
+        }
+
+        function computeShortName(fullName, dbShortName = "") {
+            const savedShort = String(dbShortName || "").trim();
+            if (savedShort) return savedShort;
+
+            const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return "";
+            if (parts.length === 1) return parts[0];
+            if (parts[0] === "عبد" || parts[0] === "ابو" || parts[0] === "أبو") {
+                if (parts.length === 2) return `${parts[0]} ${parts[1]}`;
+                return `${parts[0]} ${parts[1]} ${parts[parts.length - 1]}`;
+            }
+            return `${parts[0]} ${parts[parts.length - 1]}`;
+        }
+
+        function matchStandardGrade(rawGrade) {
+            if (!rawGrade) return "";
+            let s = String(rawGrade).toUpperCase().trim();
+            if (s.includes("KG") || s.includes("كيجي") || s.includes("رياض")) return "";
+            let clean = s.replace(/الصف\s*/g, '').replace(/[أإآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+            if (clean.includes("1") || clean.includes("اول")) return "الأول";
+            if (clean.includes("2") || clean.includes("ثان")) return "الثاني";
+            if (clean.includes("3") || clean.includes("ثالث")) return "الثالث";
+            if (clean.includes("4") || clean.includes("رابع")) return "الرابع";
+            if (clean.includes("5") || clean.includes("خامس")) return "الخامس";
+            if (clean.includes("6") || clean.includes("سادس")) return "السادس";
+            return "";
+        }
+
+        function isLowerGrade(grade) {
+            return ["الأول", "الثاني", "الثالث"].includes(grade);
+        }
+
+        function getSubjectsForGrade(grade) {
+            return isLowerGrade(grade) ? LOWER_SUBJECTS : UPPER_SUBJECTS;
+        }
+
+        function openLocalDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
+                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
+                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function fetchCapsule(capsuleId) {
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            let resData = null;
+
+            if (mode === 'online') {
+                try {
+                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', capsuleId).maybeSingle();
+                    if (data && data.data) resData = data.data;
+                } catch(e) { console.warn(e); }
+            }
+
+            if (!resData) {
+                try {
+                    const db = await openLocalDB();
+                    if (db.objectStoreNames.contains('system_capsules')) {
+                        resData = await new Promise(resolve => {
+                            const tx = db.transaction('system_capsules', 'readonly');
+                            const req = tx.objectStore('system_capsules').get(capsuleId);
+                            req.onsuccess = () => resolve(req.result ? req.result.data : null);
+                            req.onerror = () => resolve(null);
+                        });
+                    }
+                } catch(e){}
+            }
+            return resData;
+        }
+
+        async function saveCapsule(capsuleId, payload) {
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+
+            try {
+                const db = await openLocalDB();
+                if (db.objectStoreNames.contains('system_capsules')) {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction('system_capsules', 'readwrite');
+                        tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                }
+            } catch(e){}
+
+            if (mode === 'online') {
+                let { error } = await sbClient.from('system_capsules').upsert({
+                    id: capsuleId,
+                    data: payload,
+                    updatedat: new Date().toLocaleString('ar-EG')
+                }, { onConflict: 'id' });
+
+                if (error) {
+                    const r2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
+                    if (r2.error) throw r2.error;
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            const badge = document.getElementById('mode-badge');
+            if (mode === 'offline') {
+                badge.className = "text-[11px] font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300";
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+            }
+            await loadAllData();
+        });
+
+        // ================= تحميل المعلمين والفصول والخطة المحفوظة =================
+        async function loadAllData(showToast = false) {
+            try {
+                const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+                let regTeachers = [];
+                let conTeachers = [];
+                let allStudents = [];
+
+                if (mode === 'offline') {
+                    const db = await openLocalDB();
+                    const readStore = (sName) => new Promise(res => {
+                        if (!db.objectStoreNames.contains(sName)) return res([]);
+                        const tx = db.transaction(sName, 'readonly');
+                        const req = tx.objectStore(sName).getAll();
+                        req.onsuccess = () => res(req.result || []);
+                        req.onerror = () => res([]);
+                    });
+                    [regTeachers, conTeachers, allStudents] = await Promise.all([
+                        readStore('teachers'), readStore('contract_teachers'), readStore('students')
+                    ]);
+                } else {
+                    const [resT, resC] = await Promise.all([
+                        sbClient.from('teachers').select('nid, name, short_name, subject, emp_status, cadre_job'),
+                        sbClient.from('contract_teachers').select('nid, name, subject, status')
+                    ]);
+                    regTeachers = resT.data || [];
+                    conTeachers = resC.data || [];
+
+                    // جلب كل التلاميذ لاستخراج الفصول الفعلية بالمدرسة
+                    let start = 0;
+                    const step = 1000;
+                    let hasMore = true;
+                    while (hasMore) {
+                        const { data, error } = await sbClient.from('students').select('grade, class, transfer_type').range(start, start + step - 1);
+                        if (error || !data || data.length === 0) break;
+                        allStudents = allStudents.concat(data);
+                        start += step;
+                        if (data.length < step) hasMore = false;
+                    }
+                }
+
+                // 1. بناء قائمة المعلمين النشطين بالاسم المختصر كما في القاعدة
+                const seenNid = new Set();
+                const tList = [];
+
+                regTeachers.forEach(t => {
+                    const st = (t.emp_status || "على رأس العمل").trim();
+                    const job = (t.cadre_job || "").trim();
+                    const isOut = ["معاش", "متوفى", "تم نقله", "منهي خدمته"].includes(st);
+                    const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
+                    if (!isOut && !isWorker && t.name && t.nid && !seenNid.has(t.nid)) {
+                        seenNid.add(t.nid);
+                        tList.push({
+                            nid: String(t.nid),
+                            name: t.name.trim(),
+                            short_name: computeShortName(t.name, t.short_name),
+                            subject: (t.subject || "").trim(),
+                            isContract: st === "مؤقت"
+                        });
+                    }
+                });
+
+                conTeachers.forEach(t => {
+                    const st = (t.status || "يعمل").trim();
+                    if (st !== "موقوف" && t.name && t.nid && !seenNid.has(t.nid)) {
+                        seenNid.add(t.nid);
+                        tList.push({
+                            nid: String(t.nid),
+                            name: t.name.trim(),
+                            short_name: computeShortName(t.name, ""),
+                            subject: (t.subject || "").trim(),
+                            isContract: true
+                        });
+                    }
+                });
+
+                tList.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+                ALL_TEACHERS = tList;
+                TEACHERS_BY_NID.clear();
+                ALL_TEACHERS.forEach(t => TEACHERS_BY_NID.set(t.nid, t));
+
+                // 2. استخراج كافة الفصول من خطة المدرسة والطلاب
+                const [schoolInfo, savedPlan] = await Promise.all([
+                    fetchCapsule('school_info'),
+                    fetchCapsule(PLAN_CAPSULE_ID)
+                ]);
+
+                const classesMap = new Map(); // className -> { className, grade, gradeNum, isLower }
+
+                // من بيانات التلاميذ
+                allStudents.forEach(s => {
+                    if (s.transfer_type === "محول من") return;
+                    const g = matchStandardGrade(s.grade);
+                    if (!g) return;
+                    const cls = normalizeClassDigits(s.class);
+                    if (!cls) return;
+                    if (!classesMap.has(cls)) {
+                        classesMap.set(cls, {
+                            className: cls,
+                            grade: g,
+                            gradeNum: Number(GRADE_NUM_MAP[g]),
+                            isLower: isLowerGrade(g)
+                        });
+                    }
+                });
+
+                // استكمال الفصول من إعدادات school_info إن وجدت
+                const infoKeys = { "الأول": "cls_g1", "الثاني": "cls_g2", "الثالث": "cls_g3", "الرابع": "cls_g4", "الخامس": "cls_g5", "السادس": "cls_g6" };
+                ALL_GRADES.forEach(g => {
+                    const gNum = GRADE_NUM_MAP[g];
+                    const countFromInfo = schoolInfo && schoolInfo[infoKeys[g]] ? parseInt(schoolInfo[infoKeys[g]], 10) : 0;
+                    const existingCount = Array.from(classesMap.values()).filter(c => c.grade === g).length;
+                    const targetCount = countFromInfo || (existingCount > 0 ? existingCount : 5);
+                    for (let i = 1; i <= targetCount; i++) {
+                        const cls = `${i}/${gNum}`;
+                        if (!classesMap.has(cls)) {
+                            classesMap.set(cls, {
+                                className: cls,
+                                grade: g,
+                                gradeNum: Number(gNum),
+                                isLower: isLowerGrade(g)
+                            });
+                        }
+                    }
+                });
+
+                CLASSES_LIST = Array.from(classesMap.values()).sort((a, b) => {
+                    if (a.gradeNum !== b.gradeNum) return a.gradeNum - b.gradeNum;
+                    return a.className.localeCompare(b.className, 'en', { numeric: true });
+                });
+
+                // 3. استرجاع الخطة المحفوظة ومزامنة الأسماء المختصرة الحالية من القاعدة
+                SAVED_ASSIGNMENTS = (savedPlan && typeof savedPlan === 'object' && !Array.isArray(savedPlan)) ? savedPlan : {};
+                for (const clsKey in SAVED_ASSIGNMENTS) {
+                    const subs = SAVED_ASSIGNMENTS[clsKey];
+                    for (const sKey in subs) {
+                        const entry = subs[sKey];
+                        if (entry && entry.nid && TEACHERS_BY_NID.has(String(entry.nid))) {
+                            const latestTeacher = TEACHERS_BY_NID.get(String(entry.nid));
+                            entry.short_name = latestTeacher.short_name;
+                            entry.full_name = latestTeacher.name;
+                        }
+                    }
+                }
+
+                HAS_UNSAVED = false;
+                updateUnsavedIndicator();
+                populateClassFilter();
+                renderClassesCards();
+
+                if (showToast) {
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم تحديث الفصول والمعلمين والخطة المحفوظة', timer: 1300, showConfirmButton: false });
+                }
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire('خطأ', 'تعذر تحميل البيانات: ' + err.message, 'error');
+            }
+        }
+
+        function onGradeFilterChange() {
+            populateClassFilter();
+            renderClassesCards();
+        }
+
+        function populateClassFilter() {
+            const gFilter = document.getElementById('sel-grade-filter').value;
+            const clsSel = document.getElementById('sel-class-filter');
+            const prev = clsSel.value;
+
+            const filtered = CLASSES_LIST.filter(c => gFilter === 'ALL' || c.grade === gFilter);
+            clsSel.innerHTML = `<option value="ALL">كل فصول الصف (${toAr(filtered.length)})</option>` +
+                filtered.map(c => `<option value="${c.className}">فصل ${c.className} (الصف ${c.grade})</option>`).join('');
+
+            if (filtered.some(c => c.className === prev)) clsSel.value = prev;
+        }
+
+        function updateUnsavedIndicator() {
+            document.getElementById('unsaved-indicator').classList.toggle('hidden', !HAS_UNSAVED);
+        }
+
+        // ================= رسم كروت الفصول وبداخلها المواد وحقول البحث =================
+        function renderClassesCards() {
+            const container = document.getElementById('classes-cards-container');
+            const gFilter = document.getElementById('sel-grade-filter').value;
+            const cFilter = document.getElementById('sel-class-filter').value;
+            const q = normalizeArabic(document.getElementById('inp-quick-search').value || '');
+
+            const visibleClasses = CLASSES_LIST.filter(c => {
+                if (gFilter !== 'ALL' && c.grade !== gFilter) return false;
+                if (cFilter !== 'ALL' && c.className !== cFilter) return false;
+                if (q) {
+                    const clsMatch = normalizeArabic(c.className).includes(q) || normalizeArabic(c.grade).includes(q);
+                    const clsData = SAVED_ASSIGNMENTS[c.className] || {};
+                    const teacherMatch = Object.values(clsData).some(entry =>
+                        entry && (normalizeArabic(entry.short_name).includes(q) || normalizeArabic(entry.full_name).includes(q))
+                    );
+                    if (!clsMatch && !teacherMatch) return false;
+                }
+                return true;
+            });
+
+            if (visibleClasses.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">لا توجد فصول مطابقة للبحث.</div>`;
+                return;
+            }
+
+            let html = "";
+
+            visibleClasses.forEach(clsObj => {
+                const subjects = getSubjectsForGrade(clsObj.grade);
+                const clsAssign = SAVED_ASSIGNMENTS[clsObj.className] || {};
+                const filledCount = subjects.filter(s => clsAssign[s.key] && clsAssign[s.key].short_name).length;
+                const safeClsId = clsObj.className.replace(/[^a-zA-Z0-9]/g, '_');
+
+                const slotsHtml = subjects.map(sub => {
+                    const assigned = clsAssign[sub.key] || null;
+                    const shortVal = assigned ? (assigned.short_name || '') : '';
+                    const hasVal = shortVal !== '';
+
+                    return `
+                        <div class="subject-slot-box ${hasVal ? 'has-teacher' : ''}" id="slot-box-${safeClsId}-${sub.key}">
+                            <div class="sub-label-row">
+                                <span><i class="fa-solid fa-book text-[10px] text-amber-600 ml-1"></i> ${sub.name}</span>
+                                <span class="text-[10px] ${hasVal ? 'text-emerald-700' : 'text-slate-400'}" id="slot-badge-${safeClsId}-${sub.key}">
+                                    ${hasVal ? '✔️ مسكن' : 'فارغ'}
+                                </span>
+                            </div>
+
+                            <div class="search-wrap">
+                                <input type="text"
+                                       class="teacher-slot-input"
+                                       id="inp-${safeClsId}-${sub.key}"
+                                       value="${esc(shortVal)}"
+                                       placeholder="ابحث عن المعلم..."
+                                       autocomplete="off"
+                                       onfocus="openTeacherSlotDropdown('${clsObj.className}', '${sub.key}', '${safeClsId}', this.value)"
+                                       oninput="onTeacherSlotInput('${clsObj.className}', '${sub.key}', '${safeClsId}', this.value)"
+                                       onblur="scheduleCloseSlotDropdown('${safeClsId}', '${sub.key}')">
+                                <button type="button"
+                                        class="btn-clear-slot"
+                                        title="مسح المعلم من المادة"
+                                        onmousedown="event.preventDefault(); clearSubjectSlot('${clsObj.className}', '${sub.key}', '${safeClsId}')">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                                <div class="slot-dropdown" id="dd-${safeClsId}-${sub.key}"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="class-plan-card ${clsObj.isLower ? 'is-lower' : 'is-upper'}">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-3 py-1 rounded-xl bg-[#0f2b48] text-yellow-300 text-sm font-black">فصل ${clsObj.className}</span>
+                                <span class="text-xs sm:text-sm font-black text-slate-700">الصف ${clsObj.grade}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${clsObj.isLower ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                                    ${clsObj.isLower ? 'صفوف أولى (٥ مواد)' : 'صفوف عليا (١١ مادة)'}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-black px-2.5 py-1 rounded-lg ${filledCount === subjects.length ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}" id="cls-count-${safeClsId}">
+                                    ${toAr(filledCount)} / ${toAr(subjects.length)} مادة
+                                </span>
+                                <button type="button" onclick="saveFullPlanToCloud(true)" class="btn-3d px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-black flex items-center gap-1">
+                                    <i class="fa-solid fa-floppy-disk"></i> حفظ
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                            ${slotsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // ================= محرك البحث الذكي واختيار المعلم بالاسم المختصر =================
+        let blurTimers = {};
+
+        function searchTeachersForSlot(query) {
+            const q = normalizeArabic(query);
+            if (!q) return ALL_TEACHERS.slice(0, 25);
+
+            return ALL_TEACHERS.filter(t => {
+                const nFull = normalizeArabic(t.name);
+                const nShort = normalizeArabic(t.short_name);
+                if (nShort.startsWith(q) || nFull.startsWith(q)) return true;
+                return nFull.split(' ').some(w => w.startsWith(q));
+            }).sort((a, b) => {
+                const aS = normalizeArabic(a.short_name).startsWith(q) || normalizeArabic(a.name).startsWith(q);
+                const bS = normalizeArabic(b.short_name).startsWith(q) || normalizeArabic(b.name).startsWith(q);
+                if (aS && !bS) return -1;
+                if (!aS && bS) return 1;
+                return a.name.localeCompare(b.name, 'ar');
+            }).slice(0, 20);
+        }
+
+        function openTeacherSlotDropdown(className, subKey, safeClsId, val) {
+            const key = `${safeClsId}_${subKey}`;
+            if (blurTimers[key]) clearTimeout(blurTimers[key]);
+            renderSlotDropdownItems(className, subKey, safeClsId, val);
+        }
+
+        function onTeacherSlotInput(className, subKey, safeClsId, val) {
+            // إذا مسح المستخدم النص يدوياً يتم تفريغ الحجز السابق
+            if (!val.trim()) {
+                if (SAVED_ASSIGNMENTS[className] && SAVED_ASSIGNMENTS[className][subKey]) {
+                    delete SAVED_ASSIGNMENTS[className][subKey];
+                    HAS_UNSAVED = true;
+                    updateUnsavedIndicator();
+                    updateSlotVisualState(className, subKey, safeClsId, false);
+                }
+            }
+            renderSlotDropdownItems(className, subKey, safeClsId, val);
+        }
+
+        function renderSlotDropdownItems(className, subKey, safeClsId, query) {
+            const dd = document.getElementById(`dd-${safeClsId}-${subKey}`);
+            if (!dd) return;
+
+            const matches = searchTeachersForSlot(query);
+            if (matches.length === 0) {
+                dd.innerHTML = `<div class="p-3 text-center text-xs font-bold text-slate-400">لا يوجد معلم مطابق</div>`;
+            } else {
+                dd.innerHTML = matches.map(t => `
+                    <div class="slot-dropdown-item" onmousedown="event.preventDefault(); chooseTeacherForSlot('${esc(className)}', '${subKey}', '${safeClsId}', '${esc(t.nid)}')">
+                        <div class="min-w-0">
+                            <div class="font-black text-[#0f2b48] truncate">${esc(t.short_name)}</div>
+                            <div class="text-[10px] text-slate-500 truncate">${esc(t.name)}</div>
+                        </div>
+                        <span class="text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded shrink-0">${esc(t.subject || 'عام')}</span>
+                    </div>
+                `).join('');
+            }
+            dd.style.display = 'block';
+        }
+
+        function scheduleCloseSlotDropdown(safeClsId, subKey) {
+            const key = `${safeClsId}_${subKey}`;
+            blurTimers[key] = setTimeout(() => {
+                const dd = document.getElementById(`dd-${safeClsId}-${subKey}`);
+                if (dd) dd.style.display = 'none';
+            }, 180);
+        }
+
+        function chooseTeacherForSlot(className, subKey, safeClsId, nid) {
+            const teacher = TEACHERS_BY_NID.get(String(nid));
+            if (!teacher) return;
+
+            if (!SAVED_ASSIGNMENTS[className]) SAVED_ASSIGNMENTS[className] = {};
+            SAVED_ASSIGNMENTS[className][subKey] = {
+                nid: teacher.nid,
+                short_name: teacher.short_name,
+                full_name: teacher.name
+            };
+
+            const inp = document.getElementById(`inp-${safeClsId}-${subKey}`);
+            if (inp) inp.value = teacher.short_name; // الكتابة بالاسم المختصر كما في القاعدة
+
+            const dd = document.getElementById(`dd-${safeClsId}-${subKey}`);
+            if (dd) dd.style.display = 'none';
+
+            HAS_UNSAVED = true;
+            updateUnsavedIndicator();
+            updateSlotVisualState(className, subKey, safeClsId, true);
+        }
+
+        function clearSubjectSlot(className, subKey, safeClsId) {
+            if (SAVED_ASSIGNMENTS[className] && SAVED_ASSIGNMENTS[className][subKey]) {
+                delete SAVED_ASSIGNMENTS[className][subKey];
+            }
+            const inp = document.getElementById(`inp-${safeClsId}-${subKey}`);
+            if (inp) inp.value = '';
+            const dd = document.getElementById(`dd-${safeClsId}-${subKey}`);
+            if (dd) dd.style.display = 'none';
+
+            HAS_UNSAVED = true;
+            updateUnsavedIndicator();
+            updateSlotVisualState(className, subKey, safeClsId, false);
+        }
+
+        function updateSlotVisualState(className, subKey, safeClsId, hasVal) {
+            const box = document.getElementById(`slot-box-${safeClsId}-${subKey}`);
+            const badge = document.getElementById(`slot-badge-${safeClsId}-${subKey}`);
+            if (box) box.classList.toggle('has-teacher', hasVal);
+            if (badge) {
+                badge.innerText = hasVal ? '✔️ مسكن' : 'فارغ';
+                badge.className = `text-[10px] ${hasVal ? 'text-emerald-700' : 'text-slate-400'}`;
+            }
+
+            const clsObj = CLASSES_LIST.find(c => c.className === className);
+            if (clsObj) {
+                const subjects = getSubjectsForGrade(clsObj.grade);
+                const clsAssign = SAVED_ASSIGNMENTS[className] || {};
+                const filledCount = subjects.filter(s => clsAssign[s.key] && clsAssign[s.key].short_name).length;
+                const cntEl = document.getElementById(`cls-count-${safeClsId}`);
+                if (cntEl) {
+                    cntEl.innerText = `${toAr(filledCount)} / ${toAr(subjects.length)} مادة`;
+                    cntEl.className = `text-xs font-black px-2.5 py-1 rounded-lg ${filledCount === subjects.length ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`;
+                }
+            }
+        }
+
+        // ================= حفظ الخطة بالكامل في Supabase =================
+        async function saveFullPlanToCloud(showToast = true) {
+            const btn = document.getElementById('btn-save-all');
+            const oldHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...`;
+
+            try {
+                // تنظيف الكائنات الفارغة قبل الحفظ
+                const cleanPayload = {};
+                for (const clsKey in SAVED_ASSIGNMENTS) {
+                    const subObj = SAVED_ASSIGNMENTS[clsKey];
+                    const cleanSubs = {};
+                    for (const sKey in subObj) {
+                        if (subObj[sKey] && subObj[sKey].short_name) {
+                            cleanSubs[sKey] = subObj[sKey];
+                        }
+                    }
+                    if (Object.keys(cleanSubs).length > 0) {
+                        cleanPayload[clsKey] = cleanSubs;
+                    }
+                }
+
+                await saveCapsule(PLAN_CAPSULE_ID, cleanPayload);
+                SAVED_ASSIGNMENTS = cleanPayload;
+                HAS_UNSAVED = false;
+                updateUnsavedIndicator();
+
+                if (showToast) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'تم حفظ خطة المواد والمعلمين بنجاح!',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                Swal.fire('خطأ', 'تعذر الحفظ: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        }
+
+        // ================= كشف الخطة الشامل (عرض جدولي + فلتر مادة + طباعة + إكسيل) =================
+        function openSummaryMatrixModal() {
+            const gFilter = document.getElementById('sel-grade-filter').value;
+            const stageSel = document.getElementById('matrix-stage-select');
+            if (['الرابع', 'الخامس', 'السادس'].includes(gFilter)) stageSel.value = 'upper';
+            else stageSel.value = 'lower';
+
+            populateMatrixSubjectFilter();
+            renderSummaryMatrixTable();
+            document.getElementById('summaryModal').classList.add('active');
+        }
+
+        function closeSummaryMatrixModal() {
+            document.getElementById('summaryModal').classList.remove('active');
+        }
+
+        function populateMatrixSubjectFilter() {
+            const stage = document.getElementById('matrix-stage-select').value;
+            const subjects = (stage === 'lower') ? LOWER_SUBJECTS : UPPER_SUBJECTS;
+            const subFilter = document.getElementById('matrix-subject-filter');
+            const prev = subFilter.value;
+
+            subFilter.innerHTML = `<option value="ALL">جميع المواد (${toAr(subjects.length)})</option>` +
+                subjects.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+
+            if (subjects.some(s => s.key === prev)) subFilter.value = prev;
+            else subFilter.value = 'ALL';
+        }
+
+        document.getElementById('matrix-stage-select').addEventListener('change', () => {
+            populateMatrixSubjectFilter();
+            renderSummaryMatrixTable();
+        });
+
+        function renderSummaryMatrixTable() {
+            const stage = document.getElementById('matrix-stage-select').value;
+            const subFilter = document.getElementById('matrix-subject-filter').value;
+            const allStageSubjects = (stage === 'lower') ? LOWER_SUBJECTS : UPPER_SUBJECTS;
+            const visibleSubjects = (subFilter === 'ALL') ? allStageSubjects : allStageSubjects.filter(s => s.key === subFilter);
+
+            const stageClasses = CLASSES_LIST.filter(c => (stage === 'lower') ? c.isLower : !c.isLower);
+
+            const stageTitle = stage === 'lower' ? 'الصفوف الأولى (الأول - الثالث)' : 'الصفوف العليا (الرابع - السادس)';
+            const subTitle = subFilter === 'ALL' ? 'جميع المواد' : (allStageSubjects.find(s => s.key === subFilter)?.name || '');
+            document.getElementById('print-matrix-title').innerText = `كشف معلمي (${subTitle}) — ${stageTitle}`;
+
+            const thead = document.getElementById('summary-matrix-thead');
+            const tbody = document.getElementById('summary-matrix-tbody');
+
+            thead.innerHTML = `
+                <tr>
+                    <th style="width:35px;">م</th>
+                    <th style="width:75px;">الفصل</th>
+                    <th style="width:80px;">الصف</th>
+                    ${visibleSubjects.map(s => `<th>${s.name}</th>`).join('')}
+                </tr>
+            `;
+
+            if (stageClasses.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${3 + visibleSubjects.length}" class="p-6 text-slate-400">لا توجد فصول مسجلة.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = stageClasses.map((c, idx) => {
+                const clsAssign = SAVED_ASSIGNMENTS[c.className] || {};
+                const cells = visibleSubjects.map(s => {
+                    const entry = clsAssign[s.key];
+                    return entry && entry.short_name
+                        ? `<td class="text-[#0f2b48] font-black">${esc(entry.short_name)}</td>`
+                        : `<td class="text-slate-300">-</td>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td>${toAr(idx + 1)}</td>
+                        <td class="bg-slate-50 font-black text-blue-950">${c.className}</td>
+                        <td>الصف ${c.grade}</td>
+                        ${cells}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportMatrixToExcel() {
+            const table = document.getElementById('summary-matrix-table');
+            const stage = document.getElementById('matrix-stage-select').value;
+            const stageLabel = stage === 'lower' ? 'الصفوف_الأولى' : 'الصفوف_العليا';
+            const wb = XLSX.utils.table_to_book(table, { raw: true });
+            if (!wb.Sheets[wb.SheetNames[0]]['!views']) wb.Sheets[wb.SheetNames[0]]['!views'] = [];
+            wb.Sheets[wb.SheetNames[0]]['!views'].push({ rightToLeft: true });
+            XLSX.writeFile(wb, `خطة_المواد_والمعلمين_${stageLabel}.xlsx`);
+        }
+
+        window.addEventListener('beforeunload', (e) => {
+            if (HAS_UNSAVED) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    </script>
+</body>
+</html>
