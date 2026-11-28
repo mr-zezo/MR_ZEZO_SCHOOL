@@ -77,7 +77,7 @@
             box-shadow: 0 4px 12px rgba(15, 43, 72, 0.25);
         }
 
-        /* صفوف المستويات الرأسية المخصصة للموبايل (أسفل بعض بتتابع) */
+        /* صفوف المستويات الرأسية المخصصة للموبايل */
         .level-row-card {
             border-radius: 14px;
             padding: 10px 14px;
@@ -162,20 +162,19 @@
                 </div>
             </div>
 
-            <!-- بادج مستر زيزو الملكي -->
             <div class="flex items-center gap-2">
                 <div class="px-2.5 py-1 rounded-xl bg-white/10 border border-white/20 text-[11px] font-black text-amber-300 flex items-center gap-1 shadow-inner">
                     <i class="fa-solid fa-award text-yellow-300"></i>
                     <span>إعداد: مستر زيزو</span>
                 </div>
 
-                <button type="button" onclick="loadAllStudentsFromDatabase(true)" class="text-xs bg-white/10 hover:bg-white/20 p-2 rounded-xl text-white font-black flex items-center border border-white/20 transition" title="تحديث البيانات">
+                <button type="button" onclick="loadAllCoreData(true)" class="text-xs bg-white/10 hover:bg-white/20 p-2 rounded-xl text-white font-black flex items-center border border-white/20 transition" title="تحديث البيانات">
                     <i class="fa-solid fa-arrows-rotate text-yellow-300"></i>
                 </button>
             </div>
         </header>
 
-        <!-- 2. شريط التبويبات الرئيسي (تأمين الإحصاء والسجل برقم سري) -->
+        <!-- 2. شريط التبويبات الرئيسي (تأمين الإحصاء وسجل الأيام برقم سري 2026) -->
         <nav class="grid grid-cols-3 gap-1.5 no-print">
             <button type="button" class="tab-btn active" onclick="switchTab('entry')" id="tab-entry">
                 <i class="fa-solid fa-square-pen text-amber-500"></i>
@@ -200,7 +199,7 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[11px] font-black text-slate-600 mb-1">تاريخ اليوم:</label>
-                        <input type="date" id="entry-date" onchange="onClassOrDateChanged()" class="w-full p-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs font-black text-center outline-none focus:border-blue-900">
+                        <input type="date" id="entry-date" onchange="onEntryDateChanged(this.value)" class="w-full p-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs font-black text-center outline-none focus:border-blue-900">
                     </div>
 
                     <div>
@@ -221,6 +220,14 @@
                         <select id="entry-class" onchange="onClassOrDateChanged()" disabled class="w-full p-2 bg-slate-100 border-2 border-slate-300 rounded-xl text-xs font-black text-blue-950 outline-none focus:border-blue-900 disabled:opacity-60 disabled:cursor-not-allowed">
                             <option value="" disabled selected>-- اختر الصف أولاً --</option>
                         </select>
+                    </div>
+                </div>
+
+                <!-- 🌟 شريط عرض اسم معلم اللغة العربية للفصل فقط (بدون رقم تليفون) 🌟 -->
+                <div id="dsp-arabic-teacher-bar" class="hidden p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between gap-2 text-xs font-black text-indigo-950">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fa-solid fa-chalkboard-user text-indigo-600 text-sm shrink-0"></i>
+                        <span class="truncate">معلم اللغة العربية: <b id="dsp-arabic-teacher-name" class="text-blue-950">-</b></span>
                     </div>
                 </div>
 
@@ -298,7 +305,7 @@
 
                 <!-- ⚠️ شريط التنبيه الذكي للمطابقة مع الحاضرين ⚠️ -->
                 <div id="balance-alert-box" class="p-3 rounded-xl text-xs font-black border transition flex items-center justify-between gap-2">
-                    <span>يرجى اختيار الصف والفصل للبدء في الرصد.</span>
+                    <span>يرجى اختيار الصف الدراسي والفصل للبدء في الرصد.</span>
                 </div>
 
                 <!-- زر الحفظ المباشر في السحابة -->
@@ -396,19 +403,41 @@
 
         </section>
 
-        <!-- ================= 📋 التبويب 3: السجل والاستدعاء (برقم سري 2026) 📋 ================= -->
+        <!-- ================= 📋 التبويب 3: سجل الأيام (برقم سري 2026) 📋 ================= -->
         <section id="sec-history" class="space-y-3 hidden">
             
-            <div class="card-m space-y-3 border-t-4 border-t-amber-500">
+            <!-- شريط تحديد التاريخ داخل سجل الأيام -->
+            <div class="card-m p-3 flex justify-between items-center gap-2 border-t-4 border-t-blue-900">
+                <label class="text-xs font-black text-[#0f2b48] flex items-center gap-1.5">
+                    <i class="fa-regular fa-calendar-days text-blue-700"></i> عرض سجل تاريخ:
+                </label>
+                <input type="date" id="history-date-picker" onchange="onEntryDateChanged(this.value)" class="p-2 bg-slate-50 border-2 border-blue-400 rounded-xl text-xs font-black outline-none text-blue-950">
+            </div>
+
+            <!-- كارت 1: الفصول غير المسجلة لهذا اليوم + معلم اللغة العربية + رقم الموبايل -->
+            <div class="card-m space-y-2.5 border-t-4 border-t-rose-600">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h3 class="text-xs sm:text-sm font-black text-rose-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                        الفصول غير المسجلة لليوم المختار:
+                    </h3>
+                    <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800" id="unrecorded-total-classes">٠ فصل</span>
+                </div>
+
+                <div id="unrecorded-classes-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+            </div>
+
+            <!-- كارت 2: الفصول المسجلة لليوم -->
+            <div class="card-m space-y-2.5 border-t-4 border-t-amber-500">
                 <div class="flex justify-between items-center border-b pb-2">
                     <h3 class="text-xs sm:text-sm font-black text-[#0f2b48] flex items-center gap-1.5">
                         <i class="fa-solid fa-clock-rotate-left text-amber-600"></i>
-                        سجل الفصول المسجلة لتاريخ اليوم المحدد
+                        الفصول المسجلة لليوم المختار:
                     </h3>
-                    <span class="text-xs font-bold text-slate-500" id="history-total-classes">٠ فصل مسجل</span>
+                    <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800" id="history-total-classes">٠ فصل مسجل</span>
                 </div>
 
-                <div id="history-records-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                <div id="history-records-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
             </div>
 
         </section>
@@ -421,11 +450,18 @@
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
+        const DB_VERSION = 2;
         const SECURITY_PIN = "2026";
-        let IS_SECURITY_UNLOCKED = false; // فك قفل التبويبات المؤمنة
+        const PLAN_CAPSULE_ID = "class_subjects_teachers_plan";
+        let IS_SECURITY_UNLOCKED = false;
         
-        let ALL_ACTIVE_STUDENTS = []; 
-        let CURRENT_DAY_RECORDS = []; 
+        let ALL_ACTIVE_STUDENTS = [];
+        let ALL_ACTIVE_CLASSES = [];
+        let TEACHERS_INFO_MAP = new Map();
+        let CLASS_TEACHERS_PLAN = {};
+        let SCHEDULE_ARABIC_MAP = new Map();
+        let CURRENT_DAY_RECORDS = [];
 
         const GRADE_DIGIT_MAP = {
             "الأول": "1",
@@ -439,6 +475,7 @@
         const ALL_GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
 
         const toAr = n => (n === 0 ? "٠" : (!n && n !== 0 ? "-" : String(n).replace(/[0-9]/g, w => ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][w])));
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
         function normalizeDigits(str) {
             if (!str) return '';
@@ -448,10 +485,123 @@
             return s.replace(/\s+/g, '');
         }
 
+        function normalizeClassKey(str) {
+            if (!str) return '';
+            let s = normalizeDigits(str);
+            s = s.replace(/فصل/g, '').replace(/[Dد]/gi, '').replace(/\\/g, '/').replace(/\s+/g, '');
+            return s;
+        }
+
+        function parseJsonSafe(val, fallback) {
+            if (!val) return fallback;
+            if (typeof val === 'object') return val;
+            if (typeof val === 'string') {
+                try { return JSON.parse(val); } catch (e) { return fallback; }
+            }
+            return fallback;
+        }
+
+        function openLocalDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
+                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
+                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function readStoreFromIndexedDB(storeName) {
+            try {
+                const db = await openLocalDB();
+                if (!db.objectStoreNames.contains(storeName)) return [];
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(storeName, 'readonly');
+                    const req = tx.objectStore(storeName).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+            } catch (e) { return []; }
+        }
+
+        async function readCapsuleBoth(capsuleId) {
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            let cloudData = null;
+            let localData = null;
+
+            if (mode === 'online') {
+                try {
+                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', capsuleId).maybeSingle();
+                    if (data && data.data) cloudData = parseJsonSafe(data.data, null);
+                } catch (e) { console.warn(e); }
+            }
+
+            try {
+                const db = await openLocalDB();
+                if (db.objectStoreNames.contains('system_capsules')) {
+                    const rec = await new Promise((resolve) => {
+                        const tx = db.transaction('system_capsules', 'readonly');
+                        const req = tx.objectStore('system_capsules').get(capsuleId);
+                        req.onsuccess = () => resolve(req.result ? req.result.data : null);
+                        req.onerror = () => resolve(null);
+                    });
+                    if (rec) localData = parseJsonSafe(rec, null);
+                }
+            } catch (e) {}
+
+            return (mode === 'offline') ? (localData || cloudData) : (cloudData || localData);
+        }
+
+        async function saveCapsuleBoth(capsuleId, payload) {
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+
+            try {
+                const db = await openLocalDB();
+                if (db.objectStoreNames.contains('system_capsules')) {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction('system_capsules', 'readwrite');
+                        tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                }
+            } catch (e) {}
+
+            if (mode === 'online') {
+                let { error } = await sbClient.from('system_capsules').upsert({
+                    id: capsuleId,
+                    data: payload,
+                    updatedat: new Date().toLocaleString('ar-EG')
+                }, { onConflict: 'id' });
+
+                if (error) {
+                    const res2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
+                    if (res2.error) throw res2.error;
+                }
+            }
+        }
+
+        function computeShortName(fullName, dbShortName = "") {
+            const savedShort = String(dbShortName || "").trim();
+            if (savedShort) return savedShort;
+
+            const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return "";
+            if (parts.length === 1) return parts[0];
+            if (parts[0] === "عبد" || parts[0] === "ابو" || parts[0] === "أبو") {
+                if (parts.length === 2) return `${parts[0]} ${parts[1]}`;
+                return `${parts[0]} ${parts[1]} ${parts[parts.length - 1]}`;
+            }
+            return `${parts[0]} ${parts[parts.length - 1]}`;
+        }
+
         function matchStandardGrade(rawGrade) {
             if (!rawGrade) return "";
             let s = String(rawGrade).toUpperCase().trim();
-            // استبعاد KG1 و KG2 نهائياً
             if (s.includes("KG") || s.includes("كيجي") || s.includes("رياض")) return "";
 
             let clean = s.replace(/الصف\s*/g, '').replace(/[أإآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
@@ -466,7 +616,7 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             initDateToToday();
-            await loadAllStudentsFromDatabase();
+            await loadAllCoreData();
         });
 
         function initDateToToday() {
@@ -474,50 +624,234 @@
             const y = today.getFullYear();
             const m = String(today.getMonth() + 1).padStart(2, '0');
             const d = String(today.getDate()).padStart(2, '0');
-            document.getElementById("entry-date").value = `${y}-${m}-${d}`;
+            const str = `${y}-${m}-${d}`;
+            document.getElementById("entry-date").value = str;
+            document.getElementById("history-date-picker").value = str;
         }
 
-        // ================= جلب التلاميذ مع استبعاد KG نهائياً =================
-        async function loadAllStudentsFromDatabase(isManual = false) {
+        async function onEntryDateChanged(newDate) {
+            if (!newDate) return;
+            document.getElementById("entry-date").value = newDate;
+            document.getElementById("history-date-picker").value = newDate;
+            await loadTodaySavedRecords();
+            onClassOrDateChanged();
+        }
+
+        // ================= جلب التلاميذ + المعلمين + خطة معلمي الفصول + جداول الحصص =================
+        async function loadAllCoreData(isManual = false) {
             if (isManual) {
-                Swal.fire({ title: 'جاري حصر أعداد المقيدين الحالية...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                Swal.fire({ title: 'جاري تحديث بيانات الطلاب ومعلمي الفصول...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             }
 
+            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+
             try {
-                let all = [];
-                let start = 0;
-                const step = 1000;
-                let hasMore = true;
-
-                while (hasMore) {
-                    const { data, error } = await sbClient
-                        .from('students')
-                        .select('name, grade, class, transfer_type')
-                        .range(start, start + step - 1);
-
-                    if (error) throw error;
-                    if (!data || data.length === 0) break;
-
-                    all = all.concat(data);
-                    start += step;
-                    if (data.length < step) hasMore = false;
+                // 1. جلب التلاميذ
+                let allStudents = [];
+                if (mode === 'offline') {
+                    allStudents = await readStoreFromIndexedDB('students');
+                } else {
+                    try {
+                        let start = 0;
+                        const step = 1000;
+                        let hasMore = true;
+                        while (hasMore) {
+                            const { data, error } = await sbClient
+                                .from('students')
+                                .select('name, grade, class, transfer_type')
+                                .range(start, start + step - 1);
+                            if (error) throw error;
+                            if (!data || data.length === 0) break;
+                            allStudents = allStudents.concat(data);
+                            start += step;
+                            if (data.length < step) hasMore = false;
+                        }
+                    } catch (e) {
+                        allStudents = await readStoreFromIndexedDB('students');
+                    }
                 }
 
-                // استبعاد من هم خارج القيد (محول من) والخريجين ورياض الأطفال (KG)
-                ALL_ACTIVE_STUDENTS = all.filter(s => {
+                ALL_ACTIVE_STUDENTS = allStudents.filter(s => {
                     const tr = String(s.transfer_type || "").trim();
                     const gr = String(s.grade || "").trim().toUpperCase();
                     const isKg = gr.includes("KG") || gr.includes("كيجي") || gr.includes("رياض");
                     return !tr.includes("محول من") && !tr.includes("محولمن") && !gr.includes("خريج") && !isKg;
                 });
 
+                // 2. بناء خريطة الفصول الفعلية
+                const classMap = new Map();
+                ALL_ACTIVE_STUDENTS.forEach(s => {
+                    const g = matchStandardGrade(s.grade);
+                    if (!g || !GRADE_DIGIT_MAP[g]) return;
+                    const c = normalizeClassKey(s.class);
+                    if (!c) return;
+                    const key = `${g}__${c}`;
+                    if (!classMap.has(key)) {
+                        classMap.set(key, {
+                            className: c,
+                            grade: g,
+                            gradeNum: Number(GRADE_DIGIT_MAP[g])
+                        });
+                    }
+                });
+
+                ALL_ACTIVE_CLASSES = Array.from(classMap.values()).sort((a, b) => {
+                    if (a.gradeNum !== b.gradeNum) return a.gradeNum - b.gradeNum;
+                    return a.className.localeCompare(b.className, 'en', { numeric: true });
+                });
+
+                // 3. جلب المعلمين (كل استعلام مستقل ومؤمن) لبناء خريطة الأسماء والهواتف وجداول الحصص
+                let regTeachers = [];
+                let conTeachers = [];
+
+                if (mode === 'offline') {
+                    [regTeachers, conTeachers] = await Promise.all([
+                        readStoreFromIndexedDB('teachers'),
+                        readStoreFromIndexedDB('contract_teachers')
+                    ]);
+                } else {
+                    try {
+                        const { data } = await sbClient.from('teachers').select('*');
+                        regTeachers = data || [];
+                    } catch (e) { regTeachers = await readStoreFromIndexedDB('teachers'); }
+
+                    try {
+                        const { data } = await sbClient.from('contract_teachers').select('*');
+                        conTeachers = data || [];
+                    } catch (e) { conTeachers = await readStoreFromIndexedDB('contract_teachers'); }
+                }
+
+                TEACHERS_INFO_MAP.clear();
+                SCHEDULE_ARABIC_MAP.clear();
+                const scheduleCountsPerClass = {}; // clsKey -> { nid: { count, info } }
+
+                const processTeacherRecord = (t, isContract) => {
+                    const st = String(isContract ? (t.status || 'يعمل') : (t.emp_status || 'على رأس العمل')).trim();
+                    const isOut = isContract ? (st === 'موقوف') : ['معاش', 'متوفى', 'تم نقله', 'منهي خدمته'].includes(st);
+                    const sName = computeShortName(t.name, t.short_name);
+                    const info = {
+                        nid: String(t.nid || t.code || t.name),
+                        name: t.name || '',
+                        short_name: sName,
+                        mobile: (t.mobile || '').trim(),
+                        subject: (t.subject || '').trim()
+                    };
+
+                    if (t.nid) TEACHERS_INFO_MAP.set(String(t.nid), info);
+                    if (t.code) TEACHERS_INFO_MAP.set(String(t.code), info);
+
+                    if (isOut) return;
+
+                    // استنتاج معلم اللغة العربية من الجدول المدرسي كاحتياط ذكي
+                    const sched = parseJsonSafe(t.schedule, {});
+                    const tSubj = (t.subject || '').trim();
+                    const tCat = (t.teaching_category || '').trim();
+                    const isArabicOrClassTeacher = tSubj.includes('عرب') || tCat.includes('فصل');
+
+                    for (const k in sched) {
+                        if (k.endsWith('_sub')) continue;
+                        const rawSlotVal = String(sched[k] || '').trim();
+                        if (!rawSlotVal) continue;
+
+                        const clsKey = normalizeClassKey(rawSlotVal);
+                        if (!clsKey) continue;
+
+                        const slotSub = String(sched[k + '_sub'] || '').trim();
+                        const matchesArabic = slotSub ? slotSub.includes('عرب') : isArabicOrClassTeacher;
+
+                        if (matchesArabic) {
+                            if (!scheduleCountsPerClass[clsKey]) scheduleCountsPerClass[clsKey] = {};
+                            if (!scheduleCountsPerClass[clsKey][info.nid]) {
+                                scheduleCountsPerClass[clsKey][info.nid] = { count: 0, info };
+                            }
+                            scheduleCountsPerClass[clsKey][info.nid].count++;
+                        }
+                    }
+                };
+
+                regTeachers.forEach(t => processTeacherRecord(t, false));
+                conTeachers.forEach(t => processTeacherRecord(t, true));
+
+                for (const clsKey in scheduleCountsPerClass) {
+                    const candidates = Object.values(scheduleCountsPerClass[clsKey]).sort((a, b) => b.count - a.count);
+                    if (candidates.length > 0) {
+                        SCHEDULE_ARABIC_MAP.set(clsKey, candidates[0].info);
+                    }
+                }
+
+                // 4. جلب خطة المواد والفصول المحفوظة من Supabase و IndexedDB
+                const planData = await readCapsuleBoth(PLAN_CAPSULE_ID);
+                CLASS_TEACHERS_PLAN = (planData && typeof planData === 'object' && !Array.isArray(planData)) ? planData : {};
+
                 await loadTodaySavedRecords();
+                updateArabicTeacherDisplay();
 
                 if (isManual) {
-                    Swal.fire({ icon: 'success', title: `تم حصر ${toAr(ALL_ACTIVE_STUDENTS.length)} تلميذاً بالمرحلة الابتدائية!`, timer: 1400, showConfirmButton: false });
+                    Swal.fire({ icon: 'success', title: `تم تحديث البيانات (${toAr(ALL_ACTIVE_STUDENTS.length)} تلميذ)!`, timer: 1400, showConfirmButton: false });
                 }
             } catch (err) {
-                console.error("خطأ جلب التلاميذ:", err);
+                console.error("خطأ تحميل البيانات:", err);
+            }
+        }
+
+        // ================= استرجاع معلم اللغة العربية للفصل (من الخطة أولاً ثم الجدول احتياطياً) =================
+        function getArabicTeacherForClass(className) {
+            const normCls = normalizeClassKey(className);
+            if (!normCls) return { assigned: false, name: "لم يُحدد بعد في خطة المواد", mobile: "" };
+
+            // 1. البحث في خطة المواد والفصول المحفوظة (class_subjects_teachers_plan)
+            let planClassObj = CLASS_TEACHERS_PLAN[normCls] || CLASS_TEACHERS_PLAN[className];
+            if (!planClassObj) {
+                for (const k in CLASS_TEACHERS_PLAN) {
+                    if (normalizeClassKey(k) === normCls) {
+                        planClassObj = CLASS_TEACHERS_PLAN[k];
+                        break;
+                    }
+                }
+            }
+
+            if (planClassObj && typeof planClassObj === 'object') {
+                const entry = planClassObj.arabic || planClassObj['لغة عربية'] || planClassObj['عربي'];
+                if (entry) {
+                    const tInfo = entry.nid ? TEACHERS_INFO_MAP.get(String(entry.nid)) : null;
+                    const tName = (tInfo && tInfo.short_name) || (typeof entry === 'string' ? entry : (entry.short_name || entry.full_name || entry.name));
+                    const tMobile = (tInfo && tInfo.mobile) || entry.mobile || "";
+                    if (tName) {
+                        return { assigned: true, name: tName, mobile: tMobile };
+                    }
+                }
+            }
+
+            // 2. البحث الاحتياطي المباشر في جداول المعلمين بقاعدة البيانات
+            const schedInfo = SCHEDULE_ARABIC_MAP.get(normCls);
+            if (schedInfo && schedInfo.short_name) {
+                return { assigned: true, name: schedInfo.short_name, mobile: schedInfo.mobile || "" };
+            }
+
+            return { assigned: false, name: "لم يُسكن بعد في صفحة خطة المواد", mobile: "" };
+        }
+
+        // عرض اسم معلم اللغة العربية فقط بدون رقم تليفون في صفحة الرصد
+        function updateArabicTeacherDisplay() {
+            const grade = document.getElementById("entry-grade").value;
+            const className = document.getElementById("entry-class").value;
+            const bar = document.getElementById("dsp-arabic-teacher-bar");
+            const nameEl = document.getElementById("dsp-arabic-teacher-name");
+
+            if (!grade || !className) {
+                bar.classList.add("hidden");
+                return;
+            }
+
+            const info = getArabicTeacherForClass(className);
+            bar.classList.remove("hidden");
+
+            if (info.assigned) {
+                bar.className = "p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between gap-2 text-xs font-black text-indigo-950";
+                nameEl.innerText = `أ/ ${info.name}`;
+            } else {
+                bar.className = "p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2 text-xs font-black text-amber-900";
+                nameEl.innerText = info.name;
             }
         }
 
@@ -539,18 +873,12 @@
             classSelect.classList.remove("bg-slate-100", "cursor-not-allowed");
             classSelect.classList.add("bg-slate-50");
 
-            const gNum = GRADE_DIGIT_MAP[gradeName] || "1";
-            const gradeStudents = ALL_ACTIVE_STUDENTS.filter(s => matchStandardGrade(s.grade) === gradeName);
-            const foundClasses = new Set();
+            const gradeClasses = ALL_ACTIVE_CLASSES.filter(c => c.grade === gradeName).map(c => c.className);
+            const foundClasses = new Set(gradeClasses);
 
-            gradeStudents.forEach(s => {
-                const c = normalizeDigits(s.class);
-                if (c && c.includes('/')) foundClasses.add(c);
-            });
-
-            // التأكد من إضافة النمط القياسي 1/X حتى 6/X
-            for (let i = 1; i <= 6; i++) {
-                foundClasses.add(`${i}/${gNum}`);
+            if (foundClasses.size === 0) {
+                const gNum = GRADE_DIGIT_MAP[gradeName] || "1";
+                for (let i = 1; i <= 6; i++) foundClasses.add(`${i}/${gNum}`);
             }
 
             const sortedClasses = Array.from(foundClasses).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
@@ -568,6 +896,8 @@
             const grade = document.getElementById("entry-grade").value;
             const className = document.getElementById("entry-class").value;
 
+            updateArabicTeacherDisplay();
+
             if (!grade || !className) {
                 document.getElementById("dsp-enrolled").innerText = "-";
                 document.getElementById("dsp-present").innerText = "-";
@@ -580,17 +910,15 @@
                 return;
             }
 
-            // 1. حساب عدد المقيدين تلقائياً ومقفول
             const enrolledCount = ALL_ACTIVE_STUDENTS.filter(s => {
                 const matchG = matchStandardGrade(s.grade) === grade;
-                const matchC = normalizeDigits(s.class) === normalizeDigits(className);
+                const matchC = normalizeClassKey(s.class) === normalizeClassKey(className);
                 return matchG && matchC;
             }).length;
 
             document.getElementById("dsp-enrolled").innerText = enrolledCount;
 
-            // 2. فحص هل توجد نتيجة سابقة مسجلة (إذا لم توجد، تبقى الحقول فارغة تماماً بدون أصفار)
-            const foundRecord = CURRENT_DAY_RECORDS.find(r => r.date === date && r.grade === grade && normalizeDigits(r.class_name) === normalizeDigits(className));
+            const foundRecord = CURRENT_DAY_RECORDS.find(r => r.date === date && r.grade === grade && normalizeClassKey(r.class_name) === normalizeClassKey(className));
 
             if (foundRecord) {
                 document.getElementById("inp-absent").value = foundRecord.absent !== undefined ? foundRecord.absent : "";
@@ -599,7 +927,6 @@
                 document.getElementById("inp-lvl-3").value = foundRecord.level3 !== undefined ? foundRecord.level3 : "";
                 document.getElementById("inp-lvl-4").value = foundRecord.level4 !== undefined ? foundRecord.level4 : "";
             } else {
-                // إزالة الأصفار الافتراضية وتفريغ الحقول
                 document.getElementById("inp-absent").value = "";
                 document.getElementById("inp-lvl-1").value = "";
                 document.getElementById("inp-lvl-2").value = "";
@@ -619,7 +946,6 @@
             const absentVal = document.getElementById("inp-absent").value;
             const absent = Math.max(0, parseInt(absentVal) || 0);
             
-            // الحاضرون = المقيد - الغائب
             const present = (grade && className) ? Math.max(0, enrolled - absent) : 0;
             document.getElementById("dsp-present").innerText = (grade && className) ? present : "-";
 
@@ -651,7 +977,6 @@
             }
 
             if (diff === 0 && (sumLevels > 0 || present === 0)) {
-                // الأعداد متطابقة تماماً
                 alertBox.className = "p-3 rounded-xl text-xs font-black border bg-emerald-50 border-emerald-500 text-emerald-950";
                 alertBox.innerHTML = `
                     <div class="flex items-center gap-2">
@@ -664,7 +989,6 @@
                 saveBtn.classList.remove("opacity-50", "cursor-not-allowed");
                 return true;
             } else if (diff > 0) {
-                // مجموع المستويات أقل من الحاضرين
                 alertBox.className = "p-3 rounded-xl text-xs font-black border bg-rose-50 border-rose-400 text-rose-950";
                 alertBox.innerHTML = `
                     <div class="flex items-center gap-2">
@@ -676,7 +1000,6 @@
                 saveBtn.classList.add("opacity-50", "cursor-not-allowed");
                 return false;
             } else {
-                // مجموع المستويات أكبر من الحاضرين
                 alertBox.className = "p-3 rounded-xl text-xs font-black border bg-rose-50 border-rose-400 text-rose-950";
                 alertBox.innerHTML = `
                     <div class="flex items-center gap-2">
@@ -690,7 +1013,7 @@
             }
         }
 
-        // ================= حفظ نتيجة الفصل في Supabase =================
+        // ================= حفظ نتيجة الفصل في السحابة والجهاز =================
         async function saveDictationResult() {
             const isValid = calculateAttendanceAndBalance();
             if (!isValid) {
@@ -717,11 +1040,13 @@
             const l4 = parseInt(document.getElementById("inp-lvl-4").value) || 0;
 
             const excellenceRate = present > 0 ? (((l4 + l3) / present) * 100).toFixed(1) : 0;
+            const teacherInfo = getArabicTeacherForClass(className);
 
             const payload = {
                 date: date,
                 grade: grade,
                 class_name: className,
+                arabic_teacher: teacherInfo.assigned ? teacherInfo.name : '',
                 enrolled: enrolled,
                 absent: absent,
                 present: present,
@@ -739,19 +1064,13 @@
 
             try {
                 const capsuleId = `dictation_${date}`;
-                const { data: capData } = await sbClient.from("system_capsules").select("data").eq("id", capsuleId).maybeSingle();
-                let dayList = (capData && Array.isArray(capData.data)) ? capData.data : [];
+                const existing = await readCapsuleBoth(capsuleId);
+                let dayList = Array.isArray(existing) ? existing : [];
 
-                dayList = dayList.filter(item => !(item.grade === grade && normalizeDigits(item.class_name) === normalizeDigits(className)));
+                dayList = dayList.filter(item => !(item.grade === grade && normalizeClassKey(item.class_name) === normalizeClassKey(className)));
                 dayList.push(payload);
 
-                const { error } = await sbClient.from("system_capsules").upsert({
-                    id: capsuleId,
-                    data: dayList,
-                    updatedat: new Date().toLocaleString('ar-EG')
-                });
-
-                if (error) throw error;
+                await saveCapsuleBoth(capsuleId, dayList);
 
                 CURRENT_DAY_RECORDS = dayList;
                 renderHistoryTab();
@@ -781,8 +1100,8 @@
             const capsuleId = `dictation_${date}`;
 
             try {
-                const { data } = await sbClient.from("system_capsules").select("data").eq("id", capsuleId).maybeSingle();
-                CURRENT_DAY_RECORDS = (data && Array.isArray(data.data)) ? data.data : [];
+                const data = await readCapsuleBoth(capsuleId);
+                CURRENT_DAY_RECORDS = Array.isArray(data) ? data : [];
                 renderHistoryTab();
                 if (IS_SECURITY_UNLOCKED) renderStatsTab();
             } catch (err) {
@@ -844,7 +1163,7 @@
             }
         }
 
-        // ================= عرض الإحصاء وقياس المستوى (م1 أولاً وم4 أخيراً) =================
+        // ================= عرض الإحصاء وقياس المستوى =================
         function renderStatsTab() {
             const date = document.getElementById("entry-date").value;
             document.getElementById("stats-current-date-txt").innerText = date;
@@ -888,7 +1207,6 @@
                 gradesAggregation[g].level4 += rec.level4;
                 gradesAggregation[g].recordedClasses++;
 
-                // حساب أفضل فصل (بأعلى نسبة إتقان المستوى الرابع والثالث معاً بالنسبة للحاضرين)
                 const qualityScore = rec.present > 0 ? ((rec.level4 * 1.5 + rec.level3) / rec.present) * 100 : 0;
                 
                 if (!bestClassPerGrade[g] || qualityScore > bestClassPerGrade[g].score) {
@@ -900,7 +1218,6 @@
                 }
             });
 
-            // 1. رسم كروت أفضل فصل في كل صف
             let bestHtml = "";
             ALL_GRADES.forEach(g => {
                 const b = bestClassPerGrade[g];
@@ -921,7 +1238,6 @@
             });
             bestContainer.innerHTML = bestHtml || `<div class="col-span-3 text-center text-xs text-slate-400">لم يتم رصد فصول بعد.</div>`;
 
-            // 2. رسم جدول تجميع كل صف مع بعضه (الترتيب: م1 ثم م2 ثم م3 أخضر ثم م4 أزرق)
             let gradesHtml = "";
             ALL_GRADES.forEach(g => {
                 const row = gradesAggregation[g];
@@ -944,7 +1260,6 @@
             });
             gradesTbody.innerHTML = gradesHtml || `<tr><td colspan="8" class="py-4 text-slate-400 text-xs font-bold">لم تسجل فصول بعد.</td></tr>`;
 
-            // 3. رسم الجدول التفصيلي لجميع فصول المدرسة
             let detailHtml = "";
             CURRENT_DAY_RECORDS.slice().sort((a,b) => a.class_name.localeCompare(b.class_name, 'en', {numeric:true})).forEach((r, idx) => {
                 detailHtml += `
@@ -965,8 +1280,64 @@
             detailTbody.innerHTML = detailHtml;
         }
 
-        // ================= عرض تبويب السجل والاستدعاء =================
+        // ================= عرض تبويب السجل: الفصول غير المسجلة + المسجلة =================
         function renderHistoryTab() {
+            const unrecListEl = document.getElementById("unrecorded-classes-list");
+            const unrecBadge = document.getElementById("unrecorded-total-classes");
+
+            const recordedSet = new Set(
+                CURRENT_DAY_RECORDS.map(r => `${r.grade}__${normalizeClassKey(r.class_name)}`)
+            );
+
+            const unrecordedClasses = ALL_ACTIVE_CLASSES.filter(c => !recordedSet.has(`${c.grade}__${normalizeClassKey(c.className)}`));
+            unrecBadge.innerText = `${toAr(unrecordedClasses.length)} فصل`;
+
+            if (ALL_ACTIVE_CLASSES.length === 0) {
+                unrecListEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-slate-400">جاري تحميل فصول المدرسة...</div>`;
+            } else if (unrecordedClasses.length === 0) {
+                unrecListEl.innerHTML = `
+                    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-xs font-black text-emerald-800">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-base ml-1"></i>
+                        ممتاز! تم رصد جميع فصول المدرسة لهذا اليوم بالكامل.
+                    </div>`;
+            } else {
+                unrecListEl.innerHTML = unrecordedClasses.map(c => {
+                    const tInfo = getArabicTeacherForClass(c.className);
+                    return `
+                        <div class="p-2.5 bg-rose-50/50 border border-rose-200 rounded-xl flex justify-between items-center gap-2 text-xs">
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 bg-[#0f2b48] text-yellow-300 rounded-lg font-black text-xs">فصل ${esc(c.className)}</span>
+                                    <span class="text-[11px] font-bold text-slate-500">(الصف ${esc(c.grade)})</span>
+                                </div>
+                                <div class="text-xs font-black text-indigo-950 truncate">
+                                    <i class="fa-solid fa-user-tie text-indigo-600 ml-1"></i>
+                                    ${tInfo.assigned ? `أ/ ${esc(tInfo.name)}` : `<span class="text-amber-700">${tInfo.name}</span>`}
+                                </div>
+                                <div class="text-[11px] font-mono font-bold text-slate-700">
+                                    <i class="fa-solid fa-phone text-emerald-600 ml-1"></i>
+                                    ${tInfo.mobile
+                                        ? `<a href="tel:${esc(tInfo.mobile)}" class="text-emerald-800 underline font-black">${esc(tInfo.mobile)}</a>`
+                                        : `<span class="text-slate-400 font-sans">لا يوجد رقم موبايل مسجل</span>`
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-1 shrink-0">
+                                <button type="button" onclick="loadClassForEdit('${esc(c.grade)}', '${esc(c.className)}')" class="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-[11px] font-black shadow-sm">
+                                    <i class="fa-solid fa-pen"></i> رصد الآن
+                                </button>
+                                ${tInfo.mobile ? `
+                                    <a href="tel:${esc(tInfo.mobile)}" class="px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-black text-center shadow-sm">
+                                        <i class="fa-solid fa-phone"></i> اتصال
+                                    </a>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
             const list = document.getElementById("history-records-list");
             document.getElementById("history-total-classes").innerText = `${toAr(CURRENT_DAY_RECORDS.length)} فصل مسجل`;
 
@@ -975,32 +1346,37 @@
                 return;
             }
 
-            list.innerHTML = CURRENT_DAY_RECORDS.map((r, idx) => `
-                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center text-xs hover:bg-blue-50/50 transition">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <b class="text-sm font-black text-[#0f2b48]">فصل ${r.class_name}</b>
-                            <span class="text-[10px] text-slate-500 font-bold">(${r.grade})</span>
+            list.innerHTML = CURRENT_DAY_RECORDS.map((r) => {
+                const tInfo = getArabicTeacherForClass(r.class_name);
+                const teacherDisplay = tInfo.assigned ? tInfo.name : (r.arabic_teacher || '');
+                return `
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center text-xs hover:bg-blue-50/50 transition">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <b class="text-sm font-black text-[#0f2b48]">فصل ${esc(r.class_name)}</b>
+                                <span class="text-[10px] text-slate-500 font-bold">(${esc(r.grade)})</span>
+                                ${teacherDisplay ? `<span class="text-[10.5px] bg-indigo-50 text-indigo-900 border border-indigo-200 px-1.5 py-0.5 rounded font-black">أ/ ${esc(teacherDisplay)}</span>` : ''}
+                            </div>
+                            <div class="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 mt-1">
+                                <span>مقيد: <b>${toAr(r.enrolled)}</b></span>
+                                <span>• حاضر: <b class="text-emerald-800">${toAr(r.present)}</b></span>
+                                <span>• م1: <b class="text-rose-700">${toAr(r.level1)}</b></span>
+                                <span>• م2: <b class="text-amber-700">${toAr(r.level2)}</b></span>
+                                <span>• م3: <b class="text-emerald-700">${toAr(r.level3)}</b></span>
+                                <span>• م4: <b class="text-blue-700">${toAr(r.level4)}</b></span>
+                            </div>
                         </div>
-                        <div class="flex gap-2 text-[11px] font-bold text-slate-600 mt-1">
-                            <span>مقيد: <b>${toAr(r.enrolled)}</b></span>
-                            <span>• حاضر: <b class="text-emerald-800">${toAr(r.present)}</b></span>
-                            <span>• م1: <b class="text-rose-700">${toAr(r.level1)}</b></span>
-                            <span>• م2: <b class="text-amber-700">${toAr(r.level2)}</b></span>
-                            <span>• م3: <b class="text-emerald-700">${toAr(r.level3)}</b></span>
-                            <span>• م4: <b class="text-blue-700">${toAr(r.level4)}</b></span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="loadClassForEdit('${esc(r.grade)}', '${esc(r.class_name)}')" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-xs font-black shadow-sm">
+                                <i class="fa-solid fa-pen-to-square"></i> تعديل
+                            </button>
+                            <button type="button" onclick="deleteClassRecord('${esc(r.grade)}', '${esc(r.class_name)}')" class="p-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-black" title="حذف">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="loadClassForEdit('${r.grade}', '${r.class_name}')" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-xs font-black shadow-sm">
-                            <i class="fa-solid fa-pen-to-square"></i> تعديل
-                        </button>
-                        <button type="button" onclick="deleteClassRecord('${r.grade}', '${r.class_name}')" class="p-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-black" title="حذف">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function loadClassForEdit(grade, cls) {
@@ -1026,14 +1402,10 @@
             const date = document.getElementById("entry-date").value;
             const capsuleId = `dictation_${date}`;
 
-            CURRENT_DAY_RECORDS = CURRENT_DAY_RECORDS.filter(x => !(x.grade === grade && normalizeDigits(x.class_name) === normalizeDigits(className)));
+            CURRENT_DAY_RECORDS = CURRENT_DAY_RECORDS.filter(x => !(x.grade === grade && normalizeClassKey(x.class_name) === normalizeClassKey(className)));
 
             try {
-                await sbClient.from("system_capsules").upsert({
-                    id: capsuleId,
-                    data: CURRENT_DAY_RECORDS,
-                    updatedat: new Date().toLocaleString('ar-EG')
-                });
+                await saveCapsuleBoth(capsuleId, CURRENT_DAY_RECORDS);
 
                 renderHistoryTab();
                 if (IS_SECURITY_UNLOCKED) renderStatsTab();
@@ -1045,7 +1417,7 @@
             }
         }
 
-        // ================= تصدير الإحصاء إلى Excel بالترتيب الجديد =================
+        // ================= تصدير الإحصاء إلى Excel =================
         function exportStatsToExcel() {
             const table = document.getElementById("classes-detail-table");
             const date = document.getElementById("entry-date").value;
