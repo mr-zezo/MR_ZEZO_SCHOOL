@@ -58,7 +58,7 @@
             padding: 14px;
         }
 
-        /* شريط التبويبات العلوي المصمم للموبايل */
+        /* شريط التبويبات العلوي للموبايل */
         .tab-btn-m {
             padding: 8px 3px;
             font-size: 10.5px;
@@ -91,7 +91,7 @@
             box-shadow: 0 3px 10px rgba(15, 43, 72, 0.25);
         }
 
-        /* حقل البحث السريع بالبادئة */
+        /* حقل البحث بالبادئة */
         .search-box-rel { position: relative; width: 100%; }
         .dropdown-results { 
             position: absolute; top: calc(100% + 4px); left: 0; right: 0; 
@@ -124,6 +124,27 @@
             border: 1px solid #fde68a;
             border-radius: 10px;
             font-size: 11.5px;
+        }
+
+        /* تنسيق قائمة الدمغة */
+        .stamp-select {
+            padding: 4px 6px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 900;
+            outline: none;
+            cursor: pointer;
+            text-align: center;
+        }
+        .stamp-paid {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1.5px solid #86efac;
+        }
+        .stamp-unpaid {
+            background: #fee2e2;
+            color: #be123c;
+            border: 1.5px solid #fca5a5;
         }
 
         /* أزرار اللمس */
@@ -159,7 +180,7 @@
         }
 
         .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1.5px solid var(--border); background: white; }
-        .summary-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; min-width: 650px; }
+        .summary-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; min-width: 680px; }
         .summary-table th { background: var(--primary); color: white; padding: 9px 4px; font-weight: 900; white-space: nowrap; }
         .summary-table td { padding: 8px 4px; border: 1px solid #e2e8f0; font-weight: 800; white-space: nowrap; }
         .summary-table tr:nth-child(even) { background-color: #f8fafc; }
@@ -173,6 +194,7 @@
             .table-responsive { overflow: visible; border: none; }
             .summary-table { min-width: 100%; font-size: 11px; }
             .summary-table th { background: #0f2b48 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .stamp-select { appearance: none; -webkit-appearance: none; border: none !important; background: transparent !important; color: #000 !important; padding: 0; }
             .print-only { display: block !important; }
         }
     </style>
@@ -522,7 +544,7 @@
 
         </section>
 
-        <!-- ================= التبويب 5: كشف الشهر للإجازات العارضة ================= -->
+        <!-- ================= 🌟 التبويب 5: كشف الشهر للإجازات العارضة (المحدث) 🌟 ================= -->
         <section id="sec-report" class="space-y-3 hidden">
 
             <div class="print-only text-center border-b-2 border-[#0f2b48] pb-3 mb-3">
@@ -545,11 +567,12 @@
                     <table class="summary-table" id="report-table">
                         <thead>
                             <tr>
-                                <th style="width: 35px;">م</th>
+                                <th style="width: 32px;">م</th>
                                 <th style="text-align: right; padding-right: 8px;">اسم المعلم</th>
-                                <th style="width: 85px;">المادة</th>
-                                <th style="width: 70px;">عارضة الشهر</th>
-                                <th style="width: 80px;">الرصيد السنوي</th>
+                                <th style="width: 80px;">المادة</th>
+                                <th style="width: 65px;">عارضة الشهر</th>
+                                <th style="width: 75px;">الرصيد السنوي</th>
+                                <th style="width: 90px;">سداد الدمغة</th>
                                 <th style="text-align: right; padding-right: 6px;">تواريخ العارضة وملاحظات</th>
                             </tr>
                         </thead>
@@ -627,7 +650,6 @@
 
         const CASUAL_MAX_DAYS = 7;
 
-        // حساب السنة المالية الحالية (تبدأ من 1 يوليو وتنتهي 30 يونيو)
         function getFiscalStartYearFromDateObj(d) {
             const m = d.getMonth() + 1;
             const y = d.getFullYear();
@@ -657,6 +679,18 @@
 
         const toAr = n => (n === 0 ? "٠" : (!n && n !== 0 ? "-" : String(n).replace(/[0-9]/g, w => ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][w])));
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        // تنسيق التاريخ الرقمي المطلوب 01/11/2026
+        function formatNumericDateDMY(year, monthNum, dayNum) {
+            return `${String(dayNum).padStart(2, '0')}/${String(monthNum).padStart(2, '0')}/${year}`;
+        }
+
+        function formatIsoToNumericDMY(isoStr) {
+            if (!isoStr || typeof isoStr !== 'string') return '';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
+        }
 
         // أدوات التاريخ المحلي بدون مشاكل التوقيت
         function parseLocalDate(str) {
@@ -694,7 +728,6 @@
             return typeStr === 'إجازة عارضة' || String(typeStr || '').includes('عارضة');
         }
 
-        // ================= دالة توحيد الحروف العربية المطورة =================
         function normalizeArabic(text) {
             if (!text) return "";
             return String(text)
@@ -790,7 +823,6 @@
 
             const datesMap = new Map();
 
-            // 1) أيام العارضة المسجلة في casual_days
             if (Array.isArray(abs.casual_days)) {
                 abs.casual_days.forEach(item => {
                     const dStr = typeof item === 'string' ? item : (item && item.date ? item.date : '');
@@ -800,7 +832,6 @@
                 });
             }
 
-            // 2) الإجازات الممتدة التي نوعها "إجازة عارضة"
             if (Array.isArray(abs.extended_leaves)) {
                 abs.extended_leaves.forEach(lv => {
                     if (lv && isCasualLeaveType(lv.type)) {
@@ -822,8 +853,6 @@
                 });
             }
 
-            // 3) الأيام المسجلة في مفاتيح الشهور (m7..m12 للسنة fiscalStartYear، و m1..m6 للسنة fiscalStartYear+1)
-            // بشرط ألا تكون تابعة لإجازة ممتدة غير عارضة
             const fyMonths = [
                 { key: 'm7',  num: 7,  year: fiscalStartYear },
                 { key: 'm8',  num: 8,  year: fiscalStartYear },
@@ -867,7 +896,6 @@
             };
         }
 
-        // جلب أيام العارضة للمعلم في شهر معين (mKey)
         function getTeacherMonthCasualDays(teacher, mKey) {
             const cfg = MONTHS_CFG[mKey];
             const fy = getFiscalStartYear(buildDateStr(cfg.year, cfg.num, 1));
@@ -883,7 +911,6 @@
             return days;
         }
 
-        // جلب الإجازات الممتدة (غير العارضة) التي تتداخل مع شهر معين
         function getTeacherMonthExtendedNotes(teacher, mKey) {
             const cfg = MONTHS_CFG[mKey];
             const mStart = buildDateStr(cfg.year, cfg.num, 1);
@@ -922,7 +949,6 @@
             });
         }
 
-        // ================= حساب موعد العودة للمدرسة والتنبيهات =================
         function getReturnToSchoolDateStr(toStr) {
             const dTo = parseLocalDate(toStr);
             if (!dTo) return null;
@@ -940,13 +966,11 @@
             const returnTodayAlerts = [];
 
             ALL_TEACHERS.forEach(t => {
-                // 1) تنبيه استنفاذ العارضة (7 أيام) في السنة المالية الحالية
                 const cInfo = getTeacherCasualLeaveInfo(t, CURRENT_FISCAL_START);
                 if (cInfo.isExhausted) {
                     exhaustedAlerts.push({ teacher: t, info: cInfo });
                 }
 
-                // 2) تنبيه موعد العودة للمدرسة اليوم من إجازة ممتدة
                 const abs = parseAbsencesObj(t.absences);
                 if (Array.isArray(abs.extended_leaves)) {
                     abs.extended_leaves.forEach(lv => {
@@ -999,7 +1023,7 @@
                     <div class="p-2.5 bg-rose-50 border border-rose-300 rounded-xl flex justify-between items-center text-xs">
                         <div>
                             <b class="text-rose-950 block">أ/ ${esc(item.teacher.name)} <small class="text-slate-500">(${esc(item.teacher.subject || 'عام')})</small></b>
-                            <span class="text-[10.5px] text-rose-700 font-bold">أيام العارضة: ${item.info.dates.map(d => d.date).join(' ، ')}</span>
+                            <span class="text-[10.5px] text-rose-700 font-bold">أيام العارضة: ${item.info.dates.map(d => formatIsoToNumericDMY(d.date)).join(' ، ')}</span>
                         </div>
                         <span class="px-2 py-1 bg-rose-700 text-white rounded-lg text-[10px] font-black shrink-0">${toAr(item.info.count)} / ${toAr(CASUAL_MAX_DAYS)}</span>
                     </div>
@@ -1041,7 +1065,6 @@
             }
         }
 
-        // ================= التبديل بين التبويبات =================
         function switchMainTab(tab) {
             ACTIVE_TAB = tab;
             document.querySelectorAll('.tab-btn-m').forEach(b => b.classList.remove('active'));
@@ -1124,7 +1147,6 @@
             hintEl.classList.remove("hidden");
         }
 
-        // تأكيد وحفظ الإجازة العارضة (مع الرفض التام عند استنفاذ الـ 7 أيام)
         async function confirmAndSaveQuickAbsence() {
             const nid = document.getElementById("quick-selected-nid").value;
             if (!nid) {
@@ -1149,7 +1171,6 @@
             const dateStr = buildDateStr(cfg.year, cfg.num, dayNum);
             const fiscalYear = getFiscalStartYear(dateStr);
 
-            // فحص إذا كان التاريخ واقعاً في إجازة ممتدة أخرى
             const nonCasualMap = getNonCasualExtendedDatesMap(teacher);
             if (nonCasualMap.has(dateStr)) {
                 Swal.fire('تنبيه', `المعلم أ/ ${teacher.name} مسجل له بالفعل (${nonCasualMap.get(dateStr)}) في هذا اليوم.`, 'info');
@@ -1165,10 +1186,9 @@
                 return;
             }
 
-            // شرط المنع عند استنفاذ الـ 7 أيام
             if (cInfo.isExhausted) {
                 showCasualExhaustedWarning(teacher.name, fiscalYear, cInfo.count, 1);
-                return; // رفض الحفظ
+                return;
             }
 
             const abs = parseAbsencesObj(teacher.absences);
@@ -1212,7 +1232,6 @@
             }
         }
 
-        // رسم كشف المسجل لهم عارضة في اليوم المحدد
         function renderQuickTodayAbsentees() {
             const container = document.getElementById("quick-today-absentees-list");
             const mKey = document.getElementById("quick-month-select").value;
@@ -1381,7 +1400,7 @@
 
             container.innerHTML = daysArr.map(d => `
                 <div class="badge-day">
-                    <span>يوم ${toAr(d)} ${mName} (عارضة)</span>
+                    <span>${formatNumericDateDMY(cfg.year, cfg.num, d)} (عارضة)</span>
                     <i class="fa-solid fa-xmark" onclick="removeDayFromProfile(${d})"></i>
                 </div>
             `).join('');
@@ -1413,7 +1432,7 @@
             if (!cInfo.datesSet.has(dateStr)) {
                 if (cInfo.isExhausted) {
                     showCasualExhaustedWarning(SELECTED_TEACHER.name, fy, cInfo.count, 1);
-                    return; // رفض الإضافة
+                    return;
                 }
             } else {
                 inp.value = "";
@@ -1552,7 +1571,7 @@
                 <div class="leave-item-card">
                     <div>
                         <b class="text-amber-950 block">${esc(lv.type)} (${toAr(lv.totalDays)} يوم)</b>
-                        <span class="text-slate-500 font-mono text-[10.5px]">من: ${lv.from} إلى: ${lv.to}</span>
+                        <span class="text-slate-500 font-mono text-[10.5px]">من: ${formatIsoToNumericDMY(lv.from)} إلى: ${formatIsoToNumericDMY(lv.to)}</span>
                         ${lv.notes ? `<span class="text-slate-500 block text-[10.5px]">قرار: ${esc(lv.notes)}</span>` : ''}
                     </div>
                     <button type="button" onclick="deleteExtendedLeave(${idx})" class="text-rose-600 hover:text-rose-900 text-sm p-1" title="حذف الإجازة">
@@ -1579,7 +1598,6 @@
             const diffTime = Math.abs(dTo - dFrom);
             const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-            // التحقق الصارم إذا كان نوع الإجازة "إجازة عارضة"
             if (isCasualLeaveType(leaveType)) {
                 const newDaysByFY = {};
                 let currCheck = new Date(dFrom);
@@ -1610,17 +1628,14 @@
 
                     if (cInfo.isExhausted || (cInfo.count + uniqueNewCount > CASUAL_MAX_DAYS)) {
                         showCasualExhaustedWarning(SELECTED_TEACHER.name, fy, cInfo.count, uniqueNewCount || 1);
-                        return; // رفض الحفظ
+                        return;
                     }
                 }
             }
 
             const abs = parseAbsencesObj(SELECTED_TEACHER.absences);
             if (!Array.isArray(abs.extended_leaves)) abs.extended_leaves = [];
-
-            if (isCasualLeaveType(leaveType) && !Array.isArray(abs.casual_days)) {
-                abs.casual_days = [];
-            }
+            if (isCasualLeaveType(leaveType) && !Array.isArray(abs.casual_days)) abs.casual_days = [];
 
             let curr = new Date(dFrom);
             while (curr <= dTo) {
@@ -1702,7 +1717,6 @@
                 abs.extended_leaves.splice(idx, 1);
             }
 
-            // تنظيف أيام الإجازة المحذوفة من الشهور و casual_days إذا لم تكن مسجلة في إجازة ممتدة أخرى
             if (removedLeave && removedLeave.from && removedLeave.to) {
                 const dFrom = parseLocalDate(removedLeave.from);
                 const dTo = parseLocalDate(removedLeave.to);
@@ -1752,7 +1766,7 @@
             const searchVal = normalizeArabic(document.getElementById("casual-search-inp").value || "");
             const filterMode = document.getElementById("casual-filter-select").value;
 
-            document.getElementById("print-casual-period").innerText = `من ١ / ٧ / ${toAr(fy)} إلى ٣٠ / ٦ / ${toAr(fy + 1)}`;
+            document.getElementById("print-casual-period").innerText = `من 01/07/${fy} إلى 30/06/${fy + 1}`;
 
             let teachersWithCasualCount = 0;
             let exhaustedCount = 0;
@@ -1794,10 +1808,7 @@
             tbody.innerHTML = rowsData.map((row, idx) => {
                 const { teacher: t, info } = row;
                 const datesHtml = info.dates.length > 0
-                    ? info.dates.map(d => {
-                        const [yy, mm, dd] = d.date.split('-').map(Number);
-                        return `<span class="inline-block bg-amber-50 border border-amber-200 text-amber-900 rounded px-1.5 py-0.5 m-0.5 text-[10.5px]">${toAr(dd)}/${toAr(mm)}/${toAr(yy)}</span>`;
-                    }).join(' ')
+                    ? info.dates.map(d => `<span class="inline-block bg-amber-50 border border-amber-200 text-amber-900 rounded px-1.5 py-0.5 m-0.5 text-[11px] font-mono" dir="ltr">${formatIsoToNumericDMY(d.date)}</span>`).join(' ')
                     : '<span class="text-slate-300">-</span>';
 
                 const usedCls = info.isExhausted
@@ -1829,7 +1840,7 @@
             XLSX.writeFile(wb, `استمارة_الاجازات_العارضة_${fy}_${fy + 1}.xlsx`);
         }
 
-        // ================= 5. تبويب كشف الشهر (عارضة + الرصيد السنوي) =================
+        // ================= 🌟 5. تبويب كشف الشهر: عرض الغائبين فقط + عمود الدمغة + تواريخ 01/11/2026 🌟 =================
         function renderSummaryTable() {
             const tbody = document.getElementById("report-tbody");
             const mKey = document.getElementById("quick-month-select").value;
@@ -1844,33 +1855,97 @@
 
             let html = "";
             let idx = 1;
+            let absentTeachersCount = 0;
 
             list.forEach(t => {
                 const daysArr = getTeacherMonthCasualDays(t, mKey);
-                const cInfo = getTeacherCasualLeaveInfo(t, fy);
                 const extNotes = getTeacherMonthExtendedNotes(t, mKey);
 
-                const daysText = daysArr.length > 0 ? daysArr.map(d => `يوم ${toAr(d)}`).join(' ، ') : '';
+                // 🌟 الشرط الأول: إظهار المعلمين المسجل لهم غياب فقط في هذا الشهر 🌟
+                if (daysArr.length === 0 && extNotes.length === 0) {
+                    return;
+                }
+
+                absentTeachersCount++;
+                const cInfo = getTeacherCasualLeaveInfo(t, fy);
+
+                // استخراج حالة سداد الدمغة من absences
+                const abs = parseAbsencesObj(t.absences);
+                const stampKey = `stamp_${mKey}`;
+                const isPaid = abs[stampKey] === true;
+
+                // 🌟 التواريخ رقمية فقط 01/11/2026 من اليمين إلى اليسار 🌟
+                const formattedCasualDates = daysArr.map(d => {
+                    const formatted = formatNumericDateDMY(cfg.year, cfg.num, d);
+                    return `<span class="inline-block bg-amber-50 border border-amber-300 text-amber-950 font-mono px-1.5 py-0.5 rounded text-[11px]" dir="ltr">${formatted}</span>`;
+                }).join(' ، ');
+
                 const extText = extNotes.length > 0
-                    ? extNotes.map(lv => `<span class="inline-block bg-blue-50 text-blue-800 border border-blue-200 rounded px-1.5 py-0.5 text-[10px]">${esc(lv.type)} (${lv.from} ← ${lv.to})</span>`).join(' ')
+                    ? extNotes.map(lv => {
+                        const fromFormatted = formatIsoToNumericDMY(lv.from);
+                        const toFormatted = formatIsoToNumericDMY(lv.to);
+                        return `<span class="inline-block bg-blue-50 text-blue-900 border border-blue-200 rounded px-1.5 py-0.5 text-[10.5px] font-mono" dir="ltr">${esc(lv.type)} (${fromFormatted} : ${toFormatted})</span>`;
+                    }).join(' ')
                     : '';
 
-                const detailsHtml = [daysText, extText].filter(Boolean).join(' • ') || '<span class="text-slate-300">-</span>';
+                const detailsHtml = [formattedCasualDates, extText].filter(Boolean).join(' • ');
                 const annualCls = cInfo.isExhausted ? 'text-rose-700 bg-rose-50' : (cInfo.count > 0 ? 'text-amber-800' : 'text-slate-400');
+
+                // 🌟 في عمود عارضة الشهر يُكتب الرقم فقط (بدون كلمة يوم) 🌟
+                const casualCountDisplay = toAr(daysArr.length);
 
                 html += `
                     <tr>
                         <td>${toAr(idx++)}</td>
-                        <td style="text-align: right; padding-right: 12px; font-weight: 900; color: #0f2b48;">${esc(t.name)}</td>
+                        <td style="text-align: right; padding-right: 10px; font-weight: 900; color: #0f2b48;">${esc(t.name)}</td>
                         <td>${esc(t.subject || '-')}</td>
-                        <td class="font-black ${daysArr.length > 0 ? 'text-amber-900 bg-amber-50' : 'text-slate-400'}">${toAr(daysArr.length)} يوم</td>
+                        <td class="font-black font-mono text-sm ${daysArr.length > 0 ? 'text-amber-900 bg-amber-50' : 'text-slate-400'}">${casualCountDisplay}</td>
                         <td class="font-black ${annualCls}">${toAr(cInfo.count)} / ${toAr(CASUAL_MAX_DAYS)}</td>
+                        <!-- 🌟 قائمة اختيار مسدد الدمغة أم لا 🌟 -->
+                        <td>
+                            <select class="stamp-select ${isPaid ? 'stamp-paid' : 'stamp-unpaid'}" onchange="updateStampStatus('${esc(t.nid)}', '${mKey}', this.value === 'paid', this)">
+                                <option value="unpaid" ${!isPaid ? 'selected' : ''}>لم يسدد</option>
+                                <option value="paid" ${isPaid ? 'selected' : ''}>مسدد ✔️</option>
+                            </select>
+                        </td>
                         <td style="text-align: right; padding-right: 6px; font-size: 11px; white-space: normal;">${detailsHtml}</td>
                     </tr>
                 `;
             });
 
-            tbody.innerHTML = html;
+            if (absentTeachersCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-emerald-700 bg-emerald-50 text-xs font-black"><i class="fa-solid fa-circle-check text-base ml-1"></i> لا توجد أي إجازات عارضة أو غيابات مسجلة في هذا الشهر.</td></tr>`;
+            } else {
+                tbody.innerHTML = html;
+            }
+        }
+
+        // ================= تحديث وحفظ حالة سداد الدمغة في السحابة =================
+        async function updateStampStatus(nid, mKey, isPaid, selectEl) {
+            const teacher = ALL_TEACHERS.find(t => String(t.nid) === String(nid));
+            if (!teacher) return;
+
+            selectEl.className = `stamp-select ${isPaid ? 'stamp-paid' : 'stamp-unpaid'}`;
+
+            const abs = parseAbsencesObj(teacher.absences);
+            const stampKey = `stamp_${mKey}`;
+            abs[stampKey] = isPaid;
+            teacher.absences = abs;
+
+            try {
+                await sbClient.from("teachers").update({ absences: abs }).eq("nid", teacher.nid);
+                Swal.fire({
+                    toast: true,
+                    position: 'top',
+                    icon: 'success',
+                    title: isPaid ? `تم تسجيل سداد الدمغة للأستاذ ${teacher.name}` : `تم إلغاء سداد الدمغة`,
+                    timer: 1400,
+                    showConfirmButton: false
+                });
+            } catch(e) {
+                console.error("خطأ تحديث الدمغة:", e);
+                Swal.fire('خطأ', 'تعذر حفظ حالة سداد الدمغة: ' + e.message, 'error');
+            }
         }
 
         function filterSummaryTable() {
@@ -1882,7 +1957,13 @@
             const mKey = document.getElementById("quick-month-select").value;
             const mName = MONTHS_CFG[mKey].name;
 
-            const wb = XLSX.utils.table_to_book(table, { raw: true });
+            const cloneTable = table.cloneNode(true);
+            cloneTable.querySelectorAll('select.stamp-select').forEach(sel => {
+                const text = sel.options[sel.selectedIndex].text;
+                sel.parentElement.innerText = text;
+            });
+
+            const wb = XLSX.utils.table_to_book(cloneTable, { raw: true });
             if (!wb.Sheets[wb.SheetNames[0]]['!views']) wb.Sheets[wb.SheetNames[0]]['!views'] = [];
             wb.Sheets[wb.SheetNames[0]]['!views'].push({ rightToLeft: true });
 
