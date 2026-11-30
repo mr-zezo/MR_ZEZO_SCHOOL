@@ -136,13 +136,20 @@
         .summary-table td { padding: 8px 5px; border: 1px solid #e2e8f0; font-weight: 800; white-space: nowrap; }
         .summary-table tr:nth-child(even) { background-color: #f8fafc; }
 
+        .unrecorded-table { min-width: 100% !important; }
+        .unrecorded-table td, .unrecorded-table th { white-space: normal; }
+
+        .print-only { display: none; }
+
         @media print {
             body { background: white; padding: 0; }
             header, nav, .no-print { display: none !important; }
+            .print-only { display: block !important; }
             .card-m { border: none; box-shadow: none; padding: 0; }
-            .table-responsive { overflow: visible; border: none; }
-            .summary-table { min-width: 100%; font-size: 11px; }
+            .table-responsive { overflow: visible !important; border: none !important; }
+            .summary-table { min-width: 100% !important; font-size: 11.5px; }
             .summary-table th { background: #0f2b48 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.printing-unrecorded #history-recorded-card { display: none !important; }
         }
     </style>
 </head>
@@ -344,7 +351,7 @@
                 <div class="space-y-1.5">
                     <span class="text-xs font-black text-amber-900 flex items-center gap-1">
                         <i class="fa-solid fa-trophy text-amber-500"></i>
-                        أفضل فصل في كل صف دراسي لهذا اليوم:
+                        الفصل الفائز في كل صف دراسي لهذا اليوم:
                     </span>
                     <div id="best-classes-container" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                 </div>
@@ -407,28 +414,55 @@
         <section id="sec-history" class="space-y-3 hidden">
             
             <!-- شريط تحديد التاريخ داخل سجل الأيام -->
-            <div class="card-m p-3 flex justify-between items-center gap-2 border-t-4 border-t-blue-900">
+            <div class="card-m p-3 flex justify-between items-center gap-2 border-t-4 border-t-blue-900 no-print">
                 <label class="text-xs font-black text-[#0f2b48] flex items-center gap-1.5">
                     <i class="fa-regular fa-calendar-days text-blue-700"></i> عرض سجل تاريخ:
                 </label>
                 <input type="date" id="history-date-picker" onchange="onEntryDateChanged(this.value)" class="p-2 bg-slate-50 border-2 border-blue-400 rounded-xl text-xs font-black outline-none text-blue-950">
             </div>
 
-            <!-- كارت 1: الفصول غير المسجلة لهذا اليوم + معلم اللغة العربية + رقم الموبايل -->
-            <div class="card-m space-y-2.5 border-t-4 border-t-rose-600">
-                <div class="flex justify-between items-center border-b pb-2">
+            <!-- كارت 1: قائمة الفصول التي لم تسجل اليوم وأمامها اسم المعلم (جاهزة للطباعة) -->
+            <div class="card-m space-y-2.5 border-t-4 border-t-rose-600" id="unrecorded-classes-card">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2 no-print">
                     <h3 class="text-xs sm:text-sm font-black text-rose-900 flex items-center gap-1.5">
                         <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
                         الفصول غير المسجلة لليوم المختار:
                     </h3>
-                    <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800" id="unrecorded-total-classes">٠ فصل</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800" id="unrecorded-total-classes">٠ فصل</span>
+                        <button type="button" onclick="printUnrecordedClasses()" class="btn-touch px-3 py-1.5 bg-[#0f2b48] text-white text-xs">
+                            <i class="fa-solid fa-print"></i> طباعة القائمة
+                        </button>
+                    </div>
                 </div>
 
-                <div id="unrecorded-classes-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+                <!-- ترويسة الطباعة الرسمية (تظهر عند الطباعة فقط) -->
+                <div class="print-only text-center border-b-2 border-[#0f2b48] pb-2 mb-3">
+                    <h2 class="text-base font-black text-[#0f2b48]">مدرسة الشهيد أشرف حبيب الابتدائية</h2>
+                    <p class="text-sm font-black text-rose-800 mt-0.5">بيان بالفصول التي لم تسجل الإملاء اليومي</p>
+                    <p class="text-xs font-bold text-slate-700 mt-0.5">
+                        التاريخ: <span id="unrecorded-print-date">-</span> • الإجمالي: <span id="unrecorded-print-count">٠ فصل</span>
+                    </p>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="summary-table unrecorded-table" id="unrecorded-classes-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">م</th>
+                                <th>الصف</th>
+                                <th>الفصل</th>
+                                <th>اسم المعلم</th>
+                                <th class="no-print" style="width: 110px;">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="unrecorded-classes-list"></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- كارت 2: الفصول المسجلة لليوم -->
-            <div class="card-m space-y-2.5 border-t-4 border-t-amber-500">
+            <div class="card-m space-y-2.5 border-t-4 border-t-amber-500" id="history-recorded-card">
                 <div class="flex justify-between items-center border-b pb-2">
                     <h3 class="text-xs sm:text-sm font-black text-[#0f2b48] flex items-center gap-1.5">
                         <i class="fa-solid fa-clock-rotate-left text-amber-600"></i>
@@ -723,7 +757,7 @@
 
                 TEACHERS_INFO_MAP.clear();
                 SCHEDULE_ARABIC_MAP.clear();
-                const scheduleCountsPerClass = {}; // clsKey -> { nid: { count, info } }
+                const scheduleCountsPerClass = {};
 
                 const processTeacherRecord = (t, isContract) => {
                     const st = String(isContract ? (t.status || 'يعمل') : (t.emp_status || 'على رأس العمل')).trim();
@@ -742,7 +776,6 @@
 
                     if (isOut) return;
 
-                    // استنتاج معلم اللغة العربية من الجدول المدرسي كاحتياط ذكي
                     const sched = parseJsonSafe(t.schedule, {});
                     const tSubj = (t.subject || '').trim();
                     const tCat = (t.teaching_category || '').trim();
@@ -799,7 +832,6 @@
             const normCls = normalizeClassKey(className);
             if (!normCls) return { assigned: false, name: "لم يُحدد بعد في خطة المواد", mobile: "" };
 
-            // 1. البحث في خطة المواد والفصول المحفوظة (class_subjects_teachers_plan)
             let planClassObj = CLASS_TEACHERS_PLAN[normCls] || CLASS_TEACHERS_PLAN[className];
             if (!planClassObj) {
                 for (const k in CLASS_TEACHERS_PLAN) {
@@ -822,7 +854,6 @@
                 }
             }
 
-            // 2. البحث الاحتياطي المباشر في جداول المعلمين بقاعدة البيانات
             const schedInfo = SCHEDULE_ARABIC_MAP.get(normCls);
             if (schedInfo && schedInfo.short_name) {
                 return { assigned: true, name: schedInfo.short_name, mobile: schedInfo.mobile || "" };
@@ -1180,7 +1211,7 @@
             }
 
             const gradesAggregation = {};
-            const bestClassPerGrade = {};
+            const recordsByGrade = {};
 
             ALL_GRADES.forEach(grade => {
                 gradesAggregation[grade] = {
@@ -1193,6 +1224,7 @@
                     level4: 0,
                     recordedClasses: 0
                 };
+                recordsByGrade[grade] = [];
             });
 
             CURRENT_DAY_RECORDS.forEach(rec => {
@@ -1206,14 +1238,48 @@
                 gradesAggregation[g].level3 += rec.level3;
                 gradesAggregation[g].level4 += rec.level4;
                 gradesAggregation[g].recordedClasses++;
+                recordsByGrade[g].push(rec);
+            });
 
-                const qualityScore = rec.present > 0 ? ((rec.level4 * 1.5 + rec.level3) / rec.present) * 100 : 0;
-                
-                if (!bestClassPerGrade[g] || qualityScore > bestClassPerGrade[g].score) {
+            // تحديد الفصل الفائز في كل صف وفق القاعدة المعتمدة:
+            // 1) أعلى عدد حاصلين على (5 من 5) "level4" بشرط عدم وجود أي تلميذ حاصل على صفر "level1 === 0"
+            // 2) إذا لم يتوفر ذلك: الفصل الأكثر حصولاً على درجات من (3 إلى 4.5) "level3"
+            const bestClassPerGrade = {};
+            ALL_GRADES.forEach(g => {
+                const list = (recordsByGrade[g] || []).filter(r => (Number(r.present) || 0) > 0);
+                if (list.length === 0) return;
+
+                const zeroFreeWithFive = list.filter(r => (Number(r.level1) || 0) === 0 && (Number(r.level4) || 0) > 0);
+
+                if (zeroFreeWithFive.length > 0) {
+                    zeroFreeWithFive.sort((a, b) => {
+                        const diff4 = (Number(b.level4) || 0) - (Number(a.level4) || 0);
+                        if (diff4 !== 0) return diff4;
+                        const diff3 = (Number(b.level3) || 0) - (Number(a.level3) || 0);
+                        if (diff3 !== 0) return diff3;
+                        return (Number(b.excellence_rate) || 0) - (Number(a.excellence_rate) || 0);
+                    });
+                    const w = zeroFreeWithFive[0];
                     bestClassPerGrade[g] = {
-                        className: rec.class_name,
-                        score: qualityScore,
-                        rate: rec.excellence_rate
+                        className: w.class_name,
+                        rate: w.excellence_rate,
+                        criteriaText: `٥/٥: ${toAr(w.level4)} تلميذ (بدون صفر)`
+                    };
+                } else {
+                    const fallbackSorted = list.slice().sort((a, b) => {
+                        const diff3 = (Number(b.level3) || 0) - (Number(a.level3) || 0);
+                        if (diff3 !== 0) return diff3;
+                        const diff4 = (Number(b.level4) || 0) - (Number(a.level4) || 0);
+                        if (diff4 !== 0) return diff4;
+                        const diff1 = (Number(a.level1) || 0) - (Number(b.level1) || 0);
+                        if (diff1 !== 0) return diff1;
+                        return (Number(b.excellence_rate) || 0) - (Number(a.excellence_rate) || 0);
+                    });
+                    const w = fallbackSorted[0];
+                    bestClassPerGrade[g] = {
+                        className: w.class_name,
+                        rate: w.excellence_rate,
+                        criteriaText: `٣ - ٤.٥: ${toAr(w.level3)} تلميذ`
                     };
                 }
             });
@@ -1227,8 +1293,9 @@
                             <span class="block text-[11px] font-bold text-amber-900">الصف ${g}</span>
                             <b class="text-sm font-black text-blue-950 flex items-center justify-center gap-1 my-0.5">
                                 <i class="fa-solid fa-medal text-amber-600 text-xs"></i>
-                                فصل ${b.className}
+                                فصل ${esc(b.className)}
                             </b>
+                            <span class="block text-[10px] font-black text-emerald-800 mb-1">${b.criteriaText}</span>
                             <span class="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-black">
                                 نسبة التميز: ${toAr(b.rate)}%
                             </span>
@@ -1280,8 +1347,20 @@
             detailTbody.innerHTML = detailHtml;
         }
 
-        // ================= عرض تبويب السجل: الفصول غير المسجلة + المسجلة =================
+        // ================= طباعة قائمة الفصول غير المسجلة فقط =================
+        function printUnrecordedClasses() {
+            document.body.classList.add('printing-unrecorded');
+            const cleanup = () => {
+                document.body.classList.remove('printing-unrecorded');
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            window.print();
+        }
+
+        // ================= عرض تبويب السجل: جدول الفصول غير المسجلة (جاهز للطباعة) + المسجلة =================
         function renderHistoryTab() {
+            const selectedDate = document.getElementById("entry-date").value;
             const unrecListEl = document.getElementById("unrecorded-classes-list");
             const unrecBadge = document.getElementById("unrecorded-total-classes");
 
@@ -1292,48 +1371,44 @@
             const unrecordedClasses = ALL_ACTIVE_CLASSES.filter(c => !recordedSet.has(`${c.grade}__${normalizeClassKey(c.className)}`));
             unrecBadge.innerText = `${toAr(unrecordedClasses.length)} فصل`;
 
+            document.getElementById("unrecorded-print-date").innerText = selectedDate || "-";
+            document.getElementById("unrecorded-print-count").innerText = `${toAr(unrecordedClasses.length)} فصل`;
+
             if (ALL_ACTIVE_CLASSES.length === 0) {
-                unrecListEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-slate-400">جاري تحميل فصول المدرسة...</div>`;
+                unrecListEl.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-xs font-bold text-slate-400">جاري تحميل فصول المدرسة...</td></tr>`;
             } else if (unrecordedClasses.length === 0) {
                 unrecListEl.innerHTML = `
-                    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-xs font-black text-emerald-800">
-                        <i class="fa-solid fa-circle-check text-emerald-600 text-base ml-1"></i>
-                        ممتاز! تم رصد جميع فصول المدرسة لهذا اليوم بالكامل.
-                    </div>`;
+                    <tr>
+                        <td colspan="5" class="py-4 bg-emerald-50 text-center text-xs font-black text-emerald-800">
+                            <i class="fa-solid fa-circle-check text-emerald-600 text-base ml-1"></i>
+                            ممتاز! تم رصد جميع فصول المدرسة لهذا اليوم بالكامل.
+                        </td>
+                    </tr>`;
             } else {
-                unrecListEl.innerHTML = unrecordedClasses.map(c => {
+                unrecListEl.innerHTML = unrecordedClasses.map((c, idx) => {
                     const tInfo = getArabicTeacherForClass(c.className);
                     return `
-                        <div class="p-2.5 bg-rose-50/50 border border-rose-200 rounded-xl flex justify-between items-center gap-2 text-xs">
-                            <div class="min-w-0 space-y-0.5">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="px-2 py-0.5 bg-[#0f2b48] text-yellow-300 rounded-lg font-black text-xs">فصل ${esc(c.className)}</span>
-                                    <span class="text-[11px] font-bold text-slate-500">(الصف ${esc(c.grade)})</span>
+                        <tr>
+                            <td class="font-black text-slate-700">${toAr(idx + 1)}</td>
+                            <td class="font-bold text-slate-700">الصف ${esc(c.grade)}</td>
+                            <td class="font-black text-[#0f2b48]">فصل ${esc(c.className)}</td>
+                            <td class="font-black text-indigo-950">
+                                ${tInfo.assigned ? `أ/ ${esc(tInfo.name)}` : `<span class="text-amber-700">${esc(tInfo.name)}</span>`}
+                                ${tInfo.mobile ? `<div class="no-print text-[10px] font-mono text-slate-500 mt-0.5">${esc(tInfo.mobile)}</div>` : ''}
+                            </td>
+                            <td class="no-print">
+                                <div class="flex items-center justify-center gap-1">
+                                    <button type="button" onclick="loadClassForEdit('${esc(c.grade)}', '${esc(c.className)}')" class="px-2 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-[10.5px] font-black shadow-sm">
+                                        <i class="fa-solid fa-pen"></i> رصد
+                                    </button>
+                                    ${tInfo.mobile ? `
+                                        <a href="tel:${esc(tInfo.mobile)}" class="px-2 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[10.5px] font-black shadow-sm" title="اتصال بالمعلم">
+                                            <i class="fa-solid fa-phone"></i>
+                                        </a>
+                                    ` : ''}
                                 </div>
-                                <div class="text-xs font-black text-indigo-950 truncate">
-                                    <i class="fa-solid fa-user-tie text-indigo-600 ml-1"></i>
-                                    ${tInfo.assigned ? `أ/ ${esc(tInfo.name)}` : `<span class="text-amber-700">${tInfo.name}</span>`}
-                                </div>
-                                <div class="text-[11px] font-mono font-bold text-slate-700">
-                                    <i class="fa-solid fa-phone text-emerald-600 ml-1"></i>
-                                    ${tInfo.mobile
-                                        ? `<a href="tel:${esc(tInfo.mobile)}" class="text-emerald-800 underline font-black">${esc(tInfo.mobile)}</a>`
-                                        : `<span class="text-slate-400 font-sans">لا يوجد رقم موبايل مسجل</span>`
-                                    }
-                                </div>
-                            </div>
-
-                            <div class="flex flex-col gap-1 shrink-0">
-                                <button type="button" onclick="loadClassForEdit('${esc(c.grade)}', '${esc(c.className)}')" class="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-[11px] font-black shadow-sm">
-                                    <i class="fa-solid fa-pen"></i> رصد الآن
-                                </button>
-                                ${tInfo.mobile ? `
-                                    <a href="tel:${esc(tInfo.mobile)}" class="px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-black text-center shadow-sm">
-                                        <i class="fa-solid fa-phone"></i> اتصال
-                                    </a>
-                                ` : ''}
-                            </div>
-                        </div>
+                            </td>
+                        </tr>
                     `;
                 }).join('');
             }
