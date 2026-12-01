@@ -45,6 +45,7 @@
     box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
     transition: 0.2s;
     text-decoration: none;
+    white-space: nowrap;
 }
 .btn-control-top:hover {
     transform: translateY(-2px);
@@ -189,15 +190,333 @@ a{text-decoration:none;color:inherit}
   background:linear-gradient(135deg,#7c3aed,#4f46e5);
   border:1px solid rgba(255,255,255,.16);
   color:#fff;font-size:11px;font-weight:900;
-  box-shadow:0 7px 18px rgba(79,70,229,.22)
+  box-shadow:0 7px 18px rgba(79,70,229,.22);
+  white-space:nowrap
 }
 .btn-logout{
   padding:8px 12px;border-radius:11px;
   background:rgba(239,68,68,.13);color:#fecaca;
   border:1px solid rgba(248,113,113,.2);
-  font-size:11px;font-weight:800;cursor:pointer;transition:.2s
+  font-size:11px;font-weight:800;cursor:pointer;transition:.2s;
+  white-space:nowrap
 }
 .btn-logout:hover{background:#ef4444;color:#fff;transform:translateY(-1px)}
+
+/* ================= QUICK LINKS DROPDOWN ================= */
+.quick-links-wrapper{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+}
+.btn-quick-links{
+  padding:8px 13px;
+  border-radius:11px;
+  background:linear-gradient(135deg,#0891b2,#2563eb);
+  color:#fff;
+  font-size:12px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid rgba(125,211,252,.45);
+  box-shadow:0 4px 14px rgba(8,145,178,.32);
+  cursor:pointer;
+  transition:.2s;
+  white-space:nowrap;
+}
+.btn-quick-links:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.08);
+}
+.btn-quick-links .ql-arrow{
+  font-size:10px;
+  transition:transform .22s ease;
+}
+.quick-links-wrapper.open .btn-quick-links .ql-arrow{
+  transform:rotate(180deg);
+}
+.quick-links-dropdown{
+  position:absolute;
+  top:calc(100% + 10px);
+  left:0;
+  width:295px;
+  max-width:calc(100vw - 24px);
+  background:rgba(255,255,255,.98);
+  border:1px solid #dbe3ef;
+  border-radius:18px;
+  box-shadow:0 22px 55px rgba(15,23,42,.24);
+  backdrop-filter:blur(14px);
+  overflow:hidden;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-8px) scale(.97);
+  transition:all .2s cubic-bezier(.16,1,.3,1);
+  z-index:500;
+}
+.quick-links-wrapper.open .quick-links-dropdown{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+}
+.ql-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:11px 14px;
+  background:linear-gradient(135deg,#0f172a,#1e293b);
+  color:#fff;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.ql-header-title{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  font-weight:900;
+  color:#e2e8f0;
+}
+.ql-header-title i{
+  color:#38bdf8;
+}
+.ql-gear-btn{
+  width:31px;
+  height:31px;
+  border-radius:9px;
+  display:grid;
+  place-items:center;
+  background:rgba(255,255,255,.12);
+  color:#fbbf24;
+  border:1px solid rgba(255,255,255,.16);
+  cursor:pointer;
+  transition:.22s;
+  font-size:14px;
+}
+.ql-gear-btn:hover{
+  background:#fbbf24;
+  color:#0f172a;
+  transform:rotate(45deg);
+}
+.ql-list{
+  max-height:310px;
+  overflow-y:auto;
+  padding:8px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  background:#f8fafc;
+}
+.ql-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 11px;
+  border-radius:12px;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  color:#1e293b;
+  transition:.18s;
+  box-shadow:0 2px 6px rgba(15,23,42,.03);
+}
+.ql-item:hover{
+  background:#eff6ff;
+  border-color:#93c5fd;
+  color:#1d4ed8;
+  transform:translateX(-2px);
+}
+.ql-item-main{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+  flex:1;
+}
+.ql-item-icon{
+  width:30px;
+  height:30px;
+  flex:0 0 30px;
+  border-radius:9px;
+  display:grid;
+  place-items:center;
+  background:#e0f2fe;
+  color:#0284c7;
+  font-size:13px;
+}
+.ql-item:hover .ql-item-icon{
+  background:#2563eb;
+  color:#fff;
+}
+.ql-item-text{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+.ql-item-name{
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ql-item-url{
+  font-size:10px;
+  color:#64748b;
+  direction:ltr;
+  text-align:right;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ql-item-ext{
+  font-size:11px;
+  color:#94a3b8;
+  flex:0 0 auto;
+}
+.ql-item:hover .ql-item-ext{
+  color:#2563eb;
+}
+.ql-empty{
+  padding:20px 14px;
+  text-align:center;
+  color:#64748b;
+  font-size:11.5px;
+  font-weight:700;
+  line-height:1.8;
+}
+.ql-empty i{
+  display:block;
+  font-size:22px;
+  color:#94a3b8;
+  margin-bottom:6px;
+}
+
+/* ================= QUICK LINKS MODAL ================= */
+#quickLinksModal .modal-header{
+  background:linear-gradient(135deg,#0891b2,#2563eb) !important;
+}
+.ql-form-box{
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:16px;
+  box-shadow:0 4px 14px rgba(15,23,42,.035);
+}
+.ql-form-row{
+  display:grid;
+  grid-template-columns:1fr 1.25fr auto;
+  gap:10px;
+  align-items:end;
+}
+.ql-btn-save{
+  height:45px;
+  padding:0 18px;
+  border-radius:11px;
+  background:linear-gradient(135deg,#059669,#10b981);
+  color:#fff;
+  font-size:12.5px;
+  font-weight:900;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  box-shadow:0 8px 18px rgba(16,185,129,.22);
+  transition:.2s;
+  white-space:nowrap;
+}
+.ql-btn-save:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.06);
+}
+.ql-feedback{
+  display:none;
+  margin-top:12px;
+  padding:10px 13px;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:800;
+}
+.ql-feedback.success{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#ecfdf5;
+  color:#047857;
+  border:1px solid #a7f3d0;
+}
+.ql-feedback.error{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#fef2f2;
+  color:#b91c1c;
+  border:1px solid #fecaca;
+}
+.ql-manage-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.ql-manage-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:11px 13px;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:13px;
+  box-shadow:0 2px 8px rgba(15,23,42,.03);
+}
+.ql-manage-info{
+  min-width:0;
+  flex:1;
+}
+.ql-manage-name{
+  font-size:13px;
+  font-weight:900;
+  color:#0f172a;
+}
+.ql-manage-url{
+  font-size:11px;
+  color:#2563eb;
+  direction:ltr;
+  text-align:right;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ql-manage-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+}
+.ql-btn-open,.ql-btn-del{
+  height:34px;
+  padding:0 11px;
+  border-radius:9px;
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  transition:.18s;
+}
+.ql-btn-open{
+  background:#eff6ff;
+  color:#2563eb;
+  border:1px solid #bfdbfe;
+}
+.ql-btn-open:hover{background:#2563eb;color:#fff;}
+.ql-btn-del{
+  background:#fef2f2;
+  color:#dc2626;
+  border:1px solid #fecaca;
+}
+.ql-btn-del:hover{background:#dc2626;color:#fff;}
 
 /* ================= MAIN ================= */
 .main-container{width:min(100%,1500px);padding:28px clamp(14px,3vw,34px) 40px}
@@ -408,6 +727,7 @@ a{text-decoration:none;color:inherit}
   .modules-container{gap:14px}
   .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .form-grid-4{grid-template-columns:repeat(2,1fr)}
+  .ql-form-row{grid-template-columns:1fr;align-items:stretch}
 }
 @media (max-width:600px){
   .main-container{padding:16px 10px 28px}
@@ -424,6 +744,9 @@ a{text-decoration:none;color:inherit}
   .stats-section-title{font-size:11px}
   .zizo-badge{display:none}
   .btn-logout{padding:8px 10px}
+  .btn-quick-links .ql-btn-text{display:none}
+  .btn-quick-links{padding:8px 11px}
+  .btn-control-top{padding:8px 10px;font-size:11px}
   .gate-card{border-radius:22px}
   .gate-header{padding:28px 18px 24px}
   .gate-header h2{font-size:19px}
@@ -434,6 +757,8 @@ a{text-decoration:none;color:inherit}
   .form-grid-4{grid-template-columns:1fr 1fr;gap:9px}
   .request-card{flex-direction:column;align-items:stretch}
   .btn-done{width:100%}
+  .ql-manage-row{flex-direction:column;align-items:stretch}
+  .ql-manage-actions{justify-content:flex-end}
 }
 @media (max-width:380px){
   .stats-grid{grid-template-columns:1fr}
@@ -515,16 +840,40 @@ a{text-decoration:none;color:inherit}
             </div>
 
             <div class="zizo-badge-wrapper">
-    <!-- 🌟 زر الكنترول المستقل في الشريط العلوي 🌟 -->
-    <a href="control-index.html" class="btn-control-top">
-        <i class="fa-solid fa-stamp"></i> بوابة الكنترول
-    </a>
-    
-    <button class="btn-logout" onclick="logout()">
-        <i class="fa-solid fa-power-off"></i> خروج
-    </button>
-    <div class="zizo-badge"><i class="fa-solid fa-laptop-code"></i> مستر زيزو</div>
-</div>
+                <!-- 🌟 القائمة المنسدلة للروابط السريعة 🌟 -->
+                <div class="quick-links-wrapper" id="quickLinksWrapper">
+                    <button type="button" class="btn-quick-links" onclick="toggleQuickLinksDropdown(event)" title="الروابط السريعة">
+                        <i class="fa-solid fa-globe"></i>
+                        <span class="ql-btn-text">روابط سريعة</span>
+                        <i class="fa-solid fa-chevron-down ql-arrow"></i>
+                    </button>
+
+                    <div class="quick-links-dropdown" id="quickLinksDropdown">
+                        <div class="ql-header">
+                            <span class="ql-header-title"><i class="fa-solid fa-bookmark"></i> الروابط السريعة</span>
+                            <button type="button" class="ql-gear-btn" onclick="openQuickLinksModal()" title="إضافة وتعديل الروابط">
+                                <i class="fa-solid fa-gear"></i>
+                            </button>
+                        </div>
+                        <div class="ql-list" id="quickLinksList">
+                            <div class="ql-empty">
+                                <i class="fa-solid fa-link"></i>
+                                لا توجد روابط مضافة بعد.<br>اضغط على زر الترس بالأعلى لإضافة مواقعك.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🌟 زر الكنترول المستقل في الشريط العلوي 🌟 -->
+                <a href="control-index.html" class="btn-control-top">
+                    <i class="fa-solid fa-stamp"></i> بوابة الكنترول
+                </a>
+                
+                <button class="btn-logout" onclick="logout()">
+                    <i class="fa-solid fa-power-off"></i> خروج
+                </button>
+                <div class="zizo-badge"><i class="fa-solid fa-laptop-code"></i> مستر زيزو</div>
+            </div>
         </nav>
 
         <div class="main-container">
@@ -560,33 +909,31 @@ a{text-decoration:none;color:inherit}
                 </div>
 
                 <!-- قسم العاملين بالأجر -->
-                <!-- قسم العاملين بالأجر -->
-<div class="module-card mod-contract">
-    <div class="module-header">
-        <i class="fa-solid fa-file-signature"></i>
-        <h2>العاملين بالأجر</h2>
-    </div>
-    <div class="module-links">
-        <a href="tea-contract.html" class="link-btn">
-            <div style="display:flex; align-items:center;"><i class="fa-solid fa-table-list icon-main"></i> بيانات معلمي الأجر</div>
-            <i class="fa-solid fa-chevron-left"></i>
-        </a>
-        <a href="tea-contract-card.html" class="link-btn">
-            <div style="display:flex; align-items:center;"><i class="fa-solid fa-id-card icon-main"></i> بطاقة معلم الأجر</div>
-            <i class="fa-solid fa-chevron-left"></i>
-        </a>
-        <a href="tea-contract-reports.html" class="link-btn" style="background:#f5f3ff; border-color:#ddd6fe;">
-            <div style="display:flex; align-items:center;"><i class="fa-solid fa-file-invoice-dollar icon-main" style="color:#4338ca;"></i> الاستمارات والكشوف</div>
-            <i class="fa-solid fa-chevron-left"></i>
-        </a>
-        <!-- 🌟 زر حوافز المعلمين الجديد 🌟 -->
-        <a href="tea-incentives.html" class="link-btn" style="background:#eff6ff; border-color:#bfdbfe; border-bottom: 2px solid #93c5fd;">
-            <div style="display:flex; align-items:center;"><i class="fa-solid fa-coins icon-main" style="color:#0f2b48;"></i> حوافز المعلمين</div>
-            <i class="fa-solid fa-chevron-left"></i>
-        </a>
-    </div>
-</div>
-
+                <div class="module-card mod-contract">
+                    <div class="module-header">
+                        <i class="fa-solid fa-file-signature"></i>
+                        <h2>العاملين بالأجر</h2>
+                    </div>
+                    <div class="module-links">
+                        <a href="tea-contract.html" class="link-btn">
+                            <div style="display:flex; align-items:center;"><i class="fa-solid fa-table-list icon-main"></i> بيانات معلمي الأجر</div>
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                        <a href="tea-contract-card.html" class="link-btn">
+                            <div style="display:flex; align-items:center;"><i class="fa-solid fa-id-card icon-main"></i> بطاقة معلم الأجر</div>
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                        <a href="tea-contract-reports.html" class="link-btn" style="background:#f5f3ff; border-color:#ddd6fe;">
+                            <div style="display:flex; align-items:center;"><i class="fa-solid fa-file-invoice-dollar icon-main" style="color:#4338ca;"></i> الاستمارات والكشوف</div>
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                        <!-- 🌟 زر حوافز المعلمين الجديد 🌟 -->
+                        <a href="tea-incentives.html" class="link-btn" style="background:#eff6ff; border-color:#bfdbfe; border-bottom: 2px solid #93c5fd;">
+                            <div style="display:flex; align-items:center;"><i class="fa-solid fa-coins icon-main" style="color:#0f2b48;"></i> حوافز المعلمين</div>
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    </div>
+                </div>
 
                 <!-- الإدارة المدرسية -->
                 <div class="module-card mod-admin">
@@ -731,6 +1078,48 @@ a{text-decoration:none;color:inherit}
         </div>
     </div>
 
+    <!-- 3. نافذة إدارة الروابط السريعة (تُفتح من زر الترس ⚙️) -->
+    <div class="modal-overlay" id="quickLinksModal" onclick="if(event.target.id==='quickLinksModal') closeQuickLinksModal()">
+        <div class="modal-content" style="max-width: 720px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear"></i> إعدادات وإضافة الروابط السريعة</h2>
+                <button type="button" onclick="closeQuickLinksModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="ql-form-box">
+                    <div class="account-section-title" style="margin-bottom:12px;">
+                        <i class="fa-solid fa-plus-circle"></i> إضافة موقع جديد للقائمة المنسدلة
+                    </div>
+                    <div class="ql-form-row">
+                        <div class="form-group" style="display:flex;flex-direction:column;">
+                            <label for="qlInputName">الاسم الظاهر في القائمة:</label>
+                            <input type="text" id="qlInputName" placeholder="مثال: موقع الوزارة / نظام التقييمات"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault(); addQuickLink();}">
+                        </div>
+                        <div class="form-group" style="display:flex;flex-direction:column;">
+                            <label for="qlInputUrl">الرابط (URL):</label>
+                            <input type="url" id="qlInputUrl" placeholder="https://example.com" style="direction:ltr;text-align:left;"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault(); addQuickLink();}">
+                        </div>
+                        <button type="button" class="ql-btn-save" id="btnSaveQuickLink" onclick="addQuickLink()">
+                            <i class="fa-solid fa-floppy-disk"></i> حفظ
+                        </button>
+                    </div>
+                    <div id="qlFeedback" class="ql-feedback"></div>
+                </div>
+
+                <div class="info-systems-frame" style="margin-bottom:0;">
+                    <h3 class="frame-title" style="color:#0f172a; margin-bottom:12px;">
+                        <i class="fa-solid fa-list-check" style="color:#0891b2;"></i> المواقع المضافة حالياً (<span id="qlCountBadge">٠</span>)
+                    </h3>
+                    <div id="qlManageList" class="ql-manage-list">
+                        <!-- قائمة إدارة الروابط -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= أكواد الجافاسكربت ================= -->
     <script>
         const supabaseUrl = 'https://xgsyktjoerrymqoutqcb.supabase.co';
@@ -766,6 +1155,7 @@ a{text-decoration:none;color:inherit}
             document.getElementById('mainApp').style.display = 'flex';
             fetchFastStats();
             fetchTeacherRequestsCount();
+            loadQuickLinks();
         }
 
         function lockDashboard() {
@@ -936,6 +1326,228 @@ a{text-decoration:none;color:inherit}
             } finally {
                 btn.disabled = false;
                 btnText.innerHTML = 'تسجيل الدخول للمنظومة';
+            }
+        }
+
+        // ================= الروابط السريعة =================
+        const QL_STORAGE_KEY = 'zezo_quick_links';
+        let quickLinksData = [];
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function normalizeUrl(rawUrl) {
+            let u = String(rawUrl || '').trim();
+            if (!u) return '';
+            if (!/^https?:\/\//i.test(u)) {
+                u = 'https://' + u;
+            }
+            return u;
+        }
+
+        function toggleQuickLinksDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('quickLinksWrapper').classList.toggle('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('quickLinksWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                wrapper.classList.remove('open');
+            }
+        });
+
+        async function loadQuickLinks() {
+            // قراءة فورية من الكاش المحلي أولاً
+            try {
+                const cached = localStorage.getItem(QL_STORAGE_KEY);
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed)) {
+                        quickLinksData = parsed;
+                        renderQuickLinks();
+                    }
+                }
+            } catch (e) {}
+
+            // مزامنة مع السحابة (system_capsules -> quick_links)
+            try {
+                const { data: doc } = await supabaseClient
+                    .from("system_capsules")
+                    .select("data")
+                    .eq("id", "quick_links")
+                    .maybeSingle();
+
+                if (doc && doc.data && Array.isArray(doc.data.links)) {
+                    quickLinksData = doc.data.links;
+                    localStorage.setItem(QL_STORAGE_KEY, JSON.stringify(quickLinksData));
+                    renderQuickLinks();
+                }
+            } catch (e) {
+                console.log("تعذر جلب الروابط السريعة من السحابة:", e);
+            }
+        }
+
+        function renderQuickLinks() {
+            const listEl = document.getElementById('quickLinksList');
+            const manageEl = document.getElementById('qlManageList');
+            const countBadge = document.getElementById('qlCountBadge');
+
+            if (countBadge) countBadge.innerText = toAr(quickLinksData.length);
+
+            if (!quickLinksData.length) {
+                listEl.innerHTML = `
+                    <div class="ql-empty">
+                        <i class="fa-solid fa-link"></i>
+                        لا توجد روابط مضافة بعد.<br>اضغط على زر الترس بالأعلى لإضافة مواقعك.
+                    </div>
+                `;
+                if (manageEl) {
+                    manageEl.innerHTML = `
+                        <div class="ql-empty" style="padding:14px;">
+                            لا توجد مواقع محفوظة حالياً. أضف أول رابط من النموذج بالأعلى.
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            listEl.innerHTML = quickLinksData.map(item => {
+                const safeName = escapeHtml(item.name);
+                const safeUrl = escapeHtml(item.url);
+                let hostText = safeUrl;
+                try { hostText = new URL(item.url).hostname.replace(/^www\./, ''); } catch (e) {}
+                return `
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="ql-item" onclick="document.getElementById('quickLinksWrapper').classList.remove('open')">
+                        <div class="ql-item-main">
+                            <span class="ql-item-icon"><i class="fa-solid fa-globe"></i></span>
+                            <div class="ql-item-text">
+                                <span class="ql-item-name">${safeName}</span>
+                                <span class="ql-item-url">${escapeHtml(hostText)}</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square ql-item-ext"></i>
+                    </a>
+                `;
+            }).join('');
+
+            if (manageEl) {
+                manageEl.innerHTML = quickLinksData.map((item, idx) => `
+                    <div class="ql-manage-row">
+                        <div class="ql-manage-info">
+                            <div class="ql-manage-name"><i class="fa-solid fa-link" style="color:#0891b2;margin-left:5px;"></i>${escapeHtml(item.name)}</div>
+                            <div class="ql-manage-url">${escapeHtml(item.url)}</div>
+                        </div>
+                        <div class="ql-manage-actions">
+                            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="ql-btn-open">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> فتح
+                            </a>
+                            <button type="button" class="ql-btn-del" onclick="deleteQuickLink(${idx})">
+                                <i class="fa-solid fa-trash"></i> حذف
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function openQuickLinksModal() {
+            document.getElementById('quickLinksWrapper').classList.remove('open');
+            const fb = document.getElementById('qlFeedback');
+            fb.className = 'ql-feedback';
+            fb.innerHTML = '';
+            renderQuickLinks();
+            document.getElementById('quickLinksModal').classList.add('active');
+            setTimeout(() => document.getElementById('qlInputName').focus(), 100);
+        }
+
+        function closeQuickLinksModal() {
+            document.getElementById('quickLinksModal').classList.remove('active');
+        }
+
+        function showQuickLinkFeedback(msg, isSuccess = true) {
+            const fb = document.getElementById('qlFeedback');
+            fb.className = 'ql-feedback ' + (isSuccess ? 'success' : 'error');
+            fb.innerHTML = (isSuccess
+                ? '<i class="fa-solid fa-circle-check"></i> '
+                : '<i class="fa-solid fa-triangle-exclamation"></i> ') + msg;
+        }
+
+        async function persistQuickLinks() {
+            localStorage.setItem(QL_STORAGE_KEY, JSON.stringify(quickLinksData));
+            const { error } = await supabaseClient.from("system_capsules").upsert({
+                id: "quick_links",
+                data: { links: quickLinksData },
+                updatedat: new Date().toLocaleString('ar-EG')
+            });
+            if (error) throw error;
+        }
+
+        async function addQuickLink() {
+            const nameInp = document.getElementById('qlInputName');
+            const urlInp = document.getElementById('qlInputUrl');
+            const btn = document.getElementById('btnSaveQuickLink');
+
+            const name = nameInp.value.trim();
+            const url = normalizeUrl(urlInp.value);
+
+            if (!name) {
+                showQuickLinkFeedback('يرجى كتابة الاسم الذي تريد ظهوره في القائمة.', false);
+                nameInp.focus();
+                return;
+            }
+            if (!url) {
+                showQuickLinkFeedback('يرجى إدخال الرابط بشكل صحيح.', false);
+                urlInp.focus();
+                return;
+            }
+
+            try {
+                new URL(url);
+            } catch (e) {
+                showQuickLinkFeedback('صيغة الرابط غير صحيحة، يرجى مراجعتها.', false);
+                urlInp.focus();
+                return;
+            }
+
+            const oldHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+
+            quickLinksData.push({ id: Date.now(), name, url });
+            renderQuickLinks();
+
+            try {
+                await persistQuickLinks();
+                nameInp.value = '';
+                urlInp.value = '';
+                showQuickLinkFeedback('تم حفظ المدخل بنجاح وتمت إضافته للقائمة المنسدلة.', true);
+                nameInp.focus();
+            } catch (e) {
+                nameInp.value = '';
+                urlInp.value = '';
+                showQuickLinkFeedback('تم حفظ المدخل محلياً في المتصفح (تعذر المزامنة مع السحابة حالياً).', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        }
+
+        async function deleteQuickLink(index) {
+            const target = quickLinksData[index];
+            if (!target) return;
+            if (!confirm(`هل تريد حذف "${target.name}" من الروابط السريعة؟`)) return;
+
+            quickLinksData.splice(index, 1);
+            renderQuickLinks();
+            try {
+                await persistQuickLinks();
+                showQuickLinkFeedback('تم حذف الرابط وتحديث القائمة بنجاح.', true);
+            } catch (e) {
+                showQuickLinkFeedback('تم الحذف محلياً (تعذر المزامنة مع السحابة حالياً).', true);
             }
         }
 
