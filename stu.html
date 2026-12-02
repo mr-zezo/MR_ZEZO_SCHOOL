@@ -15,7 +15,7 @@
     <!-- مكتبة التقاط الشاشة -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
-    <!-- مكتبة التنبيهات الذكية SweetAlert2 (هذه التي كانت مفقودة وتوقف الزر) -->
+    <!-- مكتبة التنبيهات الذكية SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
@@ -287,7 +287,24 @@
         <div class="grid-4">
             <div><label>حالة القيد</label><select id="status"><option value="منقول">منقول</option><option value="باقي">باقي</option></select></div>
             <div><label>الديانة</label><select id="religion"><option value="مسلم">مسلم</option><option value="مسيحي">مسيحي</option></select></div>
-            <div><label>الدمج</label><input type="text" id="dmj" placeholder="فارغ=طبيعي / دمج"></div>
+            <div>
+                <label>الدمج</label>
+                <select id="dmj" onchange="toggleDmjType()">
+                    <option value="">لا يوجد</option>
+                    <option value="دمج">دمج</option>
+                </select>
+                <select id="dmj_type" style="display:none; margin-top:6px; background:#fef2f2; border-color:#ef4444; color:#b91c1c;">
+                    <option value="">-- اختر نوع الإعاقة --</option>
+                    <option value="إعاقه ذهنية">إعاقه ذهنية</option>
+                    <option value="إعاقه حركية">إعاقه حركية</option>
+                    <option value="بطء تعلم">بطء تعلم</option>
+                    <option value="إعاقه سمعية">إعاقه سمعية</option>
+                    <option value="إعاقة بصرية">إعاقة بصرية</option>
+                    <option value="شلل دماغى">شلل دماغى</option>
+                    <option value="توحد">توحد</option>
+                    <option value="متلازمة داون">متلازمة داون</option>
+                </select>
+            </div>
             <div><label>الانتماء</label>
                 <select id="transfer_type" style="background:#fffbeb; border-color:#f59e0b;">
                     <option value="أساسي">أساسي</option><option value="محول من">محول من</option><option value="محول إلى">محول إلى</option>
@@ -383,6 +400,60 @@
 
         const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
         const AGE_DATE_STORAGE_KEY = "ZEZO_PERSISTENT_AGE_CALC_DATE";
+
+        // دوال التحكم في حقل الدمج ونوع الإعاقة
+        function toggleDmjType() {
+            const dmjSelect = document.getElementById("dmj");
+            const dmjTypeSelect = document.getElementById("dmj_type");
+            if (dmjSelect.value === "دمج") {
+                dmjTypeSelect.style.display = "block";
+            } else {
+                dmjTypeSelect.style.display = "none";
+                dmjTypeSelect.value = "";
+            }
+        }
+
+        function getDmjValue() {
+            const dmj = document.getElementById("dmj").value;
+            if (dmj !== "دمج") return "";
+            const dmjType = document.getElementById("dmj_type").value;
+            return dmjType ? `دمج - ${dmjType}` : "دمج";
+        }
+
+        function setDmjValue(val) {
+            const dmjSelect = document.getElementById("dmj");
+            const dmjTypeSelect = document.getElementById("dmj_type");
+            const clean = (val || "").trim();
+
+            if (!clean || clean === "لا يوجد" || clean === "طبيعي") {
+                dmjSelect.value = "";
+                dmjTypeSelect.value = "";
+                dmjTypeSelect.style.display = "none";
+                return;
+            }
+
+            dmjSelect.value = "دمج";
+            dmjTypeSelect.style.display = "block";
+
+            let extractedType = clean.replace(/^دمج\s*[-–:]\s*/, "").trim();
+            if (extractedType === "دمج") extractedType = "";
+
+            const matchingOption = Array.from(dmjTypeSelect.options).find(
+                opt => opt.value && (opt.value === extractedType || normalizeArabic(opt.value) === normalizeArabic(extractedType))
+            );
+
+            if (matchingOption) {
+                dmjTypeSelect.value = matchingOption.value;
+            } else if (extractedType) {
+                const opt = document.createElement("option");
+                opt.value = extractedType;
+                opt.textContent = extractedType;
+                dmjTypeSelect.appendChild(opt);
+                dmjTypeSelect.value = extractedType;
+            } else {
+                dmjTypeSelect.value = "";
+            }
+        }
 
         // دالة تنظيف وتحويل الأرقام (عربية / إنجليزية) إلى عدد صحيح سليم
         function parseCleanInt(val) {
@@ -800,7 +871,6 @@
             try {
                 const data = await ZezoEngine.getStudentsByGrade(grade);
                 
-                // البحث في تلاميذ نفس الفصل المحدد
                 let targetStudents = className 
                     ? data.filter(s => String(s.class || '').trim() === className.trim() && s.transfer_type !== "محول من")
                     : data.filter(s => s.transfer_type !== "محول من");
@@ -811,7 +881,6 @@
                     if (num > highestNum) highestNum = num;
                 });
 
-                // الرقم التالي = أعلى رقم بالفصل + 1
                 let nextNum = highestNum > 0 ? (highestNum + 1) : (targetStudents.length + 1);
 
                 const regInput = document.getElementById("register_num");
@@ -996,7 +1065,7 @@
             document.getElementById("status").value = data.status || "منقول";
             document.getElementById("religion").value = data.religion || "مسلم";
             document.getElementById("father_mobile").value = data.father_mobile || "";
-            document.getElementById("dmj").value = data.dmj || "";
+            setDmjValue(data.dmj || "");
             document.getElementById("transfer_type").value = data.transfer_type || "أساسي";
             document.getElementById("social_status").value = data.social_status || "";
             
@@ -1004,7 +1073,6 @@
             
             document.getElementById("dob").value = data.dob || "";
             
-            // إصلاح مشكلة النوع: تعيين القيمة للقائمة المنسدلة بدلاً من حقل نصي
             const genderSelect = document.getElementById("gender");
             if (genderSelect) {
                 genderSelect.value = data.gender || "ذكر";
@@ -1088,6 +1156,11 @@
             if (!className) { alert("⚠️ يرجى اختيار الفصل الدراسي!"); return; }
             if (!genderVal) { alert("⚠️ يرجى التأكد من اختيار النوع (ذكر/أنثى)!"); return; }
 
+            if (document.getElementById("dmj").value === "دمج" && !document.getElementById("dmj_type").value) {
+                alert("⚠️ يرجى اختيار نوع الإعاقة لحالة الدمج!");
+                return;
+            }
+
             if (nid && nid.length === 14) {
                 const exists = await ZezoEngine.checkNidExists(nid);
                 if (exists) {
@@ -1124,7 +1197,6 @@
             }
         }
 
-        // --- 1. التسكين في ذيل الفصل تحت الجميع (لا يغير ترتيب أي تلميذ أو بنت سابقة) ---
         async function handleAddStudentAtEnd() {
             const gradeVal = document.getElementById("grade_level").value;
             const className = document.getElementById("class_name").value;
@@ -1134,7 +1206,6 @@
             try {
                 const allGradeStudents = await ZezoEngine.getStudentsByGrade(gradeVal);
                 
-                // تصفية تلاميذ هذا الفصل المحدد لاستخراج أعلى رقم موجود في الفصل ككل (بنين وبنات)
                 const classStudents = allGradeStudents.filter(st => 
                     String(st.class || '').trim() === className.trim() && 
                     st.transfer_type !== "محول من"
@@ -1148,7 +1219,6 @@
                     }
                 });
 
-                // الرقم الجديد = أعلى رقم موجود في هذا الفصل + 1
                 let nextRegisterNum = highestNum > 0 ? (highestNum + 1) : (classStudents.length + 1);
                 document.getElementById("register_num").value = nextRegisterNum;
 
@@ -1170,7 +1240,6 @@
             }
         }
 
-        // --- 2. فك التجميد وإعادة الترتيب الأبجدي لتلاميذ الفصل المحدد ---
         async function handleAddStudentAlphabetically() {
             const gradeVal = document.getElementById("grade_level").value;
             const className = document.getElementById("class_name").value;
@@ -1209,12 +1278,11 @@
                     status: document.getElementById("status").value,
                     religion: document.getElementById("religion").value,
                     father_mobile: document.getElementById("father_mobile").value.trim(),
-                    dmj: document.getElementById("dmj").value.trim(),
+                    dmj: getDmjValue(),
                     transfer_type: document.getElementById("transfer_type").value,
                     social_status: document.getElementById("social_status").value
                 };
 
-                // تصفية تلاميذ هذا الفصل وإضافة التلميذ الجديد
                 let classStudents = allGradeStudents.filter(s => 
                     String(s.class || '').trim() === className.trim() && 
                     s.code !== code && 
@@ -1267,6 +1335,11 @@
             const code = document.getElementById("student_code").value.trim();
             const nid = document.getElementById("national_id").value.trim();
             
+            if (document.getElementById("dmj").value === "دمج" && !document.getElementById("dmj_type").value) {
+                alert("⚠️ يرجى اختيار نوع الإعاقة لحالة الدمج!");
+                return;
+            }
+
             if (nid && code) {
                 const exists = await ZezoEngine.checkNidExists(nid, code);
                 if (exists) {
@@ -1322,7 +1395,7 @@
                 status: document.getElementById("status").value, 
                 religion: document.getElementById("religion").value,
                 father_mobile: document.getElementById("father_mobile").value.trim(), 
-                dmj: document.getElementById("dmj").value.trim(), 
+                dmj: getDmjValue(), 
                 transfer_type: document.getElementById("transfer_type").value,
                 social_status: document.getElementById("social_status").value
             };
@@ -1348,7 +1421,6 @@
             document.getElementById("register_num").value = "";
             document.getElementById("dob").value = "";
             
-            // إعادة تعيين النوع إلى القيمة الافتراضية
             const genderSelect = document.getElementById("gender");
             if (genderSelect) genderSelect.value = "ذكر";
             
@@ -1357,7 +1429,7 @@
             document.getElementById("age_year").value = "";
 
             document.getElementById("father_mobile").value = "";
-            document.getElementById("dmj").value = "";
+            setDmjValue("");
             document.getElementById("social_status").value = "";
             document.getElementById("transfer_type").value = "أساسي";
             document.getElementById("status").value = "منقول";
