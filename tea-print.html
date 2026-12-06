@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منظومة مستر زيزو لادارة بيانات المدرسة - مطبوعات المعلمين</title>
+    
+    <!-- خط Cairo والأيقونات الرسمية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- مكتبات Supabase & html2canvas & SheetJS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root { 
+            --app-width: 96%;             
+            --primary: #0f2b48; 
+            --dark: #0f172a; 
+            --bg: #f1f5f9; 
+            --logo-width: 65px; 
+
+            --a4-page-width: 210mm;       
+            --a4-page-height: 295mm;      
+            --staple-margin-right: 10mm;  
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--bg); color: #1e293b; min-height: 100vh; width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+        .app-container { width: var(--app-width); max-width: 1450px; margin: 0 auto; }
+
+        .card-3d { background: #ffffff; border: 1px solid #cbd5e1; border-bottom: 4px solid #94a3b8; border-radius: 16px; transition: all 0.2s ease; }
+        .card-3d:hover { border-bottom-color: #64748b; }
+        .btn-3d { border-bottom: 3px solid rgba(0,0,0,0.25); transition: all 0.1s ease; touch-action: manipulation; }
+        .btn-3d:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+        /* ================= حاوية أوراق A4 للطباعة ================= */
+        .a4-sheet { 
+            background: white; 
+            width: var(--a4-page-width); 
+            height: var(--a4-page-height); 
+            max-height: var(--a4-page-height);
+            padding-top: 9mm;
+            padding-bottom: 8mm;
+            padding-right: var(--staple-margin-right);
+            padding-left: 8mm;
+            position: relative; 
+            border: 1px solid #94a3b8; 
+            margin: 0 auto 22px auto; 
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12); 
+        }
+
+        .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 4px; flex-shrink: 0; }
+        .header-logo-area { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 11.5px; line-height: 1.4; color: #000; }
+        .header-logo-area img { width: var(--logo-width); }
+        .header-title-box { border: 2px solid #000; border-radius: 12px; padding: 5px 14px; text-align: center; min-width: 340px; max-width: 430px; background: #f8fafc; }
+        .header-title-box h2 { font-size: 14px; font-weight: 900; color: #000; margin-bottom: 3px; }
+        .header-title-box .sub-info { font-size: 11.5px; font-weight: 900; display: flex; justify-content: space-around; gap: 10px; color: #0f2b48; }
+
+        .info-grid-table { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 8px; flex-shrink: 0; }
+        .info-grid-table td { border: 1px solid #000; padding: 3px 8px; font-size: 12px; font-weight: 900; color: #000; width: 50%; }
+
+        .imp-print-table { width: 100%; border-collapse: collapse; border: 2.5px solid #000; table-layout: fixed; }
+        .imp-print-table th, .imp-print-table td { 
+            border: 1px solid #000; 
+            padding: 3px 4px; 
+            color: #000; 
+            font-size: 12px; 
+            font-weight: 800; 
+            height: 31px;
+            text-align: center;
+            vertical-align: middle;
+            line-height: 1.2;
+        }
+        .imp-print-table thead th { background-color: #e2e8f0; font-weight: 900; height: 32px; font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .imp-print-table tr.group-end td { border-bottom: 2px solid #000 !important; }
+
+        .col-m { width: 32px; }
+        .col-tname { width: 175px; text-align: right !important; padding-right: 6px !important; font-weight: 900; }
+        .col-subj { width: 85px; font-size: 11.5px !important; }
+        .col-sname { width: 175px; text-align: right !important; padding-right: 6px !important; }
+        .col-grade { width: 82px; font-size: 11.5px !important; }
+        .col-kin { width: 78px; }
+        .col-sig { width: 78px; }
+
+        .kin-pill-1 { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .kin-pill-2 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        .sheet-footer { margin-top: auto; padding-top: 8px; flex-shrink: 0; }
+        .footer-note { text-align: center; font-weight: 900; font-size: 11.5px; border-top: 1px dashed #64748b; padding-top: 5px; }
+        .signatures { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 25px; font-weight: 900; font-size: 13px; }
+        .sig-dots { font-weight: 400; color: #64748b; letter-spacing: 1px; font-size: 12px; }
+
+        .paper-scroll-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0 !important; }
+            html, body { background: white !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; }
+            .no-print { display: none !important; margin: 0 !important; padding: 0 !important; height: 0 !important; }
+            .paper-scroll-wrapper { overflow: visible !important; padding: 0 !important; }
+            #print-area { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            .a4-sheet { 
+                border: none !important; 
+                margin: 0 !important; 
+                box-shadow: none !important; 
+                width: 100% !important; 
+                height: var(--a4-page-height) !important;
+                max-height: var(--a4-page-height) !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .a4-sheet:not(:last-child) {
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+        }
+    </style>
+</head>
+<body class="p-3 md:p-5">
+
+    <div class="app-container no-print space-y-4">
+        
+        <!-- 1. الشريط العلوي -->
+        <nav class="w-full bg-[#0f2b48] text-white p-4 md:p-5 rounded-2xl shadow-lg flex flex-wrap justify-between items-center gap-4 border-b-4 border-amber-500">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-blue-600/30 border border-blue-400/40 rounded-xl text-yellow-400 text-2xl shrink-0">
+                    <i class="fa-solid fa-print"></i>
+                </div>
+                <div>
+                    <h1 class="text-base md:text-xl font-black text-white">مركز مطبوعات المعلمين والعاملين</h1>
+                    <p class="text-xs text-blue-200">منظومة مستر زيزو لإدارة بيانات المدرسة • العام الدراسي ٢٠٢٦ / ٢٠٢٧</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="mode-badge" class="text-xs px-3.5 py-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-black flex items-center gap-1.5 shadow-sm">
+                    جاري الفحص...
+                </span>
+                <a href="tea.html" class="btn-3d px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-id-card"></i> بطاقة المعلم والموانع
+                </a>
+                <a href="index.html" class="btn-3d px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </a>
+            </div>
+        </nav>
+
+        <!-- 2. لوحة الملخص الإحصائي -->
+        <div class="w-full card-3d p-4 md:p-5 bg-white">
+            <div class="text-xs md:text-sm font-black text-slate-700 mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
+                <i class="fa-solid fa-chart-pie text-amber-600 text-base"></i> ملخص قوة المعلمين وموانع الامتحانات المسجلة:
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div class="text-xs text-slate-600 font-bold">الأساسيون (على رأس العمل)</div>
+                    <div id="st-perm" class="text-lg md:text-xl font-black text-[#0f2b48] mt-1"><i class="fa-solid fa-spinner fa-spin text-xs"></i></div>
+                </div>
+                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <div class="text-xs text-amber-800 font-bold">المعلمون المؤقتون</div>
+                    <div id="st-temp" class="text-lg md:text-xl font-black text-amber-900 mt-1">-</div>
+                </div>
+                <div class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl">
+                    <div class="text-xs text-indigo-800 font-bold">معلمو الأجر</div>
+                    <div id="st-contract" class="text-lg md:text-xl font-black text-indigo-900 mt-1">-</div>
+                </div>
+                <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl">
+                    <div class="text-xs text-blue-800 font-bold">معلمون لديهم موانع</div>
+                    <div id="st-imp-teachers" class="text-lg md:text-xl font-black text-blue-900 mt-1">-</div>
+                </div>
+                <div class="p-3 bg-rose-50/70 border border-rose-200 rounded-xl">
+                    <div class="text-xs text-rose-800 font-bold">موانع درجة أولى</div>
+                    <div id="st-deg1" class="text-lg md:text-xl font-black text-rose-900 mt-1">-</div>
+                </div>
+                <div class="p-3 bg-orange-50/70 border border-orange-200 rounded-xl">
+                    <div class="text-xs text-orange-800 font-bold">موانع درجة ثانية</div>
+                    <div id="st-deg2" class="text-lg md:text-xl font-black text-orange-900 mt-1">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. لوحة التحكم الرئيسية: أولاً موانع الامتحانات -->
+        <div class="w-full card-3d p-4 md:p-6 bg-white border-t-4 border-t-amber-500 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+                <div class="text-sm md:text-base font-black text-[#0f2b48] flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield text-amber-600 text-lg"></i>
+                    <span>١. مطبوعات موانع الامتحانات (إقرارات وكشوف المراقبة والكنترول)</span>
+                </div>
+                <button onclick="loadAllPrintData(true)" class="btn-3d px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-arrows-rotate text-yellow-300"></i> تحديث البيانات
+                </button>
+            </div>
+
+            <!-- القوائم الأربعة المطلوبة -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                
+                <!-- 1. اختيار الدور (يناير / مايو) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-calendar-days text-blue-700 ml-1"></i> اختيار الدور:
+                    </label>
+                    <select id="imp-session-select" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="يناير" selected>دور يناير (امتحانات نصف العام)</option>
+                        <option value="مايو">دور مايو (امتحانات آخر العام)</option>
+                    </select>
+                </div>
+
+                <!-- 2. اختيار الموانع (كل الموانع / الدرجة الأولى) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-people-arrows text-rose-700 ml-1"></i> درجة القرابة (الموانع):
+                    </label>
+                    <select id="imp-kinship-select" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="all" selected>كل الموانع (درجة أولى وثانية)</option>
+                        <option value="first">الدرجة الأولى فقط</option>
+                    </select>
+                </div>
+
+                <!-- 3. اختيار المعلمين (كل المعلمين / الأساسيين فقط) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-users text-emerald-700 ml-1"></i> فئة المعلمين:
+                    </label>
+                    <select id="imp-teachers-scope" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="all" selected>كل المعلمين (الأساسيون + المؤقتون + الأجر)</option>
+                        <option value="permanent">الأساسيون فقط (على رأس العمل)</option>
+                    </select>
+                </div>
+
+                <!-- 4. اختيار طباعة موانع معلمي المواد (استمارة لكل مادة) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-book-open text-amber-600 ml-1"></i> موانع معلمي المواد (استمارة لكل مادة):
+                    </label>
+                    <select id="imp-subject-select" class="w-full p-2.5 bg-amber-50 border-2 border-amber-400 rounded-xl text-xs md:text-sm font-black text-amber-950 outline-none focus:border-amber-600">
+                        <option value="BY_SUBJECT_ALL" selected>📑 استمارة مستقلة لكل مادة (جميع المواد)</option>
+                        <option value="COMBINED_ALL">📋 كشف مجمع واحد (كل المعلمين)</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <!-- خيار إظهار من ليس لديهم موانع + الزر الرئيسي الأول -->
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-dashed border-slate-200">
+                <label class="flex items-center gap-2 text-xs md:text-sm font-black text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <input type="checkbox" id="chk-include-no-imp" class="w-4 h-4 accent-blue-900">
+                    <span>تضمين المعلمين الذين ليس لديهم موانع ("لا يوجد") في الاستمارة للتوقيع</span>
+                </label>
+
+                <!-- الزر الأول: موانع الامتحانات -->
+                <button onclick="generateImpedimentsReport()" class="btn-3d px-7 py-3 bg-[#0f2b48] hover:bg-[#1e3a8a] text-white rounded-xl text-sm md:text-base font-black flex items-center gap-2.5 shadow-lg cursor-pointer">
+                    <i class="fa-solid fa-user-shield text-yellow-300 text-lg"></i>
+                    <span>موانع الامتحانات (عرض وتجهيز الطباعة)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. أزرار الطباعة والتصدير -->
+        <div class="w-full flex flex-wrap justify-center items-center gap-3 pt-1">
+            <button onclick="window.print()" id="btn-print-main" class="btn-3d px-8 py-3 bg-amber-600 hover:bg-amber-700 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2.5 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-print text-yellow-200 text-lg"></i> طباعة الأوراق المعروضة (A4)
+            </button>
+            <button onclick="takeScreenshot()" class="btn-3d px-6 py-3 bg-slate-600 hover:bg-slate-700 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-camera text-slate-200 text-lg"></i> حفظ صورة الكشف
+            </button>
+            <button onclick="exportImpedimentsToExcel()" class="btn-3d px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-file-excel text-emerald-200 text-lg"></i> تصدير إكسيل
+            </button>
+        </div>
+
+    </div>
+
+    <!-- منطقة عرض أوراق الطباعة A4 -->
+    <div class="paper-scroll-wrapper mt-4">
+        <div id="print-area" class="w-full flex flex-col items-center justify-center">
+            <div class="no-print text-center p-10 text-slate-400 font-bold">
+                <i class="fa-solid fa-user-shield text-4xl mb-3 opacity-50"></i><br>
+                حدد الدور والفلاتر بالأعلى ثم اضغط زر <b>«موانع الامتحانات»</b> لعرض وطباعة الاستمارات...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
+        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
+        const DB_VERSION = 2;
+        const IMPEDIMENTS_CAPSULE_ID = "teachers_exam_impediments";
+
+        let REGULAR_TEACHERS = [];
+        let CONTRACT_TEACHERS = [];
+        let IMPEDIMENTS_MAP = {};
+        let SCHOOL_INFO = {};
+        let LAST_EXPORT_ROWS = [];
+
+        const CANONICAL_SUBJECTS = [
+            { name: "اللغة العربية والتربية الدينية", kws: ["عرب", "دين", "اسلام", "مسيح"] },
+            { name: "الرياضيات", kws: ["رياضيات", "حساب"] },
+            { name: "اللغة الإنجليزية", kws: ["انجل", "انجليز"] },
+            { name: "العلوم", kws: ["علوم"] },
+            { name: "الدراسات الاجتماعية", kws: ["دراس"] },
+            { name: "تكنولوجيا المعلومات", kws: ["تكنو", "حاسب"] },
+            { name: "المهارات المهنية", kws: ["مهار"] },
+            { name: "التربية الفنية", kws: ["فني", "رسم"] },
+            { name: "التربية الموسيقية", kws: ["موسيقي", "موسيقى"] },
+            { name: "التربية الرياضية", kws: ["بدني", "العاب", "رياضيه", "رياضية"] },
+            { name: "معلم فصل / صفوف أولى", kws: ["فصل", "توكاتسو", "انشط", "متعدد", "اكتشف"] },
+            { name: "رياض أطفال", kws: ["رياض اطفال", "اطفال", "kg"] }
+        ];
+
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function toArabicNum(num) {
+            if (num === 0) return "٠";
+            if (!num && num !== 0) return "";
+            const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return String(num).replace(/[0-9]/g, w => arabicDigits[w]);
+        }
+
+        function normalizeArabic(text) {
+            if (!text) return "";
+            return String(text)
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[\u064B-\u0652]/g, '')
+                .replace(/\u0640/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function getCanonicalSubject(rawSubj) {
+            const raw = String(rawSubj || "").trim();
+            if (!raw || raw === "عام") return "مواد عامة / أخرى";
+            const norm = normalizeArabic(raw);
+            for (const grp of CANONICAL_SUBJECTS) {
+                if (grp.kws.some(kw => norm.includes(normalizeArabic(kw)))) {
+                    return grp.name;
+                }
+            }
+            return raw;
+        }
+
+        function openLocalDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        const ZezoEngine = {
+            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+
+            async readLocalStore(storeName) {
+                try {
+                    const db = await openLocalDB();
+                    if (!db.objectStoreNames.contains(storeName)) return [];
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(storeName, 'readonly');
+                        const req = tx.objectStore(storeName).getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => resolve([]);
+                    });
+                } catch (e) { return []; }
+            },
+
+            async getCapsule(id) {
+                if (this.getMode() === 'offline') {
+                    const all = await this.readLocalStore('system_capsules');
+                    const found = all.find(x => x.id === id);
+                    return found ? found.data : null;
+                } else {
+                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
+                    return data ? data.data : null;
+                }
+            },
+
+            async getTable(tableName) {
+                if (this.getMode() === 'offline') {
+                    return await this.readLocalStore(tableName);
+                } else {
+                    const { data, error } = await sbClient.from(tableName).select('*');
+                    if (error) throw error;
+                    return data || [];
+                }
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const mode = ZezoEngine.getMode();
+            const badge = document.getElementById('mode-badge');
+            if (mode === 'offline') {
+                badge.className = "text-xs px-3.5 py-1.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-black flex items-center gap-1.5 shadow-sm";
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+            } else {
+                badge.className = "text-xs px-3.5 py-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-black flex items-center gap-1.5 shadow-sm";
+                badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';
+            }
+
+            await loadAllPrintData(false);
+        });
+
+        async function loadAllPrintData(showFeedback = false) {
+            try {
+                const [regData, conData, impData, infoData] = await Promise.all([
+                    ZezoEngine.getTable('teachers').catch(() => []),
+                    ZezoEngine.getTable('contract_teachers').catch(() => []),
+                    ZezoEngine.getCapsule(IMPEDIMENTS_CAPSULE_ID).catch(() => ({})),
+                    ZezoEngine.getCapsule('school_info').catch(() => ({}))
+                ]);
+
+                REGULAR_TEACHERS = (regData || []).filter(t => {
+                    const st = (t.emp_status || "على رأس العمل").trim();
+                    return !["معاش", "متوفى", "تم نقله", "منهي خدمته"].includes(st);
+                });
+
+                CONTRACT_TEACHERS = (conData || []).filter(t => {
+                    const st = (t.status || "يعمل").trim();
+                    return st !== "موقوف";
+                });
+
+                IMPEDIMENTS_MAP = (impData && typeof impData === 'object' && !Array.isArray(impData)) ? impData : {};
+                SCHOOL_INFO = infoData || {};
+
+                updateSummaryStats();
+                populateSubjectSelector();
+
+                if (showFeedback) {
+                    generateImpedimentsReport();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function getCombinedTeachersPool(scope) {
+            const pool = [];
+            const seenNids = new Set();
+
+            REGULAR_TEACHERS.forEach(t => {
+                const st = (t.emp_status || "على رأس العمل").trim();
+                const isPermanent = (st === "على رأس العمل");
+                if (scope === 'permanent' && !isPermanent) return;
+
+                if (t.nid) seenNids.add(String(t.nid));
+                pool.push({
+                    nid: String(t.nid || t.code || t.name),
+                    code: t.code || "",
+                    name: t.name || "",
+                    subject: t.subject || "عام",
+                    canonicalSubject: getCanonicalSubject(t.subject),
+                    cadre_job: t.cadre_job || "",
+                    emp_status: st,
+                    isPermanent: isPermanent,
+                    sourceLabel: isPermanent ? "أساسي" : "مؤقت"
+                });
+            });
+
+            if (scope === 'all') {
+                CONTRACT_TEACHERS.forEach(t => {
+                    if (t.nid && seenNids.has(String(t.nid))) return;
+                    if (t.nid) seenNids.add(String(t.nid));
+                    pool.push({
+                        nid: String(t.nid || t.name),
+                        code: t.nid || "",
+                        name: t.name || "",
+                        subject: t.subject || "عام",
+                        canonicalSubject: getCanonicalSubject(t.subject),
+                        cadre_job: "معلم أجر",
+                        emp_status: "أجر",
+                        isPermanent: false,
+                        sourceLabel: "بالأجر"
+                    });
+                });
+            }
+
+            pool.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
+            return pool;
+        }
+
+        function getTeacherImpedimentsList(teacher) {
+            const rec = IMPEDIMENTS_MAP[teacher.nid] ||
+                Object.values(IMPEDIMENTS_MAP).find(x =>
+                    x && ((teacher.nid && String(x.teacher_nid) === String(teacher.nid)) ||
+                          (teacher.code && String(x.teacher_code) === String(teacher.code)))
+                );
+            return (rec && Array.isArray(rec.impediments)) ? rec.impediments : [];
+        }
+
+        function updateSummaryStats() {
+            const permCount = REGULAR_TEACHERS.filter(t => (t.emp_status || "على رأس العمل").trim() === "على رأس العمل").length;
+            const tempCount = REGULAR_TEACHERS.filter(t => (t.emp_status || "").trim() === "مؤقت").length;
+            const conCount = CONTRACT_TEACHERS.length;
+
+            let impTeachersCount = 0;
+            let deg1Count = 0;
+            let deg2Count = 0;
+
+            Object.values(IMPEDIMENTS_MAP).forEach(rec => {
+                if (rec && Array.isArray(rec.impediments) && rec.impediments.length > 0) {
+                    impTeachersCount++;
+                    rec.impediments.forEach(item => {
+                        if (item.kinship === "درجة أولى") deg1Count++;
+                        else deg2Count++;
+                    });
+                }
+            });
+
+            document.getElementById("st-perm").innerText = toArabicNum(permCount);
+            document.getElementById("st-temp").innerText = toArabicNum(tempCount);
+            document.getElementById("st-contract").innerText = toArabicNum(conCount);
+            document.getElementById("st-imp-teachers").innerText = toArabicNum(impTeachersCount);
+            document.getElementById("st-deg1").innerText = toArabicNum(deg1Count);
+            document.getElementById("st-deg2").innerText = toArabicNum(deg2Count);
+        }
+
+        function populateSubjectSelector() {
+            const sel = document.getElementById("imp-subject-select");
+            const prevVal = sel.value;
+
+            const allTeachers = getCombinedTeachersPool('all');
+            const subjectsSet = new Set();
+            allTeachers.forEach(t => {
+                const job = normalizeArabic(t.cadre_job || "");
+                const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
+                if (!isWorker || getTeacherImpedimentsList(t).length > 0) {
+                    subjectsSet.add(t.canonicalSubject);
+                }
+            });
+
+            const sortedSubjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar'));
+
+            sel.innerHTML = `
+                <option value="BY_SUBJECT_ALL">📑 استمارة مستقلة لكل مادة (جميع المواد)</option>
+                <option value="COMBINED_ALL">📋 كشف مجمع واحد (كل المواد معاً)</option>
+                <optgroup label="── طباعة استمارة مادة محددة ──">
+                    ${sortedSubjects.map(s => `<option value="SUB:${esc(s)}">مادة: ${esc(s)}</option>`).join('')}
+                </optgroup>
+            `;
+
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        // ================= بناء وتجهيز كشوف موانع الامتحانات للطباعة =================
+        function generateImpedimentsReport() {
+            const session = document.getElementById("imp-session-select").value;
+            const kinshipFilter = document.getElementById("imp-kinship-select").value;
+            const teacherScope = document.getElementById("imp-teachers-scope").value;
+            const subjectMode = document.getElementById("imp-subject-select").value;
+            const includeEmpty = document.getElementById("chk-include-no-imp").checked;
+            const area = document.getElementById("print-area");
+
+            const sessionTitle = session === "يناير"
+                ? "امتحانات نصف العام — دور يناير ٢٠٢٧ م"
+                : "امتحانات آخر العام — دور مايو ٢٠٢٧ م";
+
+            const kinshipLabel = kinshipFilter === "first" ? "الدرجة الأولى فقط" : "جميع الموانع (درجة أولى وثانية)";
+            const scopeLabel = teacherScope === "permanent" ? "المعلمون الأساسيون فقط" : "جميع المعلمين (أساسي + مؤقت + أجر)";
+
+            const teachersPool = getCombinedTeachersPool(teacherScope);
+
+            // تجهيز سجل كل معلم بعد تطبيق فلاتر الموانع
+            const preparedEntries = [];
+            teachersPool.forEach(t => {
+                const rawImps = getTeacherImpedimentsList(t);
+                const filteredImps = kinshipFilter === "first"
+                    ? rawImps.filter(i => i.kinship === "درجة أولى")
+                    : rawImps.slice();
+
+                const job = normalizeArabic(t.cadre_job || "");
+                const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
+
+                // استبعاد العمال والخدمات إلا إذا كان لهم مانع مسجل
+                if (isWorker && filteredImps.length === 0) return;
+
+                if (filteredImps.length > 0 || includeEmpty) {
+                    preparedEntries.push({
+                        teacher: t,
+                        impediments: filteredImps
+                    });
+                }
+            });
+
+            LAST_EXPORT_ROWS = [];
+            area.innerHTML = "";
+
+            if (subjectMode === "COMBINED_ALL") {
+                if (preparedEntries.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد موانع مسجلة مطابقة للخيارات المحددة.</div>`;
+                    return;
+                }
+                appendPaginatedSheets(area, {
+                    title: "كشف موانع الامتحانات المجمع لجميع المعلمين",
+                    sessionTitle,
+                    kinshipLabel,
+                    scopeLabel,
+                    subjectLabel: "جميع المواد",
+                    entries: preparedEntries,
+                    showSubjectCol: true
+                });
+            } else if (subjectMode === "BY_SUBJECT_ALL") {
+                const groupsMap = new Map();
+                preparedEntries.forEach(ent => {
+                    const sKey = ent.teacher.canonicalSubject || "مواد عامة / أخرى";
+                    if (!groupsMap.has(sKey)) groupsMap.set(sKey, []);
+                    groupsMap.get(sKey).push(ent);
+                });
+
+                const subjectNames = Array.from(groupsMap.keys()).sort((a, b) => a.localeCompare(b, 'ar'));
+                if (subjectNames.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد موانع مسجلة مطابقة للخيارات المحددة لطباعة استمارات المواد.</div>`;
+                    return;
+                }
+
+                subjectNames.forEach(subName => {
+                    appendPaginatedSheets(area, {
+                        title: `استمارة موانع الامتحانات — معلمو مادة (${subName})`,
+                        sessionTitle,
+                        kinshipLabel,
+                        scopeLabel,
+                        subjectLabel: subName,
+                        entries: groupsMap.get(subName),
+                        showSubjectCol: false
+                    });
+                });
+            } else if (subjectMode.startsWith("SUB:")) {
+                const targetSub = subjectMode.slice(4);
+                const subEntries = preparedEntries.filter(ent => ent.teacher.canonicalSubject === targetSub);
+
+                if (subEntries.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد بيانات مطابقة لمادة (${esc(targetSub)}) وفق الفلاتر المحددة.</div>`;
+                    return;
+                }
+
+                appendPaginatedSheets(area, {
+                    title: `استمارة موانع الامتحانات — معلمو مادة (${targetSub})`,
+                    sessionTitle,
+                    kinshipLabel,
+                    scopeLabel,
+                    subjectLabel: targetSub,
+                    entries: subEntries,
+                    showSubjectCol: false
+                });
+            }
+        }
+
+        // تقسيم الصفوف إلى أوراق A4 بحيث لا ينقسم معلم واحد بين صفحتين
+        function appendPaginatedSheets(container, opts) {
+            const MAX_ROWS_PER_PAGE = 21;
+            const pages = [];
+            let currentPage = [];
+            let currentRowCount = 0;
+
+            opts.entries.forEach((ent, globalIdx) => {
+                const neededRows = Math.max(1, ent.impediments.length);
+                if (currentPage.length > 0 && (currentRowCount + neededRows) > MAX_ROWS_PER_PAGE) {
+                    pages.push(currentPage);
+                    currentPage = [];
+                    currentRowCount = 0;
+                }
+                currentPage.push({ ...ent, serial: globalIdx + 1 });
+                currentRowCount += neededRows;
+            });
+
+            if (currentPage.length > 0) pages.push(currentPage);
+
+            const totalTeachersInGroup = opts.entries.length;
+            const totalImpCount = opts.entries.reduce((acc, e) => acc + e.impediments.length, 0);
+
+            pages.forEach((pageEntries, pIdx) => {
+                const sheet = buildA4SheetElement({
+                    ...opts,
+                    pageEntries,
+                    pageNum: pIdx + 1,
+                    totalPages: pages.length,
+                    totalTeachersInGroup,
+                    totalImpCount
+                });
+                container.appendChild(sheet);
+            });
+        }
+
+        function buildA4SheetElement(cfg) {
+            const sheet = document.createElement("div");
+            sheet.className = "a4-sheet show-preview";
+
+            const pageLabel = cfg.totalPages > 1
+                ? `صفحة ${toArabicNum(cfg.pageNum)} من ${toArabicNum(cfg.totalPages)}`
+                : `عدد المعلمين: ${toArabicNum(cfg.totalTeachersInGroup)} | الموانع: ${toArabicNum(cfg.totalImpCount)}`;
+
+            const theadHtml = `
+                <tr>
+                    <th class="col-m">م</th>
+                    <th class="col-tname" style="text-align:center !important;">اسم المعلم</th>
+                    ${cfg.showSubjectCol ? `<th class="col-subj">المادة</th>` : ''}
+                    <th class="col-sname" style="text-align:center !important;">اسم التلميذ (المانع)</th>
+                    <th class="col-grade">الصف / الفصل</th>
+                    <th class="col-kin">درجة القرابة</th>
+                    <th class="col-sig">التوقيع بالعلم</th>
+                </tr>
+            `;
+
+            let tbodyHtml = "";
+            cfg.pageEntries.forEach(entry => {
+                const t = entry.teacher;
+                const imps = entry.impediments;
+                const typeTag = !t.isPermanent ? ` <small style="color:#475569;">(${esc(t.sourceLabel)})</small>` : '';
+
+                if (imps.length === 0) {
+                    tbodyHtml += `
+                        <tr class="group-end">
+                            <td class="col-m">${toArabicNum(entry.serial)}</td>
+                            <td class="col-tname">${esc(t.name)}${typeTag}</td>
+                            ${cfg.showSubjectCol ? `<td class="col-subj">${esc(t.subject)}</td>` : ''}
+                            <td colspan="3" style="color:#64748b; background:#f8fafc;">لا يوجد موانع</td>
+                            <td class="col-sig"></td>
+                        </tr>
+                    `;
+                    LAST_EXPORT_ROWS.push({
+                        "م": entry.serial,
+                        "اسم المعلم": t.name,
+                        "الصفة": t.sourceLabel,
+                        "المادة": t.subject,
+                        "اسم التلميذ": "لا يوجد موانع",
+                        "الصف / الفصل": "-",
+                        "درجة القرابة": "-"
+                    });
+                } else {
+                    const rSpan = imps.length;
+                    imps.forEach((imp, idx) => {
+                        const isLast = (idx === rSpan - 1);
+                        const kinCls = imp.kinship === "درجة أولى" ? "kin-pill-1" : "kin-pill-2";
+                        const gradeClassText = imp.class ? `${esc(imp.grade)} (${esc(imp.class)})` : esc(imp.grade);
+
+                        tbodyHtml += `
+                            <tr class="${isLast ? 'group-end' : ''}">
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-m">${toArabicNum(entry.serial)}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-tname">${esc(t.name)}${typeTag}</td>` : ''}
+                                ${cfg.showSubjectCol && idx === 0 ? `<td rowspan="${rSpan}" class="col-subj">${esc(t.subject)}</td>` : ''}
+                                <td class="col-sname">${esc(imp.student_name)}</td>
+                                <td class="col-grade">${gradeClassText}</td>
+                                <td class="col-kin"><span class="${kinCls}">${esc(imp.kinship)}</span></td>
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-sig"></td>` : ''}
+                            </tr>
+                        `;
+
+                        LAST_EXPORT_ROWS.push({
+                            "م": entry.serial,
+                            "اسم المعلم": t.name,
+                            "الصفة": t.sourceLabel,
+                            "المادة": t.subject,
+                            "اسم التلميذ": imp.student_name,
+                            "الصف / الفصل": imp.class ? `${imp.grade} (${imp.class})` : imp.grade,
+                            "درجة القرابة": imp.kinship
+                        });
+                    });
+                }
+            });
+
+            const managerName = SCHOOL_INFO.manager ? `أ / ${esc(SCHOOL_INFO.manager)}` : "................................";
+
+            sheet.innerHTML = `
+                <div class="sheet-header">
+                    <div class="header-logo-area">
+                        <img src="logo.png" onerror="this.style.display='none'">
+                        <div>
+                            محافظة المنوفية<br>
+                            إدارة الشهداء التعليمية<br>
+                            مدرسة الشهيد أشرف حبيب الابتدائية
+                        </div>
+                    </div>
+                    <div class="header-title-box">
+                        <h2>${esc(cfg.title)}</h2>
+                        <div class="sub-info">
+                            <span>${esc(cfg.sessionTitle)}</span>
+                            <span>${pageLabel}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="info-grid-table">
+                    <tr>
+                        <td>المادة / القسم: ${esc(cfg.subjectLabel)}</td>
+                        <td>نطاق الموانع: ${esc(cfg.kinshipLabel)}</td>
+                    </tr>
+                    <tr>
+                        <td>الفئة: ${esc(cfg.scopeLabel)}</td>
+                        <td>تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</td>
+                    </tr>
+                </table>
+
+                <table class="imp-print-table">
+                    <thead>${theadHtml}</thead>
+                    <tbody>${tbodyHtml}</tbody>
+                </table>
+
+                <div class="sheet-footer">
+                    <div class="footer-note">
+                        يُقر الموقعون أعلاه بصحة بيانات القرابة الواردة بالكشف لأعمال امتحانات ${esc(cfg.sessionTitle)} وتحت مسئوليتهم القانونية.
+                    </div>
+                    <div class="signatures">
+                        <div>شئون العاملين : <span class="sig-dots">........................</span></div>
+                        <div>رئيس الكنترول : <span class="sig-dots">........................</span></div>
+                        <div>يعتمد / مدير المدرسة : <span style="font-size:12.5px;">${managerName}</span></div>
+                    </div>
+                </div>
+            `;
+
+            return sheet;
+        }
+
+        function exportImpedimentsToExcel() {
+            if (!LAST_EXPORT_ROWS || LAST_EXPORT_ROWS.length === 0) {
+                alert("يرجى الضغط على زر (موانع الامتحانات) أولاً لعرض الكشف قبل تصديره!");
+                return;
+            }
+            const session = document.getElementById("imp-session-select").value;
+            const ws = XLSX.utils.json_to_sheet(LAST_EXPORT_ROWS);
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 30 }, { wch: 10 }, { wch: 18 },
+                { wch: 30 }, { wch: 16 }, { wch: 14 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "موانع الامتحانات");
+            XLSX.writeFile(wb, `موانع_الامتحانات_دور_${session}.xlsx`);
+        }
+
+        function takeScreenshot() {
+            const printArea = document.getElementById("print-area");
+            const sheets = printArea.querySelectorAll('.a4-sheet');
+            if (sheets.length === 0) {
+                alert("يرجى عرض الكشف أولاً لالتقاط صورة له!");
+                return;
+            }
+
+            const firstSheet = sheets[0];
+            const origBorder = firstSheet.style.border;
+            firstSheet.style.border = "none";
+
+            html2canvas(firstSheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(canvas => {
+                firstSheet.style.border = origBorder;
+                const session = document.getElementById("imp-session-select").value;
+                const link = document.createElement('a');
+                link.download = `موانع_الامتحانات_دور_${session}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+            }).catch(() => {
+                firstSheet.style.border = origBorder;
+                alert("حدث خطأ أثناء التقاط الصورة.");
+            });
+        }
+    </script>
+</body>
+</html>
