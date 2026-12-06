@@ -150,11 +150,13 @@
         .special-table { width: 100%; border-collapse: collapse; border: 2.5px solid #000; table-layout: fixed; }
         .special-table th, .special-table td { border: 1px solid #000; padding: 2px 4px; color: #000; font-size: 13px; font-weight: 800; height: var(--special-row-height); overflow: hidden; white-space: nowrap; text-align: center; }
         .special-table thead th { background-color: #f2f2f2; font-weight: 900; height: 30px; }
-        .sp-m { width: 40px; } 
-        .sp-grade { width: 80px; } 
+        .sp-m { width: 35px; } 
+        .sp-grade { width: 65px; } 
         .sp-name { width: auto; text-align: right !important; padding-right: 10px !important; white-space: normal; line-height: 1.2; } 
-        .sp-class { width: 60px; } 
-        .sp-code { width: 100px; font-family: Arial, sans-serif; font-size: 12px; letter-spacing: 0.5px; } 
+        .sp-class { width: 50px; } 
+        .sp-code { width: 95px; font-family: Arial, sans-serif; font-size: 12px; letter-spacing: 0.5px; } 
+        .sp-religion { width: 60px; font-size: 12px; }
+        .sp-disability { width: 140px; white-space: normal !important; line-height: 1.2; font-size: 11.5px; }
         .sp-notes { width: 150px; white-space: normal !important; line-height: 1.2; font-size: 11px; }
 
         /* ================= دفتر 5 سلوك ================= */
@@ -457,6 +459,61 @@
             "الخامس":7, "الصف الخامس":7, "السادس":8, "الصف السادس":8
         };
 
+        const NOT_DAMJ_VALUES = ["", "لا", "لا يوجد", "لايوجد", "عادي", "غير مدمج", "false", "no", "0"];
+
+        // دالة جلب الديانة من بيانات التلميذ
+        function getStudentReligion(s) {
+            if (!s) return "";
+            const val = s.religion || s.rel || s.diyanah || s.dyana || s.student_religion || s["الديانة"] || "";
+            return String(val).trim();
+        }
+
+        // دالة لتنظيف نص الإعاقة وإزالة كلمة (دمج -) وما شابهها
+        function cleanDisabilityText(text) {
+            if (!text) return "";
+            let str = String(text).trim();
+            // إزالة كلمة "دمج" أو "الدمج" من البداية مع الفواصل مثل ( - أو / أو : )
+            str = str.replace(/^(?:ال)?دمج\s*[-–—:/|]*\s*/i, "").trim();
+            // إزالة كلمة "دمج" إذا جاءت في نهاية النص بعد فاصل
+            str = str.replace(/\s*[-–—:/|]*\s*(?:ال)?دمج$/i, "").trim();
+            return str;
+        }
+
+        // دالة جلب نوع الإعاقة من بيانات التلميذ بعد التنظيف
+        function getStudentDisabilityType(s) {
+            if (!s) return "";
+            const genericValues = [...NOT_DAMJ_VALUES, "نعم", "دمج", "الدمج", "true", "yes", "1"];
+
+            const explicitType = s.disability_type || s.dmj_type || s.damj_type || s.disability || s.dis_type || s.dmj_kind || s.disability_kind || s["نوع_الاعاقة"] || s["نوع الإعاقة"];
+            if (explicitType) {
+                const cleanExplicit = String(explicitType).trim();
+                if (!genericValues.includes(cleanExplicit.toLowerCase())) {
+                    const cleaned = cleanDisabilityText(cleanExplicit);
+                    if (cleaned) return cleaned;
+                }
+            }
+            if (s.dmj) {
+                const dmjStr = String(s.dmj).trim();
+                if (!genericValues.includes(dmjStr.toLowerCase())) {
+                    const cleaned = cleanDisabilityText(dmjStr);
+                    if (cleaned) return cleaned;
+                }
+            }
+            return "";
+        }
+
+        // دالة التحقق من كون التلميذ مقيداً ضمن فئة الدمج
+        function isDamjStudent(s) {
+            if (!s || s.transfer_type === "محول من") return false;
+            const dmjVal = String(s.dmj || "").trim().toLowerCase();
+            if (s.dmj && !NOT_DAMJ_VALUES.includes(dmjVal)) return true;
+
+            const disVal = String(s.disability_type || s.dmj_type || s.damj_type || s.disability || s.dis_type || "").trim().toLowerCase();
+            if (disVal && !NOT_DAMJ_VALUES.includes(disVal)) return true;
+
+            return false;
+        }
+
         // دالة تنظيف وتحويل الأرقام (عربية / إنجليزية) إلى عدد صحيح سليم
         function parseCleanInt(val) {
             if (!val && val !== 0) return 0;
@@ -627,7 +684,6 @@
         function calculateStats() {
             let damj = 0, transFrom = 0, transTo = 0, orphan = 0, social = 0, worker = 0;
             let activeEnrolledCount = 0;
-            const notDamjValues = ["", "لا", "لا يوجد", "لايوجد", "عادي", "غير مدمج", "false", "no", "0"];
 
             GLOBAL_STUDENTS.forEach(s => {
                 if (s.transfer_type === "محول من") {
@@ -637,8 +693,7 @@
 
                 activeEnrolledCount++;
 
-                let dmjVal = String(s.dmj || "").trim().toLowerCase();
-                if (s.dmj && !notDamjValues.includes(dmjVal)) damj++;
+                if (isDamjStudent(s)) damj++;
                 
                 if (s.transfer_type === "محول إلى") transTo++;
 
@@ -746,11 +801,7 @@
                     reportTitle = "كشف بأسماء التلاميذ ( المحولين من ) المدرسة"; 
                 }
                 else if (type === 'damj') { 
-                    const notDamjValues = ["", "لا", "لا يوجد", "لايوجد", "عادي", "غير مدمج", "false", "no", "0"];
-                    filteredList = GLOBAL_STUDENTS.filter(s => 
-                        s.transfer_type !== "محول من" &&
-                        s.dmj && !notDamjValues.includes(String(s.dmj).trim().toLowerCase())
-                    ); 
+                    filteredList = GLOBAL_STUDENTS.filter(s => isDamjStudent(s)); 
                     reportTitle = "كشف بأسماء تلاميذ ( الدمج ) بالمدرسة"; 
                 }
                 else if (type === 'trans_to') { 
@@ -903,10 +954,30 @@
         // ================== دوال بناء الأوراق المطبوعة ==================
         function buildSpecialPage(title, studentsChunk, startIndex, totalCount, type) {
             const sheet = document.createElement("div"); sheet.className = "a4-sheet show-preview";
+            
+            const tableHeaders = (type === 'damj')
+                ? `<tr>
+                        <th class="sp-m">م</th>
+                        <th class="sp-grade">الصف</th>
+                        <th class="sp-name" style="text-align:center !important;">الاسم</th>
+                        <th class="sp-class">الفصل</th>
+                        <th class="sp-code">الكود</th>
+                        <th class="sp-religion">الديانة</th>
+                        <th class="sp-disability">نوع الإعاقة</th>
+                   </tr>`
+                : `<tr>
+                        <th class="sp-m">م</th>
+                        <th class="sp-grade">الصف</th>
+                        <th class="sp-name">اسم الطالب</th>
+                        <th class="sp-class">الفصل</th>
+                        <th class="sp-code">كود الطالب</th>
+                        <th class="sp-notes">ملاحظات</th>
+                   </tr>`;
+
             sheet.innerHTML = `
                 <div class="sheet-header"><div class="header-logo-area"><img src="logo.png" onerror="this.style.display='none'"><div>الإدارة المركزية لتكنولوجيا التعليم<br>الإدارة العامة لقواعد البيانات المركزية</div></div><div class="header-title-box" style="width: 400px;"><h2 style="font-size:15px; margin-bottom:6px;">${title}</h2><div class="sub-info"><span>إجمالي العدد: ( ${toArabicNum(totalCount)} ) تلميذ</span><span>للعام: ٢٠٢٦ - ٢٠٢٧</span></div></div></div>
                 <table class="info-grid-table"><tr><td>المديرية : المنوفية</td><td>الإدارة : الشهداء</td></tr><tr><td>التبعيـــة : رسمي</td><td>المدرسة : الشهيد أشرف حبيب الابتدائية</td></tr></table>
-                <table class="special-table"><thead><tr><th class="sp-m">م</th><th class="sp-grade">الصف</th><th class="sp-name">اسم الطالب</th><th class="sp-class">الفصل</th><th class="sp-code">كود الطالب</th><th class="sp-notes">ملاحظات</th></tr></thead><tbody>${buildSpecialRows(studentsChunk, startIndex, type)}</tbody></table>
+                <table class="special-table"><thead>${tableHeaders}</thead><tbody>${buildSpecialRows(studentsChunk, startIndex, type)}</tbody></table>
                 <div class="signatures" style="margin-top: 20px;"><div>شئون الطلبة : <span class="sig-dots">......................................</span></div><div>مدير المدرسة : <span class="sig-dots">......................................</span></div></div>
             `; return sheet;
         }
@@ -915,19 +986,26 @@
             let html = "";
             for (let i = 0; i < 25; i++) {
                 const s = studentsChunk[i];
-                let note = "";
-                if (s && type === 'damj' && s.dmj) {
-                    let val = String(s.dmj).trim();
-                    if (val !== "نعم" && val !== "دمج") note = val;
+                if (type === 'damj') {
+                    html += `<tr>
+                        <td class="sp-m">${s ? toArabicNum(startIndex + i + 1) : ""}</td>
+                        <td class="sp-grade">${s ? (s.grade || "") : ""}</td>
+                        <td class="sp-name">${s ? (s.name || "") : ""}</td>
+                        <td class="sp-class">${s ? toArabicNum(s.class || "") : ""}</td>
+                        <td class="sp-code">${s ? cleanCode(s.code) : ""}</td>
+                        <td class="sp-religion">${s ? getStudentReligion(s) : ""}</td>
+                        <td class="sp-disability">${s ? getStudentDisabilityType(s) : ""}</td>
+                    </tr>`;
+                } else {
+                    html += `<tr>
+                        <td class="sp-m">${s ? toArabicNum(startIndex + i + 1) : ""}</td>
+                        <td class="sp-grade">${s ? (s.grade || "") : ""}</td>
+                        <td class="sp-name">${s ? (s.name || "") : ""}</td>
+                        <td class="sp-class">${s ? toArabicNum(s.class || "") : ""}</td>
+                        <td class="sp-code">${s ? cleanCode(s.code) : ""}</td>
+                        <td class="sp-notes"></td>
+                    </tr>`;
                 }
-                html += `<tr>
-                    <td class="sp-m">${s ? toArabicNum(startIndex + i + 1) : ""}</td>
-                    <td class="sp-grade">${s ? (s.grade || "") : ""}</td>
-                    <td class="sp-name">${s ? (s.name || "") : ""}</td>
-                    <td class="sp-class">${s ? toArabicNum(s.class || "") : ""}</td>
-                    <td class="sp-code">${s ? cleanCode(s.code) : ""}</td>
-                    <td class="sp-notes">${s ? note : ""}</td>
-                </tr>`;
             } return html;
         }
 
