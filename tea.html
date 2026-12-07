@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> 
-    <title>منظومة مستر زيزو لادارة بيانات المدرسة - بطاقة المعلم</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منظومة مستر زيزو لادارة بيانات المدرسة - مطبوعات المعلمين</title>
     
     <!-- خط Cairo والأيقونات الرسمية -->
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -12,480 +12,283 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- مكتبات Supabase و html2canvas -->
+    <!-- مكتبات Supabase & html2canvas & SheetJS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
         :root { 
+            --app-width: 96%;             
             --primary: #0f2b48; 
-            --primary-light: #1e3a8a; 
             --dark: #0f172a; 
             --bg: #f1f5f9; 
-            --save-btn: #4f46e5; 
-            --danger: #be123c; 
-            --warning: #d97706; 
-            --info: #0284c7; 
-            --success: #16a34a;
+            --logo-width: 65px; 
+
+            --a4-page-width: 210mm;       
+            --a4-page-height: 295mm;      
+            --staple-margin-right: 10mm;  
         }
 
         * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
-        body { background-color: var(--bg); color: #1e293b; padding: 10px 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        body { background-color: var(--bg); color: #1e293b; min-height: 100vh; width: 100%; display: flex; flex-direction: column; align-items: center; }
 
-        .app-container { width: 100%; max-width: 1200px; margin: 0 auto; }
+        .app-container { width: var(--app-width); max-width: 1450px; margin: 0 auto; }
 
         .card-3d { background: #ffffff; border: 1px solid #cbd5e1; border-bottom: 4px solid #94a3b8; border-radius: 16px; transition: all 0.2s ease; }
         .card-3d:hover { border-bottom-color: #64748b; }
         .btn-3d { border-bottom: 3px solid rgba(0,0,0,0.25); transition: all 0.1s ease; touch-action: manipulation; }
         .btn-3d:active { transform: translateY(2px); border-bottom-width: 1px; }
 
-        /* ================= الشريط العلوي ================= */
-        .top-navigation { 
-            width: 100%; background: var(--primary); padding: 8px 16px; border-radius: 14px; 
-            color: white; display: flex; justify-content: space-between; align-items: center; 
-            margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); border-bottom: 3px solid #f59e0b; 
-            flex-wrap: wrap; gap: 8px; 
+        /* ================= حاوية أوراق A4 للطباعة ================= */
+        .a4-sheet { 
+            background: white; 
+            width: var(--a4-page-width); 
+            height: var(--a4-page-height); 
+            max-height: var(--a4-page-height);
+            padding-top: 9mm;
+            padding-bottom: 8mm;
+            padding-right: var(--staple-margin-right);
+            padding-left: 8mm;
+            position: relative; 
+            border: 1px solid #94a3b8; 
+            margin: 0 auto 22px auto; 
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12); 
         }
-        
-        .nav-title { font-size: 14px; font-weight: 900; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
-        
-        .dev-badge { 
-            background: rgba(255, 255, 255, 0.08); 
-            color: #fff; 
-            padding: 4px 16px; 
-            border-radius: 50px; 
+
+        .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 4px; flex-shrink: 0; }
+        .header-logo-area { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 11.5px; line-height: 1.4; color: #000; }
+        .header-logo-area img { width: var(--logo-width); }
+        .header-title-box { border: 2px solid #000; border-radius: 12px; padding: 5px 14px; text-align: center; min-width: 340px; max-width: 430px; background: #f8fafc; }
+        .header-title-box h2 { font-size: 14px; font-weight: 900; color: #000; margin-bottom: 3px; }
+        .header-title-box .sub-info { font-size: 11.5px; font-weight: 900; display: flex; justify-content: space-around; gap: 10px; color: #0f2b48; }
+
+        .info-grid-table { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 8px; flex-shrink: 0; }
+        .info-grid-table td { border: 1px solid #000; padding: 3px 8px; font-size: 12px; font-weight: 900; color: #000; width: 50%; }
+
+        .imp-print-table { width: 100%; border-collapse: collapse; border: 2.5px solid #000; table-layout: fixed; }
+        .imp-print-table th, .imp-print-table td { 
+            border: 1px solid #000; 
+            padding: 3px 4px; 
+            color: #000; 
             font-size: 12px; 
             font-weight: 800; 
-            border: 1px solid rgba(255,255,255,0.2); 
-            display: flex; 
-            align-items: center; 
-            gap: 10px; 
+            height: 31px;
+            text-align: center;
+            vertical-align: middle;
+            line-height: 1.2;
         }
-        .dev-badge span { color: #fcd34d; font-weight: 900; }
-        
-        .nav-actions { display: flex; align-items: center; gap: 6px; }
-        .quick-nav-select { padding: 4px 8px; border-radius: 8px; border: 1px solid #fcd34d; background: #1e3a8a; color: white; font-weight: 700; font-family: 'Cairo'; outline: none; cursor: pointer; font-size: 11px; }
-        .quick-nav-select option { background: white; color: black; }
-        
-        .btn-nav { text-decoration: none; color: white; background: #1e3a8a; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; transition: 0.2s; border: 1px solid rgba(255,255,255,0.2); }
-        .btn-nav:hover { background: var(--info); transform: translateY(-1px); }
+        .imp-print-table thead th { background-color: #e2e8f0; font-weight: 900; height: 32px; font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .imp-print-table tr.group-end td { border-bottom: 2px solid #000 !important; }
 
-        /* ================= الهيكل الرئيسي ================= */
-        .main-layout { display: flex; width: 100%; gap: 15px; align-items: flex-start; }
-        .card-container { flex-grow: 1; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid #cbd5e1; border-top: 5px solid var(--primary); position: relative; }
-        .side-actions { width: 230px; background: white; padding: 15px; border-radius: 16px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 1px solid #cbd5e1; border-top: 5px solid var(--dark); position: sticky; top: 15px; display: flex; flex-direction: column; gap: 8px; }
+        .col-m { width: 32px; }
+        .col-tname { width: 175px; text-align: right !important; padding-right: 6px !important; font-weight: 900; }
+        .col-subj { width: 85px; font-size: 11.5px !important; }
+        .col-sname { width: 175px; text-align: right !important; padding-right: 6px !important; }
+        .col-grade { width: 82px; font-size: 11.5px !important; }
+        .col-kin { width: 78px; }
+        .col-sig { width: 78px; }
 
-        .search-section { background: #eff6ff; padding: 12px; border-radius: 12px; border: 2px solid var(--info); margin-bottom: 15px; position: relative; }
-        .search-box { position: relative; }
-        .search-box input { width: 100%; padding: 10px 40px 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; font-weight: 800; outline: none; text-align: right; }
-        .search-box i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--info); font-size: 16px; }
-        
-        #search-results { 
-            position: absolute; top: 100%; left: 0; right: 0; background: white; 
-            border: 1px solid #cbd5e1; border-radius: 0 0 10px 10px; z-index: 1000; 
-            max-height: 380px; overflow-y: auto; display: none; box-shadow: 0 12px 25px rgba(0,0,0,0.15); 
-        }
-        .result-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-        .result-item:hover { background-color: #eff6ff; color: var(--info); }
+        .kin-pill-1 { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .kin-pill-2 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-        .profile-header { display: flex; gap: 15px; align-items: center; background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 15px; }
-        .avatar-container { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
-        .avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .avatar-upload-btn { position: absolute; bottom: -3px; left: -3px; background: var(--info); color: white; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-size: 12px; }
-        .avatar-upload-btn:hover { transform: scale(1.1); background: var(--primary); }
+        .sheet-footer { margin-top: auto; padding-top: 8px; flex-shrink: 0; }
+        .footer-note { text-align: center; font-weight: 900; font-size: 11.5px; border-top: 1px dashed #64748b; padding-top: 5px; }
+        .signatures { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 25px; font-weight: 900; font-size: 13px; }
+        .sig-dots { font-weight: 400; color: #64748b; letter-spacing: 1px; font-size: 12px; }
 
-        .profile-info { flex-grow: 1; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: center; }
+        .paper-scroll-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
 
-        .data-section { margin-bottom: 15px; }
-        .section-title { font-size: 13px; font-weight: 900; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; border-bottom: 2px solid #eff6ff; padding-bottom: 4px; }
-        .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-        .field-group { display: flex; flex-direction: column; gap: 2px; }
-        
-        .field-group label { font-size: 12px; font-weight: 800; color: #475569; display: block; line-height: 1.6; padding-bottom: 2px; }
-        
-        .field-group input, .field-group select, .print-input { 
-            padding: 7px 10px; 
-            font-size: 13px; 
-            font-weight: 800; 
-            text-align: center; 
-            border-radius: 8px; 
-            border: 1px solid #cbd5e1; 
-            outline: none; 
-            background: #fff; 
-            color: var(--dark); 
-            width: 100%;
-        }
-        .print-input { min-height: 35px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
-
-        .field-group input:focus, .field-group select:focus { border-color: var(--info); box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15); }
-        .readonly-field { background: #f1f5f9 !important; color: var(--primary); font-weight: 900; cursor: not-allowed; }
-
-        .file-controls-wrapper { display: flex; gap: 15px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
-        .split-btn-group { display: flex; align-items: stretch; box-shadow: 0 4px 10px rgba(0,0,0,0.06); border-radius: 10px; overflow: hidden; min-width: 200px; border: 1px solid #cbd5e1; }
-        .btn-view-file { background: var(--primary); color: white; border: none; padding: 8px 16px; font-weight: 800; font-size: 13px; cursor: pointer; flex-grow: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .btn-view-file:hover { background: #1e40af; }
-        .btn-view-file.empty { background: #94a3b8; color: #f1f5f9; cursor: not-allowed; }
-        .btn-upload-file { background: var(--warning); color: #000; border: none; padding: 8px 14px; cursor: pointer; font-size: 14px; border-right: 2px solid rgba(0,0,0,0.1); }
-        .btn-upload-file:hover { background: #b45309; color: white; }
-
-        .btn-action { border: none; padding: 9px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border-bottom: 3px solid rgba(0,0,0,0.2); touch-action: manipulation; }
-        .btn-action:active { transform: translateY(2px); border-bottom-width: 1px; }
-        .btn-add { background: var(--success); } 
-        .btn-update { background: var(--save-btn); } 
-        .btn-delete { background: var(--danger); } 
-        .btn-abs { background: var(--primary); } 
-        .btn-impediments { background: #b45309; }
-        .btn-reset-fp { background: #7c3aed; }
-        .btn-clear { background: #64748b; }
-        .btn-action:hover { opacity: 0.92; }
-
-        /* ================= نافذة الغياب وموانع الامتحانات ================= */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.8); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 12px; }
-        .modal-overlay.active { display: flex; }
-        .modal-content { background: #f8fafc; width: 100%; max-width: 880px; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); display: flex; flex-direction: column; max-height: 90vh; }
-        .modal-header { background: var(--primary); color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--danger); }
-        .modal-header-titles h2 { font-size: 15px; font-weight: 900; margin: 0; color: #fcd34d; display:flex; align-items:center; gap:6px;}
-        .modal-body { padding: 14px; overflow-y: auto; flex-grow: 1; }
-        
-        .abs-top-bar { display: flex; gap: 12px; align-items: center; background: white; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
-        .teacher-selector { flex-grow: 1; }
-        .teacher-selector label { font-size: 11.5px; font-weight: 800; color: var(--primary); display: block; margin-bottom: 4px; }
-        .teacher-selector select { width: 100%; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--info); font-weight: 800; font-size: 13px; outline: none; background: #eff6ff; color: var(--dark); cursor: pointer; }
-        
-        .abs-total-badge { background: var(--danger); color: white; padding: 6px 16px; border-radius: 10px; text-align: center; min-width: 110px; }
-        .abs-total-badge span { display: block; font-size: 10px; font-weight: 800; opacity: 0.9; }
-        .abs-total-badge b { font-size: 20px; line-height: 1; }
-
-        .months-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-        .month-card { background: white; border-radius: 10px; padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; }
-        .month-name { font-size: 13px; font-weight: 900; color: var(--primary); margin-bottom: 6px; display: block; border-bottom: 1px dashed #cbd5e1; padding-bottom: 3px; }
-        
-        .add-day-box { display: flex; gap: 4px; margin-bottom: 6px; }
-        .add-day-box input { flex: 1; padding: 5px; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center; font-weight: 800; font-size: 12px; }
-        .btn-plus { background: var(--success); color: white; border: none; width: 28px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 900; }
-
-        .tags-container { display: flex; flex-wrap: wrap; gap: 3px; min-height: 25px; padding: 4px; background: #f8fafc; border-radius: 6px; border: 1px dashed #cbd5e1; margin-top: 4px; }
-        .day-tag { background: #fef2f2; color: var(--danger); padding: 1px 5px; border-radius: 4px; font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 3px; border: 1px solid #fecaca; }
-        .day-tag i { cursor: pointer; color: #f87171; }
-
-        .modal-footer { padding: 12px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: center; }
-        .btn-save-abs { background: var(--success); color: white; border: none; padding: 8px 24px; border-radius: 8px; font-size: 13px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2); }
-
-        /* تنسيقات نافذة موانع الامتحانات */
-        .imp-form-card { background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-        .imp-field { margin-bottom: 10px; }
-        .imp-field label { display: block; font-size: 12px; font-weight: 900; color: var(--primary); margin-bottom: 4px; }
-        .imp-field select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 13px; font-weight: 800; background: #fff; color: var(--dark); outline: none; cursor: pointer; }
-        .imp-field select:focus { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15); }
-        .imp-field select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
-        .imp-table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; border: 1px solid #cbd5e1; font-size: 12.5px; text-align: center; }
-        .imp-table th { background: var(--primary); color: white; padding: 8px 6px; font-weight: 900; }
-        .imp-table td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; font-weight: 800; }
-        .kinship-badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 900; }
-        .kinship-1 { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
-        .kinship-2 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-        .btn-del-imp { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-weight: 900; font-size: 11.5px; }
-        .btn-del-imp:hover { background: #be123c; color: white; }
-
-        #status-msg { display: none; padding: 8px; border-radius: 8px; margin-top: 8px; text-align: center; font-weight: 800; font-size: 12px; }
-        .watermark-form { display: none; text-align: center; font-size: 12px; font-weight: 900; color: #64748b; margin-top: 15px; border-top: 2px dashed #cbd5e1; padding-top: 10px; }
-
-        @media (max-width: 850px) {
-            .main-layout { flex-direction: column; }
-            .profile-header { flex-direction: column; text-align: center; }
-            .profile-info { grid-template-columns: 1fr; width: 100%; }
-            .side-actions { 
-                width: 100%; position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-                border-radius: 12px; padding: 12px;
+        @media print {
+            @page { size: A4 portrait; margin: 0 !important; }
+            html, body { background: white !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; }
+            .no-print { display: none !important; margin: 0 !important; padding: 0 !important; height: 0 !important; }
+            .paper-scroll-wrapper { overflow: visible !important; padding: 0 !important; }
+            #print-area { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            .a4-sheet { 
+                border: none !important; 
+                margin: 0 !important; 
+                box-shadow: none !important; 
+                width: 100% !important; 
+                height: var(--a4-page-height) !important;
+                max-height: var(--a4-page-height) !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
-            .side-actions > div:first-child, #status-msg { grid-column: 1 / -1; } 
-            .top-navigation { flex-direction: column; gap: 8px; padding: 10px; text-align: center; }
-            .abs-top-bar { flex-direction: column; }
+            .a4-sheet:not(:last-child) {
+                page-break-after: always !important;
+                break-after: page !important;
+            }
         }
     </style>
 </head>
-<body>
+<body class="p-3 md:p-5">
 
-    <div class="app-container">
+    <div class="app-container no-print space-y-4">
         
-        <!-- الشريط العلوي الموحد -->
-        <nav class="top-navigation hide-in-shot">
-            <div class="nav-title">
-                <i class="fa-solid fa-id-card text-amber-400"></i> ملف بيانات الموظف / المعلم
-                <span id="mode-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 800; background: #10b981; color: white;">جاري الفحص...</span>
-            </div>
-            
-            <div class="dev-badge">
-                <i class="fa-solid fa-medal text-yellow-300"></i> 
-                إعداد وتطوير &nbsp;|&nbsp; <span>أ/ عبدالعزيز لولح</span> &nbsp;|&nbsp; ( مستر زيزو )
+        <!-- 1. الشريط العلوي -->
+        <nav class="w-full bg-[#0f2b48] text-white p-4 md:p-5 rounded-2xl shadow-lg flex flex-wrap justify-between items-center gap-4 border-b-4 border-amber-500">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-blue-600/30 border border-blue-400/40 rounded-xl text-yellow-400 text-2xl shrink-0">
+                    <i class="fa-solid fa-print"></i>
+                </div>
+                <div>
+                    <h1 class="text-base md:text-xl font-black text-white">مركز مطبوعات المعلمين والعاملين</h1>
+                    <p class="text-xs text-blue-200">منظومة مستر زيزو لإدارة بيانات المدرسة • العام الدراسي ٢٠٢٦ / ٢٠٢٧</p>
+                </div>
             </div>
 
-            <div class="nav-actions">
-                <select class="quick-nav-select" onchange="if(this.value) window.location.href=this.value;">
-                    <option value="" disabled selected>🚀 انتقال سريع...</option>
-                    <option value="stu-data.html">بيانات التلاميذ</option>
-                    <option value="tea-data.html">سجل العاملين</option>
-                    <option value="stu-absence.html">منظومة الغياب</option>
-                    <option value="schedule.html">الجدول المدرسي</option>
-                    <option value="tea-contract.html">معلمي الأجر</option>
-                    <option value="stu-print.html">مركز الطباعة</option>
-                </select>
-                
-                <button onclick="takeScreenshot('capture-card')" class="btn-nav" style="background:#475569;"><i class="fa-solid fa-camera"></i> صورة</button>
-                <a href="index.html" class="btn-nav"><i class="fa-solid fa-house"></i> الرئيسية</a>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="mode-badge" class="text-xs px-3.5 py-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-black flex items-center gap-1.5 shadow-sm">
+                    جاري الفحص...
+                </span>
+                <a href="tea.html" class="btn-3d px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-id-card"></i> بطاقة المعلم والموانع
+                </a>
+                <a href="index.html" class="btn-3d px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </a>
             </div>
         </nav>
 
-        <!-- المحتوى الرئيسي -->
-        <div class="main-layout">
-            
-            <!-- بطاقة البيانات -->
-            <div class="card-container" id="capture-card">
-                
-                <div class="search-section hide-in-shot">
-                    <div class="search-box">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="main-search" placeholder="اضغط هنا للاختيار من القائمة أو اكتب للبحث عن معلم..." autocomplete="off" onclick="showAllTeachers()" oninput="filterTeachers(this.value)">
-                        <div id="search-results"></div>
-                    </div>
-                </div>
-
-                <form id="teacher-form">
-                    <div class="profile-header">
-                        <div class="avatar-container">
-                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" id="profile-img" class="avatar-img" alt="صورة المعلم">
-                            <button type="button" class="avatar-upload-btn hide-in-shot" onclick="document.getElementById('avatar-input').click()" title="تغيير الصورة"><i class="fa-solid fa-camera"></i></button>
-                            <input type="file" id="avatar-input" accept="image/jpeg, image/png" onchange="handleFileUpload(this, 'photo')" style="display:none;">
-                        </div>
-                        <div class="profile-info">
-                            <div class="field-group"><label>الاسم الرباعي</label><input type="text" data-field="name" id="teacher_name" required></div>
-                            <div class="field-group"><label>الكود (إلزامي)</label><input type="text" data-field="code" id="teacher_code" required style="font-family:Arial; font-weight:900;"></div>
-                            <div class="field-group"><label>الرقم القومي (14 رقم)</label><input type="text" data-field="nid" id="teacher_nid" maxlength="14" oninput="extractNID(this)" style="font-family:Arial; font-weight:900;"></div>
-                        </div>
-                    </div>
-
-                    <div class="data-section">
-                        <div class="section-title"><i class="fa-solid fa-user"></i> بيانات شخصية إضافية</div>
-                        <div class="grid-fields">
-                            <div class="field-group"><label>النوع</label><input type="text" data-field="gender" class="readonly-field" readonly></div>
-                            <div class="field-group"><label>تاريخ الميلاد</label><input type="text" data-field="dob" class="readonly-field" readonly></div>
-                            <div class="field-group"><label>الموطن / العنوان</label><input type="text" data-field="address"></div>
-                            <div class="field-group"><label>رقم الموبايل</label><input type="text" data-field="mobile" style="font-family:Arial;"></div>
-                        </div>
-                    </div>
-
-                    <div class="data-section">
-                        <div class="section-title"><i class="fa-solid fa-graduation-cap"></i> المؤهلات الدراسية</div>
-                        <div class="grid-fields">
-                            <div class="field-group"><label>المؤهل الدراسي</label><input type="text" data-field="qualification"></div>
-                            <div class="field-group"><label>تاريخ الحصول عليه</label><input type="text" data-field="qual_date"></div>
-                            <div class="field-group"><label>التقدير</label><input type="text" data-field="qual_grade"></div>
-                            <div class="field-group"><label>جهة الحصول عليه</label><input type="text" data-field="qual_source"></div>
-                            <div class="field-group"><label>تخصص المؤهل</label><input type="text" data-field="specialization"></div>
-                            <div class="field-group"><label>علمي / أدبي</label><select data-field="sci_lit"><option value="">اختر...</option><option value="علمي">علمي</option><option value="أدبي">أدبي</option></select></div>
-                        </div>
-                    </div>
-
-                    <div class="data-section">
-                        <div class="section-title"><i class="fa-solid fa-briefcase"></i> البيانات الوظيفية والكادر</div>
-                        <div class="grid-fields">
-                            <div class="field-group"><label>الوظيفة على الكادر</label><input type="text" data-field="cadre_job"></div>
-                            <div class="field-group"><label>الدرجة المالية</label><input type="text" data-field="fin_degree"></div>
-                            <div class="field-group"><label>تاريخ الدرجة</label><input type="text" data-field="degree_date"></div>
-                            <div class="field-group"><label>تاريخ التعيين</label><input type="text" data-field="hire_date"></div>
-                            <div class="field-group"><label>تاريخ استلام العمل</label><input type="text" data-field="start_date"></div>
-                            <div class="field-group"><label>مادة التدريس</label><input type="text" data-field="subject"></div>
-                            <div class="field-group"><label>فئة التدريس</label><input type="text" data-field="teaching_category"></div>
-                            <div class="field-group"><label>أصلي / منتدب</label><select data-field="status"><option value="أصلي">أصلي بالمدرسة</option><option value="منتدب كلي">منتدب كلي</option><option value="منتدب جزئي">منتدب جزئي</option></select></div>
-                            <div class="field-group"><label>أيام الانتداب</label><input type="text" data-field="secondment_days"></div>
-                            <div class="field-group"><label>النصاب القانوني</label><input type="text" data-field="quota" style="background:#fffbeb; border-color:var(--warning); font-family:Arial; font-weight:900;"></div>
-                            
-                            <div class="field-group"><label>حالة الموظف</label>
-                                <select data-field="emp_status">
-                                    <option value="على رأس العمل">على رأس العمل</option>
-                                    <option value="مؤقت">مؤقت</option>
-                                    <option value="معاش">معاش</option>
-                                    <option value="متوفى">متوفى</option>
-                                    <option value="تم نقله">تم نقله</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="data-section hide-in-shot">
-                        <div class="section-title"><i class="fa-solid fa-folder-open"></i> المرفقات والمستندات (PDF)</div>
-                        <div class="file-controls-wrapper">
-                            <div class="split-btn-group">
-                                <button type="button" id="btn-view-nid" class="btn-view-file empty" onclick="viewTeacherFile('nid_pdf')">
-                                    <i class="fa-solid fa-id-card"></i> الرقم القومي
-                                </button>
-                                <button type="button" class="btn-upload-file" onclick="document.getElementById('nid-file').click()" title="رفع أو تحديث الملف">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                                </button>
-                                <input type="file" id="nid-file" accept="application/pdf, image/*" onchange="handleFileUpload(this, 'nid_pdf')" hidden>
-                            </div>
-                            <div class="split-btn-group">
-                                <button type="button" id="btn-view-status" class="btn-view-file empty" onclick="viewTeacherFile('status_pdf')">
-                                    <i class="fa-solid fa-file-contract"></i> بيان الحالة
-                                </button>
-                                <button type="button" class="btn-upload-file" onclick="document.getElementById('status-file').click()" title="رفع أو تحديث الملف">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                                </button>
-                                <input type="file" id="status-file" accept="application/pdf, image/*" onchange="handleFileUpload(this, 'status_pdf')" hidden>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="data-section">
-                        <div class="section-title"><i class="fa-solid fa-lock"></i> بيانات الدخول والنظام</div>
-                        <div class="grid-fields">
-                            <div class="field-group"><label>اسم المستخدم (USER)</label><input type="text" data-field="username" style="font-family:Arial; color:var(--danger); font-weight:900;"></div>
-                            <div class="field-group"><label>كلمة المرور (PASS)</label><input type="text" data-field="password" style="font-family:Arial; color:var(--danger); font-weight:900;"></div>
-                            <div class="field-group">
-                                <label><i class="fa-solid fa-fingerprint text-purple-600"></i> بصمة الجهاز / الموبايل</label>
-                                <input type="text" id="teacher_fingerprint" class="readonly-field" readonly placeholder="غير مسجلة (فارغة)" style="font-family:Arial; font-size:11.5px; color:#6d28d9; background:#f5f3ff !important; border-color:#c4b5fd;">
-                            </div>
-                        </div>
-                    </div>
-                </form>
-                
-                <div class="watermark-form show-in-shot" id="card-watermark"><i class="fa-solid fa-laptop-code"></i> منظومة مستر زيزو لإدارة بيانات المدرسة</div>
+        <!-- 2. لوحة الملخص الإحصائي -->
+        <div class="w-full card-3d p-4 md:p-5 bg-white">
+            <div class="text-xs md:text-sm font-black text-slate-700 mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
+                <i class="fa-solid fa-chart-pie text-amber-600 text-base"></i> ملخص قوة المعلمين وموانع الامتحانات المسجلة:
             </div>
-
-            <!-- لوحة التحكم الجانبية -->
-            <div class="side-actions hide-in-shot">
-                <div style="font-size:13px; font-weight:900; color:var(--dark); text-align:center; margin-bottom:4px; border-bottom:2px solid #cbd5e1; padding-bottom:4px;">
-                    <i class="fa-solid fa-sliders text-blue-600"></i> لوحة التحكم
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div class="text-xs text-slate-600 font-bold">الأساسيون (على رأس العمل)</div>
+                    <div id="st-perm" class="text-lg md:text-xl font-black text-[#0f2b48] mt-1"><i class="fa-solid fa-spinner fa-spin text-xs"></i></div>
                 </div>
-                <button type="button" class="btn-action btn-add" onclick="saveTeacher('add')"><i class="fa-solid fa-user-plus"></i> إضافة كجديد</button>
-                <button type="button" class="btn-action btn-update" onclick="saveTeacher('update')"><i class="fa-solid fa-user-check"></i> حفظ التعديلات</button>
-                <button type="button" class="btn-action btn-abs" onclick="openAbsenceModal()"><i class="fa-solid fa-calendar-check text-yellow-300"></i> سجل الغياب</button>
-                <button type="button" class="btn-action btn-impediments" onclick="openExamImpedimentsModal()"><i class="fa-solid fa-user-shield text-yellow-300"></i> موانع الامتحانات</button>
-                <button type="button" class="btn-action btn-reset-fp" onclick="resetDeviceFingerprint()" title="فك ربط جهاز الموبايل الخاص بالمعلم"><i class="fa-solid fa-fingerprint"></i> إلغاء ربط البصمة</button>
-                <button type="button" class="btn-action btn-clear" onclick="clearForm()"><i class="fa-solid fa-eraser"></i> تفريغ الخانات</button>
-                <button type="button" class="btn-action btn-delete" onclick="deleteTeacher()"><i class="fa-solid fa-trash"></i> حذف الموظف</button>
-                <div id="status-msg"></div>
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- نافذة سجل غياب المعلمين -->
-    <div class="modal-overlay" id="absModal">
-        <div class="modal-content" id="capture-abs">
-            <div class="modal-header">
-                <div class="modal-header-titles">
-                    <h2><i class="fa-solid fa-calendar-check"></i> منظومة رصد غياب المعلمين - ٢٠٢٦ / ٢٠٢٧</h2>
-                    <div class="watermark-text show-in-shot" style="display:none;"><i class="fa-solid fa-laptop-code"></i> منظومة مستر زيزو</div>
+                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <div class="text-xs text-amber-800 font-bold">المعلمون المؤقتون</div>
+                    <div id="st-temp" class="text-lg md:text-xl font-black text-amber-900 mt-1">-</div>
                 </div>
-                <div class="hide-in-shot" style="display: flex; gap: 10px; align-items: center;">
-                    <button onclick="takeScreenshot('capture-abs')" class="btn-nav" style="background:#475569;"><i class="fa-solid fa-camera"></i> صورة</button>
-                    <button onclick="document.getElementById('absModal').classList.remove('active')" style="background:none; border:none; color:white; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+                <div class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl">
+                    <div class="text-xs text-indigo-800 font-bold">معلمو الأجر</div>
+                    <div id="st-contract" class="text-lg md:text-xl font-black text-indigo-900 mt-1">-</div>
                 </div>
-            </div>
-            <div class="modal-body">
-                <div class="abs-top-bar">
-                    <div class="teacher-selector hide-in-shot">
-                        <label>اختر المعلم من القائمة لفتح سجله:</label>
-                        <select id="abs-teacher-select" onchange="switchTeacherInModal(this.value)">
-                            <option value="" disabled selected>اختر المعلم...</option>
-                        </select>
-                    </div>
-                    <div class="show-in-shot" style="display:none; flex-grow:1; text-align:right;">
-                        <span style="font-weight:900; font-size:16px; color:var(--primary);" id="print-teacher-name"></span>
-                    </div>
-                    <div class="abs-total-badge">
-                        <span>إجمالي غياب السنة</span>
-                        <b id="abs-grand-total">٠</b>
-                    </div>
+                <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl">
+                    <div class="text-xs text-blue-800 font-bold">معلمون لديهم موانع</div>
+                    <div id="st-imp-teachers" class="text-lg md:text-xl font-black text-blue-900 mt-1">-</div>
                 </div>
-                <div class="months-grid" id="months-container"></div>
-            </div>
-            <div class="modal-footer hide-in-shot">
-                <button class="btn-save-abs" onclick="saveAbsenceToEngine()"><i class="fa-solid fa-cloud-arrow-up"></i> حفظ سجل الغياب</button>
+                <div class="p-3 bg-rose-50/70 border border-rose-200 rounded-xl">
+                    <div class="text-xs text-rose-800 font-bold">موانع درجة أولى</div>
+                    <div id="st-deg1" class="text-lg md:text-xl font-black text-rose-900 mt-1">-</div>
+                </div>
+                <div class="p-3 bg-orange-50/70 border border-orange-200 rounded-xl">
+                    <div class="text-xs text-orange-800 font-bold">موانع درجة ثانية</div>
+                    <div id="st-deg2" class="text-lg md:text-xl font-black text-orange-900 mt-1">-</div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- نافذة تسجيل موانع الامتحانات -->
-    <div class="modal-overlay" id="impedimentsModal" onclick="if(event.target.id==='impedimentsModal') closeExamImpedimentsModal()">
-        <div class="modal-content" style="max-width: 720px;">
-            <div class="modal-header" style="border-bottom-color: #d97706;">
-                <div class="modal-header-titles">
-                    <h2><i class="fa-solid fa-user-shield"></i> تسجيل موانع الامتحانات (قرابة التلاميذ)</h2>
+        <!-- 3. لوحة التحكم الرئيسية: أولاً موانع الامتحانات -->
+        <div class="w-full card-3d p-4 md:p-6 bg-white border-t-4 border-t-amber-500 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+                <div class="text-sm md:text-base font-black text-[#0f2b48] flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield text-amber-600 text-lg"></i>
+                    <span>١. مطبوعات موانع الامتحانات (إقرارات وكشوف المراقبة والكنترول)</span>
                 </div>
-                <button onclick="closeExamImpedimentsModal()" style="background:none; border:none; color:white; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+                <button onclick="loadAllPrintData(true)" class="btn-3d px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-arrows-rotate text-yellow-300"></i> تحديث البيانات
+                </button>
             </div>
-            <div class="modal-body">
-                <!-- اختيار المعلم -->
-                <div class="abs-top-bar">
-                    <div class="teacher-selector">
-                        <label>المعلم:</label>
-                        <select id="imp-teacher-select" onchange="switchTeacherInImpedimentsModal(this.value)">
-                            <option value="" disabled selected>اختر المعلم...</option>
-                        </select>
-                    </div>
-                    <div class="abs-total-badge" style="background: #b45309;">
-                        <span>عدد الموانع</span>
-                        <b id="imp-count-badge">٠</b>
-                    </div>
-                </div>
 
-                <!-- نموذج الإضافة -->
-                <div class="imp-form-card">
-                    <div class="imp-field">
-                        <label><i class="fa-solid fa-layer-group"></i> ١. اختر الصف الدراسي:</label>
-                        <select id="imp-grade-select" onchange="onImpedimentGradeChange(this.value)">
-                            <option value="" disabled selected>-- اختر الصف --</option>
-                            <option value="الأول">الصف الأول</option>
-                            <option value="الثاني">الصف الثاني</option>
-                            <option value="الثالث">الصف الثالث</option>
-                            <option value="الرابع">الصف الرابع</option>
-                            <option value="الخامس">الصف الخامس</option>
-                            <option value="السادس">الصف السادس</option>
-                            <option value="KG1">رياض أطفال (KG1)</option>
-                            <option value="KG2">رياض أطفال (KG2)</option>
-                        </select>
-                    </div>
-
-                    <div class="imp-field">
-                        <label><i class="fa-solid fa-child"></i> ٢. اختر اسم التلميذ:</label>
-                        <select id="imp-student-select" onchange="onImpedimentStudentChange()" disabled>
-                            <option value="" disabled selected>-- اختر الصف أولاً --</option>
-                        </select>
-                    </div>
-
-                    <div class="imp-field" id="imp-kinship-wrapper" style="display:none;">
-                        <label><i class="fa-solid fa-people-arrows"></i> ٣. درجة القرابة:</label>
-                        <select id="imp-kinship-select">
-                            <option value="درجة أولى">درجة أولى</option>
-                            <option value="درجة ثانية">درجة ثانية</option>
-                        </select>
-                    </div>
-
-                    <button type="button" id="btn-save-impediment" onclick="saveTeacherImpediment()" disabled class="btn-save-abs" style="width:100%; justify-content:center; padding:10px; opacity:0.5; cursor:not-allowed;">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> إضافة وحفظ مانع الامتحان في Supabase
-                    </button>
-                </div>
-
-                <!-- قائمة الموانع المسجلة للمعلم -->
+            <!-- القوائم الأربعة المطلوبة -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                
+                <!-- 1. اختيار الدور (يناير / مايو) -->
                 <div>
-                    <div style="font-size:13px; font-weight:900; color:var(--primary); margin-bottom:8px;">
-                        <i class="fa-solid fa-list-check"></i> الموانع المسجلة لهذا المعلم:
-                    </div>
-                    <div id="imp-saved-list-container">
-                        <div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">
-                            اختر معلماً لعرض موانعه المسجلة.
-                        </div>
-                    </div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-calendar-days text-blue-700 ml-1"></i> اختيار الدور:
+                    </label>
+                    <select id="imp-session-select" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="يناير" selected>دور يناير (امتحانات نصف العام)</option>
+                        <option value="مايو">دور مايو (امتحانات آخر العام)</option>
+                    </select>
                 </div>
+
+                <!-- 2. اختيار الموانع (كل الموانع / الدرجة الأولى) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-people-arrows text-rose-700 ml-1"></i> درجة القرابة (الموانع):
+                    </label>
+                    <select id="imp-kinship-select" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="all" selected>كل الموانع (درجة أولى وثانية)</option>
+                        <option value="first">الدرجة الأولى فقط</option>
+                    </select>
+                </div>
+
+                <!-- 3. اختيار المعلمين (كل المعلمين / الأساسيين فقط) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-users text-emerald-700 ml-1"></i> فئة المعلمين:
+                    </label>
+                    <select id="imp-teachers-scope" class="w-full p-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs md:text-sm font-black text-[#0f2b48] outline-none focus:border-blue-800">
+                        <option value="all" selected>كل المعلمين (الأساسيون + المؤقتون + الأجر)</option>
+                        <option value="permanent">الأساسيون فقط (على رأس العمل)</option>
+                    </select>
+                </div>
+
+                <!-- 4. اختيار طباعة موانع معلمي المواد (استمارة لكل مادة) -->
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">
+                        <i class="fa-solid fa-book-open text-amber-600 ml-1"></i> موانع معلمي المواد (استمارة لكل مادة):
+                    </label>
+                    <select id="imp-subject-select" class="w-full p-2.5 bg-amber-50 border-2 border-amber-400 rounded-xl text-xs md:text-sm font-black text-amber-950 outline-none focus:border-amber-600">
+                        <option value="BY_SUBJECT_ALL" selected>📑 استمارة مستقلة لكل مادة (جميع المواد)</option>
+                        <option value="COMBINED_ALL">📋 كشف مجمع واحد (كل المعلمين)</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <!-- خيار إظهار من ليس لديهم موانع + الزر الرئيسي الأول -->
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-dashed border-slate-200">
+                <label class="flex items-center gap-2 text-xs md:text-sm font-black text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <input type="checkbox" id="chk-include-no-imp" class="w-4 h-4 accent-blue-900">
+                    <span>تضمين المعلمين الذين ليس لديهم موانع ("لا يوجد") في الاستمارة للتوقيع</span>
+                </label>
+
+                <!-- الزر الأول: موانع الامتحانات -->
+                <button onclick="generateImpedimentsReport()" class="btn-3d px-7 py-3 bg-[#0f2b48] hover:bg-[#1e3a8a] text-white rounded-xl text-sm md:text-base font-black flex items-center gap-2.5 shadow-lg cursor-pointer">
+                    <i class="fa-solid fa-user-shield text-yellow-300 text-lg"></i>
+                    <span>موانع الامتحانات (عرض وتجهيز الطباعة)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. أزرار الطباعة والتصدير -->
+        <div class="w-full flex flex-wrap justify-center items-center gap-3 pt-1">
+            <button onclick="window.print()" id="btn-print-main" class="btn-3d px-8 py-3 bg-amber-600 hover:bg-amber-700 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2.5 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-print text-yellow-200 text-lg"></i> طباعة الأوراق المعروضة (A4)
+            </button>
+            <button onclick="takeScreenshot()" class="btn-3d px-6 py-3 bg-slate-600 hover:bg-slate-700 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-camera text-slate-200 text-lg"></i> حفظ صورة الكشف
+            </button>
+            <button onclick="exportImpedimentsToExcel()" class="btn-3d px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-black rounded-xl text-sm md:text-base flex items-center gap-2 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-file-excel text-emerald-200 text-lg"></i> تصدير إكسيل
+            </button>
+        </div>
+
+    </div>
+
+    <!-- منطقة عرض أوراق الطباعة A4 -->
+    <div class="paper-scroll-wrapper mt-4">
+        <div id="print-area" class="w-full flex flex-col items-center justify-center">
+            <div class="no-print text-center p-10 text-slate-400 font-bold">
+                <i class="fa-solid fa-user-shield text-4xl mb-3 opacity-50"></i><br>
+                حدد الدور والفلاتر بالأعلى ثم اضغط زر <b>«موانع الامتحانات»</b> لعرض وطباعة الاستمارات...
             </div>
         </div>
     </div>
 
     <script>
-        // إعدادات المحرك المزدوج (Online Supabase + Offline IndexedDB)
         const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -494,192 +297,103 @@
         const DB_VERSION = 2;
         const IMPEDIMENTS_CAPSULE_ID = "teachers_exam_impediments";
 
-        let allTeachers = []; 
-        let currentTeacherData = null;
-        let originalTeacherCode = null; 
-        let activeAbsenceData = {}; 
-        let activeTeacherCode = null;
+        let REGULAR_TEACHERS = [];
+        let CONTRACT_TEACHERS = [];
+        let IMPEDIMENTS_MAP = {};
+        let SCHOOL_INFO = {};
+        let LAST_EXPORT_ROWS = [];
 
-        let allStudentsCache = null;
-        let examImpedimentsMap = {};
-        let activeImpedimentTeacherNid = null;
-
-        const monthsList = [
-            { id: "m9", name: "سبتمبر" }, { id: "m10", name: "أكتوبر" }, { id: "m11", name: "نوفمبر" }, 
-            { id: "m12", name: "ديسمبر" }, { id: "m1", name: "يناير" }, { id: "m2", name: "فبراير" }, 
-            { id: "m3", name: "مارس" }, { id: "m4", name: "أبريل" }, { id: "m5", name: "مايو" }, { id: "m6", name: "يونيو" }
+        const CANONICAL_SUBJECTS = [
+            { name: "اللغة العربية والتربية الدينية", kws: ["عرب", "دين", "اسلام", "مسيح"] },
+            { name: "الرياضيات", kws: ["رياضيات", "حساب"] },
+            { name: "اللغة الإنجليزية", kws: ["انجل", "انجليز"] },
+            { name: "العلوم", kws: ["علوم"] },
+            { name: "الدراسات الاجتماعية", kws: ["دراس"] },
+            { name: "تكنولوجيا المعلومات", kws: ["تكنو", "حاسب"] },
+            { name: "المهارات المهنية", kws: ["مهار"] },
+            { name: "التربية الفنية", kws: ["فني", "رسم"] },
+            { name: "التربية الموسيقية", kws: ["موسيقي", "موسيقى"] },
+            { name: "التربية الرياضية", kws: ["بدني", "العاب", "رياضيه", "رياضية"] },
+            { name: "معلم فصل / صفوف أولى", kws: ["فصل", "توكاتسو", "انشط", "متعدد", "اكتشف"] },
+            { name: "رياض أطفال", kws: ["رياض اطفال", "اطفال", "kg"] }
         ];
 
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function toArabicNum(num) {
+            if (num === 0) return "٠";
+            if (!num && num !== 0) return "";
+            const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return String(num).replace(/[0-9]/g, w => arabicDigits[w]);
+        }
+
+        function normalizeArabic(text) {
+            if (!text) return "";
+            return String(text)
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[\u064B-\u0652]/g, '')
+                .replace(/\u0640/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function getCanonicalSubject(rawSubj) {
+            const raw = String(rawSubj || "").trim();
+            if (!raw || raw === "عام") return "مواد عامة / أخرى";
+            const norm = normalizeArabic(raw);
+            for (const grp of CANONICAL_SUBJECTS) {
+                if (grp.kws.some(kw => norm.includes(normalizeArabic(kw)))) {
+                    return grp.name;
+                }
+            }
+            return raw;
+        }
 
         function openLocalDB() {
             return new Promise((resolve, reject) => {
                 const req = indexedDB.open(DB_NAME, DB_VERSION);
                 req.onsuccess = () => resolve(req.result);
                 req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
             });
         }
 
         const ZezoEngine = {
             getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
 
-            async getAllTeachers() {
-                if (this.getMode() === 'offline') {
+            async readLocalStore(storeName) {
+                try {
                     const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readonly');
-                        const req = tx.objectStore('teachers').getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from('teachers').select('*');
-                    if (error) throw error;
-                    return data || [];
-                }
-            },
-
-            async getAllStudents() {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    if (!db.objectStoreNames.contains('students')) return [];
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').getAll();
+                    if (!db.objectStoreNames.contains(storeName)) return [];
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(storeName, 'readonly');
+                        const req = tx.objectStore(storeName).getAll();
                         req.onsuccess = () => resolve(req.result || []);
                         req.onerror = () => resolve([]);
                     });
-                } else {
-                    let allData = [];
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient
-                            .from('students')
-                            .select('code, name, nid, grade, class, transfer_type')
-                            .range(start, start + step - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        allData = allData.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-                    return allData;
-                }
+                } catch (e) { return []; }
             },
 
-            async getCapsule(capsuleId) {
+            async getCapsule(id) {
                 if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    if (!db.objectStoreNames.contains('system_capsules')) return null;
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('system_capsules', 'readonly');
-                        const req = tx.objectStore('system_capsules').get(capsuleId);
-                        req.onsuccess = () => resolve(req.result ? req.result.data : null);
-                        req.onerror = () => resolve(null);
-                    });
+                    const all = await this.readLocalStore('system_capsules');
+                    const found = all.find(x => x.id === id);
+                    return found ? found.data : null;
                 } else {
-                    const { data, error } = await sbClient.from('system_capsules').select('data').eq('id', capsuleId).maybeSingle();
-                    if (error) throw error;
+                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
                     return data ? data.data : null;
                 }
             },
 
-            async saveCapsule(capsuleId, payload) {
-                try {
-                    const db = await openLocalDB();
-                    if (db.objectStoreNames.contains('system_capsules')) {
-                        await new Promise((resolve, reject) => {
-                            const tx = db.transaction('system_capsules', 'readwrite');
-                            tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
-                            tx.oncomplete = () => resolve(true);
-                            tx.onerror = () => reject(tx.error);
-                        });
-                    }
-                } catch (e) { console.warn(e); }
-
-                if (this.getMode() !== 'offline') {
-                    let { error } = await sbClient.from('system_capsules').upsert({
-                        id: capsuleId,
-                        data: payload,
-                        updatedat: new Date().toLocaleString('ar-EG')
-                    }, { onConflict: 'id' });
-                    if (error) {
-                        const res2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
-                        if (res2.error) throw res2.error;
-                    }
-                }
-                return true;
-            },
-
-            async upsertTeacher(record) {
+            async getTable(tableName) {
                 if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        tx.objectStore('teachers').put(record);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
+                    return await this.readLocalStore(tableName);
                 } else {
-                    const { error } = await sbClient.from('teachers').upsert(record, { onConflict: 'nid' });
+                    const { data, error } = await sbClient.from(tableName).select('*');
                     if (error) throw error;
-                    return true;
-                }
-            },
-
-            async deleteTeacher(nidVal) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        tx.objectStore('teachers').delete(nidVal);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('teachers').delete().eq('nid', nidVal);
-                    if (error) throw error;
-                    return true;
-                }
-            },
-
-            async resetFingerprint(nidVal, specificCols) {
-                let updatePayload = {};
-                specificCols.forEach(col => {
-                    updatePayload[col] = null;
-                });
-
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        const store = tx.objectStore('teachers');
-                        const req = store.get(nidVal);
-                        req.onsuccess = () => {
-                            const record = req.result;
-                            if (record) {
-                                specificCols.forEach(col => record[col] = null);
-                                store.put(record);
-                            }
-                        };
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient
-                        .from('teachers')
-                        .update(updatePayload)
-                        .eq('nid', nidVal);
-                    if (error) throw error;
-                    return true;
+                    return data || [];
                 }
             }
         };
@@ -688,834 +402,469 @@
             const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
             if (mode === 'offline') {
-                badge.style.background = '#d97706';
+                badge.className = "text-xs px-3.5 py-1.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-black flex items-center gap-1.5 shadow-sm";
                 badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
             } else {
-                badge.style.background = '#10b981';
+                badge.className = "text-xs px-3.5 py-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-black flex items-center gap-1.5 shadow-sm";
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';
             }
 
-            await fetchAllTeachers();
-            const incomingId = new URLSearchParams(window.location.search).get('id');
-            if (incomingId) fetchTeacherByCodeOrNID(incomingId);
+            await loadAllPrintData(false);
         });
 
-        function toArabicNum(num) {
-            const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-            return String(num).replace(/[0-9]/g, w => ar[w]);
-        }
-
-        async function fetchAllTeachers() {
+        async function loadAllPrintData(showFeedback = false) {
             try {
-                allTeachers = await ZezoEngine.getAllTeachers();
-                allTeachers.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
-                
-                const absSelect = document.getElementById("abs-teacher-select");
-                absSelect.innerHTML = '<option value="" disabled selected>اختر المعلم...</option>';
-                const impSelect = document.getElementById("imp-teacher-select");
-                impSelect.innerHTML = '<option value="" disabled selected>اختر المعلم...</option>';
-                allTeachers.forEach(t => { 
-                    absSelect.innerHTML += `<option value="${esc(t.code)}">${esc(t.name)}</option>`; 
-                    impSelect.innerHTML += `<option value="${esc(t.nid)}">${esc(t.name)}</option>`; 
+                const [regData, conData, impData, infoData] = await Promise.all([
+                    ZezoEngine.getTable('teachers').catch(() => []),
+                    ZezoEngine.getTable('contract_teachers').catch(() => []),
+                    ZezoEngine.getCapsule(IMPEDIMENTS_CAPSULE_ID).catch(() => ({})),
+                    ZezoEngine.getCapsule('school_info').catch(() => ({}))
+                ]);
+
+                REGULAR_TEACHERS = (regData || []).filter(t => {
+                    const st = (t.emp_status || "على رأس العمل").trim();
+                    return !["معاش", "متوفى", "تم نقله", "منهي خدمته"].includes(st);
                 });
+
+                CONTRACT_TEACHERS = (conData || []).filter(t => {
+                    const st = (t.status || "يعمل").trim();
+                    return st !== "موقوف";
+                });
+
+                IMPEDIMENTS_MAP = (impData && typeof impData === 'object' && !Array.isArray(impData)) ? impData : {};
+                SCHOOL_INFO = infoData || {};
+
+                updateSummaryStats();
+                populateSubjectSelector();
+
+                if (showFeedback) {
+                    generateImpedimentsReport();
+                }
             } catch (err) {
-                console.error("خطأ في جلب بيانات المعلمين:", err);
+                console.error(err);
             }
         }
 
-        function fetchTeacherByCodeOrNID(identifier) {
-            const teacher = allTeachers.find(t => t.code === identifier || t.nid === identifier);
-            if (teacher) populateCard(teacher);
-        }
+        function getCombinedTeachersPool(scope) {
+            const pool = [];
+            const seenNids = new Set();
 
-        function normalizeArabicSearch(text) {
-            if (!text) return "";
-            return text.trim().replace(/[أإآا]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ");   
-        }
+            REGULAR_TEACHERS.forEach(t => {
+                const st = (t.emp_status || "على رأس العمل").trim();
+                const isPermanent = (st === "على رأس العمل");
+                if (scope === 'permanent' && !isPermanent) return;
 
-        function isGradeMatch(studentGrade, selectedGrade) {
-            if (!studentGrade || !selectedGrade) return false;
-            const clean = str => String(str).replace(/الصف\s*/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\s_\-]/g, '').toLowerCase();
-            const c1 = clean(studentGrade);
-            const c2 = clean(selectedGrade);
-            if (c1 === c2) return true;
+                if (t.nid) seenNids.add(String(t.nid));
+                pool.push({
+                    nid: String(t.nid || t.code || t.name),
+                    code: t.code || "",
+                    name: t.name || "",
+                    subject: t.subject || "عام",
+                    canonicalSubject: getCanonicalSubject(t.subject),
+                    cadre_job: t.cadre_job || "",
+                    emp_status: st,
+                    isPermanent: isPermanent,
+                    sourceLabel: isPermanent ? "أساسي" : "مؤقت"
+                });
+            });
 
-            const map = {
-                "الاول": ["الاول", "1", "اولي"],
-                "الثاني": ["الثاني", "2", "تانيه"],
-                "الثالث": ["الثالث", "3", "تالته"],
-                "الرابع": ["الرابع", "4", "رابعه"],
-                "الخامس": ["الخامس", "5", "خامسه"],
-                "السادس": ["السادس", "6", "ساته", "سادسه"],
-                "kg1": ["kg1", "كيجي1"],
-                "kg2": ["kg2", "كيجي2"]
-            };
-            for (let base in map) {
-                if (map[base].includes(c2) && map[base].includes(c1)) return true;
-            }
-            return false;
-        }
-
-        function showAllTeachers() {
-            const resBox = document.getElementById("search-results"); 
-            resBox.innerHTML = "";
-            
-            if (allTeachers.length === 0) {
-                resBox.innerHTML = `<div class="result-item" style="text-align:center; color:#94a3b8;">لا توجد بيانات مسجلة</div>`;
-            } else {
-                allTeachers.forEach(t => {
-                    const item = document.createElement("div"); 
-                    item.className = "result-item";
-                    item.innerHTML = `<span>${esc(t.name)}</span> <small style="color:var(--info); font-weight:bold;">(${esc(t.subject || 'بدون مادة')})</small>`;
-                    item.onclick = () => populateCard(t); 
-                    resBox.appendChild(item);
+            if (scope === 'all') {
+                CONTRACT_TEACHERS.forEach(t => {
+                    if (t.nid && seenNids.has(String(t.nid))) return;
+                    if (t.nid) seenNids.add(String(t.nid));
+                    pool.push({
+                        nid: String(t.nid || t.name),
+                        code: t.nid || "",
+                        name: t.name || "",
+                        subject: t.subject || "عام",
+                        canonicalSubject: getCanonicalSubject(t.subject),
+                        cadre_job: "معلم أجر",
+                        emp_status: "أجر",
+                        isPermanent: false,
+                        sourceLabel: "بالأجر"
+                    });
                 });
             }
-            resBox.style.display = "block";
+
+            pool.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
+            return pool;
         }
 
-        function filterTeachers(val) {
-            const resBox = document.getElementById("search-results");
-            if (!val.trim()) { showAllTeachers(); return; }
+        function getTeacherImpedimentsList(teacher) {
+            const rec = IMPEDIMENTS_MAP[teacher.nid] ||
+                Object.values(IMPEDIMENTS_MAP).find(x =>
+                    x && ((teacher.nid && String(x.teacher_nid) === String(teacher.nid)) ||
+                          (teacher.code && String(x.teacher_code) === String(teacher.code)))
+                );
+            return (rec && Array.isArray(rec.impediments)) ? rec.impediments : [];
+        }
 
-            const normalizedSearch = normalizeArabicSearch(val);
-            const spacelessSearch = normalizedSearch.replace(/\s/g, ""); 
+        function updateSummaryStats() {
+            const permCount = REGULAR_TEACHERS.filter(t => (t.emp_status || "على رأس العمل").trim() === "على رأس العمل").length;
+            const tempCount = REGULAR_TEACHERS.filter(t => (t.emp_status || "").trim() === "مؤقت").length;
+            const conCount = CONTRACT_TEACHERS.length;
 
-            const startsWith = [];
-            const contains = [];
+            let impTeachersCount = 0;
+            let deg1Count = 0;
+            let deg2Count = 0;
 
+            Object.values(IMPEDIMENTS_MAP).forEach(rec => {
+                if (rec && Array.isArray(rec.impediments) && rec.impediments.length > 0) {
+                    impTeachersCount++;
+                    rec.impediments.forEach(item => {
+                        if (item.kinship === "درجة أولى") deg1Count++;
+                        else deg2Count++;
+                    });
+                }
+            });
+
+            document.getElementById("st-perm").innerText = toArabicNum(permCount);
+            document.getElementById("st-temp").innerText = toArabicNum(tempCount);
+            document.getElementById("st-contract").innerText = toArabicNum(conCount);
+            document.getElementById("st-imp-teachers").innerText = toArabicNum(impTeachersCount);
+            document.getElementById("st-deg1").innerText = toArabicNum(deg1Count);
+            document.getElementById("st-deg2").innerText = toArabicNum(deg2Count);
+        }
+
+        function populateSubjectSelector() {
+            const sel = document.getElementById("imp-subject-select");
+            const prevVal = sel.value;
+
+            const allTeachers = getCombinedTeachersPool('all');
+            const subjectsSet = new Set();
             allTeachers.forEach(t => {
-                if (!t.name) return;
-                const normalizedName = normalizeArabicSearch(t.name);
-                const spacelessName = normalizedName.replace(/\s/g, "");
-                
-                if (spacelessName.startsWith(spacelessSearch)) {
-                    startsWith.push(t);
-                } else if (spacelessName.includes(spacelessSearch)) {
-                    contains.push(t);
+                const job = normalizeArabic(t.cadre_job || "");
+                const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
+                if (!isWorker || getTeacherImpedimentsList(t).length > 0) {
+                    subjectsSet.add(t.canonicalSubject);
                 }
             });
 
-            startsWith.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
-            contains.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
+            const sortedSubjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar'));
 
-            const filtered = [...startsWith, ...contains];
+            sel.innerHTML = `
+                <option value="BY_SUBJECT_ALL">📑 استمارة مستقلة لكل مادة (جميع المواد)</option>
+                <option value="COMBINED_ALL">📋 كشف مجمع واحد (كل المواد معاً)</option>
+                <optgroup label="── طباعة استمارة مادة محددة ──">
+                    ${sortedSubjects.map(s => `<option value="SUB:${esc(s)}">مادة: ${esc(s)}</option>`).join('')}
+                </optgroup>
+            `;
 
-            resBox.innerHTML = "";
-            
-            if (filtered.length === 0) {
-                resBox.innerHTML = `<div class="result-item" style="color:var(--danger); justify-content:center;">لا يوجد معلم مطابق لهذا البحث</div>`;
-            } else {
-                filtered.forEach(t => {
-                    const item = document.createElement("div"); 
-                    item.className = "result-item";
-                    item.innerHTML = `<span>${esc(t.name)}</span> <small style="color:var(--info); font-weight:bold;">(${esc(t.subject || 'بدون مادة')})</small>`;
-                    item.onclick = () => populateCard(t); 
-                    resBox.appendChild(item);
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        // ================= بناء وتجهيز كشوف موانع الامتحانات للطباعة =================
+        function generateImpedimentsReport() {
+            const session = document.getElementById("imp-session-select").value;
+            const kinshipFilter = document.getElementById("imp-kinship-select").value;
+            const teacherScope = document.getElementById("imp-teachers-scope").value;
+            const subjectMode = document.getElementById("imp-subject-select").value;
+            const includeEmpty = document.getElementById("chk-include-no-imp").checked;
+            const area = document.getElementById("print-area");
+
+            const sessionTitle = session === "يناير"
+                ? "امتحانات نصف العام — دور يناير ٢٠٢٧ م"
+                : "امتحانات آخر العام — دور مايو ٢٠٢٧ م";
+
+            const kinshipLabel = kinshipFilter === "first" ? "الدرجة الأولى فقط" : "جميع الموانع (درجة أولى وثانية)";
+            const scopeLabel = teacherScope === "permanent" ? "المعلمون الأساسيون فقط" : "جميع المعلمين (أساسي + مؤقت + أجر)";
+
+            const teachersPool = getCombinedTeachersPool(teacherScope);
+
+            // تجهيز سجل كل معلم بعد تطبيق فلاتر الموانع
+            const preparedEntries = [];
+            teachersPool.forEach(t => {
+                const rawImps = getTeacherImpedimentsList(t);
+                const filteredImps = kinshipFilter === "first"
+                    ? rawImps.filter(i => i.kinship === "درجة أولى")
+                    : rawImps.slice();
+
+                const job = normalizeArabic(t.cadre_job || "");
+                const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
+
+                // استبعاد العمال والخدمات إلا إذا كان لهم مانع مسجل
+                if (isWorker && filteredImps.length === 0) return;
+
+                if (filteredImps.length > 0 || includeEmpty) {
+                    preparedEntries.push({
+                        teacher: t,
+                        impediments: filteredImps
+                    });
+                }
+            });
+
+            LAST_EXPORT_ROWS = [];
+            area.innerHTML = "";
+
+            if (subjectMode === "COMBINED_ALL") {
+                if (preparedEntries.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد موانع مسجلة مطابقة للخيارات المحددة.</div>`;
+                    return;
+                }
+                appendPaginatedSheets(area, {
+                    title: "كشف موانع الامتحانات المجمع لجميع المعلمين",
+                    sessionTitle,
+                    kinshipLabel,
+                    scopeLabel,
+                    subjectLabel: "جميع المواد",
+                    entries: preparedEntries,
+                    showSubjectCol: true
                 });
-            }
-            resBox.style.display = "block";
-        }
-
-        function populateCard(data) {
-            currentTeacherData = data;
-            originalTeacherCode = data.code; 
-
-            document.querySelectorAll('#teacher-form input:not([type="file"]):not(#teacher_fingerprint), #teacher-form select').forEach(inp => {
-                const field = inp.getAttribute('data-field');
-                if (field && data[field] !== undefined) inp.value = data[field];
-            });
-
-            const fpInput = document.getElementById("teacher_fingerprint");
-            let fpVal = "";
-            for (let k of Object.keys(data)) {
-                if (k.match(/device|finger|token|phone_id|hardware|uuid|بصم/i) && data[k]) {
-                    fpVal = data[k];
-                    break;
-                }
-            }
-            if (fpVal) {
-                fpInput.value = fpVal;
-                fpInput.style.color = "#4338ca";
-                fpInput.style.fontWeight = "bold";
-            } else {
-                fpInput.value = "غير مسجلة (فارغة)";
-                fpInput.style.color = "#94a3b8";
-            }
-
-            document.getElementById("search-results").style.display = "none";
-            document.getElementById("main-search").value = ""; 
-
-            document.getElementById("profile-img").src = data.photo || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
-            
-            const btnNid = document.getElementById("btn-view-nid");
-            if(data.nid_pdf) {
-                btnNid.classList.remove("empty");
-                btnNid.innerHTML = `<i class="fa-solid fa-check-circle"></i> عرض الرقم القومي`;
-            } else {
-                btnNid.classList.add("empty");
-                btnNid.innerHTML = `<i class="fa-solid fa-id-card"></i> الرقم القومي`;
-            }
-
-            const btnStatus = document.getElementById("btn-view-status");
-            if(data.status_pdf) {
-                btnStatus.classList.remove("empty");
-                btnStatus.innerHTML = `<i class="fa-solid fa-check-circle"></i> عرض بيان الحالة`;
-            } else {
-                btnStatus.classList.add("empty");
-                btnStatus.innerHTML = `<i class="fa-solid fa-file-contract"></i> بيان الحالة`;
-            }
-            showStatus("✅ تم تحميل بيانات المعلم بنجاح", "success");
-        }
-
-        function viewTeacherFile(fieldName) {
-            if(!currentTeacherData || !currentTeacherData[fieldName]) {
-                alert("لا يوجد ملف مرفوع لهذا المعلم بعد!");
-                return;
-            }
-            window.open(currentTeacherData[fieldName], '_blank');
-        }
-
-        async function handleFileUpload(inputElement, fieldName) {
-            const nid = document.getElementById("teacher_nid").value.trim();
-            const code = document.getElementById("teacher_code").value.trim();
-            
-            if(!nid && !code) { 
-                alert("يرجى كتابة كود أو الرقم القومي للمعلم أولاً قبل رفع المستندات!"); 
-                inputElement.value = ""; 
-                return; 
-            }
-            
-            const file = inputElement.files[0]; 
-            if(!file) return;
-
-            let targetBtn;
-            if(fieldName === 'photo') {
-                document.getElementById("profile-img").style.opacity = "0.5";
-            } else {
-                targetBtn = fieldName === 'nid_pdf' ? document.getElementById("btn-view-nid") : document.getElementById("btn-view-status");
-                targetBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...`;
-                targetBtn.classList.remove("empty");
-            }
-
-            const mode = ZezoEngine.getMode();
-
-            if (mode === 'offline') {
-                const reader = new FileReader();
-                reader.onload = async (e) => {
-                    const dataUrl = e.target.result;
-                    if (currentTeacherData) currentTeacherData[fieldName] = dataUrl;
-
-                    if (fieldName === 'photo') {
-                        document.getElementById("profile-img").src = dataUrl;
-                        document.getElementById("profile-img").style.opacity = "1";
-                    } else {
-                        let title = fieldName === 'nid_pdf' ? 'عرض الرقم القومي' : 'عرض بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${title}`;
-                    }
-                    showStatus("✅ تم حفظ الملف محلياً بنجاح! اضغط (حفظ التعديلات) لتثبيته.", "success");
-                };
-                reader.readAsDataURL(file);
-            } else {
-                try {
-                    const fileExt = file.name.split('.').pop();
-                    const safeFileName = `${fieldName}_${new Date().getTime()}.${fileExt}`;
-                    const filePath = `teachers/${code || nid}/${safeFileName}`; 
-
-                    const { error: uploadError } = await sbClient.storage
-                        .from('uploads')
-                        .upload(filePath, file, { cacheControl: '3600', upsert: true });
-
-                    if (uploadError) throw uploadError;
-
-                    const { data: publicUrlData } = sbClient.storage.from('uploads').getPublicUrl(filePath);
-                    const publicUrl = publicUrlData.publicUrl;
-
-                    if (currentTeacherData) currentTeacherData[fieldName] = publicUrl;
-
-                    if (fieldName === 'photo') {
-                        document.getElementById("profile-img").src = publicUrl;
-                        document.getElementById("profile-img").style.opacity = "1";
-                    } else {
-                        let title = fieldName === 'nid_pdf' ? 'عرض الرقم القومي' : 'عرض بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${title}`;
-                    }
-                    showStatus("✅ تم رفع وحفظ الملف بالسحابة بنجاح!", "success");
-                } catch (error) {
-                    if (fieldName === 'photo') document.getElementById("profile-img").style.opacity = "1";
-                    else {
-                        let title = fieldName === 'nid_pdf' ? 'الرقم القومي' : 'بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-xmark"></i> فشل الرفع`;
-                    }
-                    showStatus("❌ فشل الرفع السحابي: " + error.message, "danger");
-                }
-            }
-        }
-
-        function extractNID(inp) {
-            const nid = inp.value.trim();
-            if (nid.length === 14) {
-                const year = (nid.charAt(0) === '3' ? '20' : '19') + nid.substring(1, 3);
-                document.querySelector('[data-field="dob"]').value = `${year}-${nid.substring(3, 5)}-${nid.substring(5, 7)}`;
-                document.querySelector('[data-field="gender"]').value = (parseInt(nid.charAt(12)) % 2 === 0) ? "أنثى" : "ذكر";
-            }
-        }
-
-        async function saveTeacher(mode) {
-            const code = document.querySelector('[data-field="code"]').value.trim();
-            const name = document.querySelector('[data-field="name"]').value.trim();
-            let nid = document.querySelector('[data-field="nid"]').value.trim();
-
-            if (!code || !name) { alert("الاسم والكود مطلوبان!"); return; }
-            if (mode === 'update' && !confirm("تأكيد تعديل بيانات هذا الموظف؟")) return;
-
-            if (!nid) nid = (currentTeacherData && currentTeacherData.nid) ? currentTeacherData.nid : "TEMP_" + Math.random().toString(36).substr(2, 9);
-
-            let formData = { nid: nid };
-            document.querySelectorAll('#teacher-form input:not([type="file"]):not(#teacher_fingerprint), #teacher-form select').forEach(inp => {
-                const field = inp.getAttribute('data-field'); 
-                if (field) formData[field] = inp.value.trim();
-            });
-
-            if (currentTeacherData) {
-                if (currentTeacherData.photo) formData.photo = currentTeacherData.photo;
-                if (currentTeacherData.nid_pdf) formData.nid_pdf = currentTeacherData.nid_pdf;
-                if (currentTeacherData.status_pdf) formData.status_pdf = currentTeacherData.status_pdf;
-                if (currentTeacherData.absences) formData.absences = currentTeacherData.absences;
-            }
-
-            try {
-                await ZezoEngine.upsertTeacher(formData);
-                showStatus(mode === 'add' ? "✅ تم إضافة الموظف بنجاح" : "✅ تم حفظ التعديلات بنجاح", "success");
-                await fetchAllTeachers(); 
-            } catch(e) { 
-                alert("❌ خطأ في الحفظ: " + e.message); 
-            }
-        }
-
-        async function resetDeviceFingerprint() {
-            const nid = document.querySelector('[data-field="nid"]').value.trim() || (currentTeacherData ? currentTeacherData.nid : null);
-            const name = document.querySelector('[data-field="name"]').value.trim() || (currentTeacherData ? currentTeacherData.name : "");
-
-            if (!nid) {
-                alert("يرجى اختيار معلم أولاً للقيام بإلغاء ربط البصمة!");
-                return;
-            }
-
-            const sample = currentTeacherData || (allTeachers.length > 0 ? allTeachers[0] : null);
-            let availableCols = sample ? Object.keys(sample) : [];
-
-            let targetCols = availableCols.filter(col => 
-                col.match(/device|finger|print|token|phone_id|hardware|uuid|بصم/i)
-            );
-
-            if (targetCols.length === 0) {
-                let customCol = prompt(`لم يتم اكتشاف اسم عمود البصمة تلقائياً.\n\nالأعمدة المتوفرة حالياً في جدولك هي:\n${availableCols.join(' , ')}\n\nيرجى كتابة اسم عمود البصمة كما هو في قاعدة البيانات:`);
-                if (!customCol || !customCol.trim()) return;
-                targetCols = [customCol.trim()];
-            }
-
-            if (!confirm(`تأكيد فك ربط بصمة الموبايل للمعلم:\n(${name})؟\n\nالعمود الذي سيتم تصفيره: [ ${targetCols.join(', ')} ]`)) {
-                return;
-            }
-
-            try {
-                await ZezoEngine.resetFingerprint(nid, targetCols);
-                
-                if (currentTeacherData) {
-                    targetCols.forEach(col => currentTeacherData[col] = null);
-                }
-
-                const fpInput = document.getElementById("teacher_fingerprint");
-                fpInput.value = "غير مسجلة (فارغة)";
-                fpInput.style.color = "#94a3b8";
-
-                showStatus("✅ تم تصفير بصمة الموبايل بنجاح (Set NULL)", "success");
-                alert(`✅ تم إلغاء ربط بصمة الموبايل بنجاح للمعلم (${name}).\nيمكن للمعلم الآن تسجيل بصمته من الهاتف الجديد.`);
-            } catch (err) {
-                console.error("خطأ أثناء تصفير البصمة:", err);
-                alert("❌ حدث خطأ أثناء تصفير البصمة: " + err.message);
-            }
-        }
-
-        async function deleteTeacher() {
-            const nid = document.querySelector('[data-field="nid"]').value.trim();
-            const code = document.querySelector('[data-field="code"]').value.trim();
-            const targetId = nid || (currentTeacherData ? currentTeacherData.nid : null);
-
-            if(!targetId && !code) { alert("اختر معلماً أولاً لحذفه!"); return; }
-
-            if(prompt("أدخل كلمة المرور لتأكيد الحذف:") === "2006") {
-                if (confirm("هل أنت متأكد تماماً من حذف هذا الموظف نهائياً من المنظومة؟")) {
-                    try {
-                        await ZezoEngine.deleteTeacher(targetId);
-                        showStatus("🗑️ تم الحذف بنجاح", "danger");
-                        clearForm(); 
-                        await fetchAllTeachers();
-                    } catch(err) {
-                        alert("❌ خطأ أثناء الحذف: " + err.message);
-                    }
-                }
-            } else { alert("❌ كلمة المرور غير صحيحة!"); }
-        }
-
-        function clearForm() { 
-            document.getElementById("teacher-form").reset(); 
-            document.getElementById("main-search").value = ""; 
-            document.getElementById("profile-img").src = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"; 
-            
-            const fpInput = document.getElementById("teacher_fingerprint");
-            fpInput.value = "غير مسجلة (فارغة)";
-            fpInput.style.color = "#94a3b8";
-
-            const btnNid = document.getElementById("btn-view-nid");
-            btnNid.classList.add("empty"); btnNid.innerHTML = `<i class="fa-solid fa-id-card"></i> الرقم القومي`;
-            
-            const btnStatus = document.getElementById("btn-view-status");
-            btnStatus.classList.add("empty"); btnStatus.innerHTML = `<i class="fa-solid fa-file-contract"></i> بيان الحالة`;
-            
-            currentTeacherData = null; 
-            originalTeacherCode = null; 
-        }
-        
-        function showStatus(txt, type) { 
-            const msg = document.getElementById("status-msg"); 
-            msg.style.display = "block"; 
-            msg.style.background = type === "success" ? "#dcfce7" : "#fee2e2"; 
-            msg.style.color = type === "success" ? "#166534" : "#991b1b"; 
-            msg.innerText = txt; 
-            setTimeout(() => msg.style.display = "none", 3500); 
-        }
-        
-        document.addEventListener("click", (e) => { 
-            if (!e.target.closest(".search-box")) document.getElementById("search-results").style.display = "none"; 
-        });
-
-        // ================= منظومة رصد الغياب =================
-        function openAbsenceModal() {
-            const code = document.querySelector('[data-field="code"]').value.trim();
-            document.getElementById("absModal").classList.add("active");
-            if(code) { 
-                document.getElementById("abs-teacher-select").value = code; 
-                switchTeacherInModal(code); 
-            } else { 
-                renderEmptyMonths(); 
-            }
-        }
-
-        function switchTeacherInModal(code) {
-            const teacher = allTeachers.find(t => t.code === code);
-            if(!teacher) return;
-            activeTeacherCode = code;
-            activeAbsenceData = teacher.absences ? JSON.parse(JSON.stringify(teacher.absences)) : {}; 
-            renderAbsenceUI();
-        }
-
-        function renderEmptyMonths() {
-            const container = document.getElementById("months-container"); 
-            container.innerHTML = "";
-            monthsList.forEach(m => { 
-                container.innerHTML += `<div class="month-card"><div class="month-name">${m.name}</div><div style="color:#94a3b8; font-size:11px; margin-top:8px; font-weight:bold;">اختر معلماً أولاً</div></div>`; 
-            });
-            document.getElementById("abs-grand-total").innerText = "٠";
-        }
-
-        function renderAbsenceUI() {
-            const container = document.getElementById("months-container"); 
-            container.innerHTML = ""; 
-            let grandTotal = 0;
-
-            monthsList.forEach(m => {
-                if(!Array.isArray(activeAbsenceData[m.id])) activeAbsenceData[m.id] = [];
-                const daysArray = activeAbsenceData[m.id]; 
-                const monthTotal = daysArray.length; 
-                grandTotal += monthTotal;
-
-                let tagsHtml = ""; 
-                daysArray.forEach(day => { 
-                    tagsHtml += `<div class="day-tag">${toArabicNum(day)} <i class="fa-solid fa-circle-xmark hide-in-shot" onclick="removeDay('${m.id}', ${day})"></i></div>`; 
+            } else if (subjectMode === "BY_SUBJECT_ALL") {
+                const groupsMap = new Map();
+                preparedEntries.forEach(ent => {
+                    const sKey = ent.teacher.canonicalSubject || "مواد عامة / أخرى";
+                    if (!groupsMap.has(sKey)) groupsMap.set(sKey, []);
+                    groupsMap.get(sKey).push(ent);
                 });
 
-                container.innerHTML += `
-                    <div class="month-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #cbd5e1; padding-bottom:4px; margin-bottom:6px;">
-                            <span class="month-name" style="border:none; margin:0; padding:0;">${m.name}</span>
-                            <span style="font-size:11.5px; font-weight:900; color:var(--danger); background:#fef2f2; padding:1px 5px; border-radius:4px;">${toArabicNum(monthTotal)} أيام</span>
-                        </div>
-                        <div class="add-day-box hide-in-shot">
-                            <input type="number" id="inp-${m.id}" placeholder="يوم (1-31)" onkeypress="if(event.key==='Enter') addDay('${m.id}')">
-                            <button class="btn-plus" onclick="addDay('${m.id}')">+</button>
-                        </div>
-                        <div class="tags-container" id="tags-${m.id}">${tagsHtml || '<span style="color:#cbd5e1; font-size:10px; font-weight:bold;">لا يوجد غياب</span>'}</div>
-                    </div>`;
-            });
-            document.getElementById("abs-grand-total").innerText = toArabicNum(grandTotal);
-        }
-
-        function addDay(monthId) {
-            const input = document.getElementById(`inp-${monthId}`); 
-            const day = parseInt(input.value);
-            if(isNaN(day) || day < 1 || day > 31) { alert("يرجى إدخال يوم صحيح من 1 إلى 31"); return; }
-            if(!Array.isArray(activeAbsenceData[monthId])) activeAbsenceData[monthId] = [];
-            if(activeAbsenceData[monthId].includes(day)) { alert("هذا اليوم مسجل بالفعل في هذا الشهر!"); input.value = ""; return; }
-            
-            activeAbsenceData[monthId].push(day); 
-            activeAbsenceData[monthId].sort((a,b) => a - b);
-            renderAbsenceUI(); 
-            const newInput = document.getElementById(`inp-${monthId}`); 
-            if (newInput) newInput.focus();
-        }
-
-        function removeDay(monthId, day) { 
-            activeAbsenceData[monthId] = activeAbsenceData[monthId].filter(d => d !== day); 
-            renderAbsenceUI(); 
-        }
-
-        async function saveAbsenceToEngine() {
-            if(!activeTeacherCode) { alert("يرجى اختيار معلم أولاً!"); return; }
-            const btn = document.querySelector('.btn-save-abs'); 
-            btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> جاري الحفظ...";
-            
-            const teacher = allTeachers.find(t => t.code === activeTeacherCode);
-            if (!teacher) return;
-
-            teacher.absences = activeAbsenceData;
-
-            try {
-                await ZezoEngine.upsertTeacher(teacher);
-                if(currentTeacherData && currentTeacherData.code === activeTeacherCode) {
-                    currentTeacherData.absences = activeAbsenceData;
-                }
-                alert("✅ تم حفظ وتحديث سجل الغياب بنجاح!");
-            } catch(e) { 
-                alert("❌ حدث خطأ في الحفظ: " + e.message); 
-            } finally { 
-                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> حفظ سجل الغياب'; 
-            }
-        }
-
-        // ================= منظومة تسجيل موانع الامتحانات =================
-        async function openExamImpedimentsModal() {
-            const modal = document.getElementById("impedimentsModal");
-            modal.classList.add("active");
-
-            // إعادة تهيئة قوائم الإدخال
-            document.getElementById("imp-grade-select").value = "";
-            const stuSel = document.getElementById("imp-student-select");
-            stuSel.innerHTML = '<option value="" disabled selected>-- اختر الصف أولاً --</option>';
-            stuSel.disabled = true;
-            document.getElementById("imp-kinship-wrapper").style.display = "none";
-            setImpedimentSaveBtnState(false);
-
-            const curNid = document.querySelector('[data-field="nid"]').value.trim() || (currentTeacherData ? currentTeacherData.nid : "");
-            const impTeacherSel = document.getElementById("imp-teacher-select");
-
-            try {
-                const savedMap = await ZezoEngine.getCapsule(IMPEDIMENTS_CAPSULE_ID);
-                examImpedimentsMap = (savedMap && typeof savedMap === 'object' && !Array.isArray(savedMap)) ? savedMap : {};
-            } catch (e) {
-                console.warn("تعذر جلب موانع الامتحانات:", e);
-                examImpedimentsMap = {};
-            }
-
-            if (curNid && allTeachers.some(t => String(t.nid) === String(curNid))) {
-                impTeacherSel.value = curNid;
-                switchTeacherInImpedimentsModal(curNid);
-            } else {
-                impTeacherSel.value = "";
-                activeImpedimentTeacherNid = null;
-                renderTeacherImpedimentsList();
-            }
-        }
-
-        function closeExamImpedimentsModal() {
-            document.getElementById("impedimentsModal").classList.remove("active");
-        }
-
-        function switchTeacherInImpedimentsModal(nid) {
-            activeImpedimentTeacherNid = nid || null;
-            renderTeacherImpedimentsList();
-            onImpedimentStudentChange();
-        }
-
-        function setImpedimentSaveBtnState(enabled) {
-            const btn = document.getElementById("btn-save-impediment");
-            btn.disabled = !enabled;
-            btn.style.opacity = enabled ? "1" : "0.5";
-            btn.style.cursor = enabled ? "pointer" : "not-allowed";
-        }
-
-        async function onImpedimentGradeChange(selectedGrade) {
-            const stuSel = document.getElementById("imp-student-select");
-            document.getElementById("imp-kinship-wrapper").style.display = "none";
-            setImpedimentSaveBtnState(false);
-
-            stuSel.disabled = true;
-            stuSel.innerHTML = '<option value="" disabled selected>⏳ جاري تحميل تلاميذ الصف...</option>';
-
-            try {
-                if (!allStudentsCache) {
-                    allStudentsCache = await ZezoEngine.getAllStudents();
-                }
-
-                const studentsInGrade = (allStudentsCache || [])
-                    .filter(s => s.transfer_type !== "محول من" && isGradeMatch(s.grade, selectedGrade))
-                    .sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
-
-                if (studentsInGrade.length === 0) {
-                    stuSel.innerHTML = '<option value="" disabled selected>لا يوجد تلاميذ مسجلون في هذا الصف</option>';
+                const subjectNames = Array.from(groupsMap.keys()).sort((a, b) => a.localeCompare(b, 'ar'));
+                if (subjectNames.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد موانع مسجلة مطابقة للخيارات المحددة لطباعة استمارات المواد.</div>`;
                     return;
                 }
 
-                stuSel.innerHTML = '<option value="" disabled selected>-- اختر التلميذ --</option>';
-                studentsInGrade.forEach(s => {
-                    const opt = document.createElement("option");
-                    opt.value = s.code;
-                    opt.dataset.name = s.name || "";
-                    opt.dataset.cls = s.class || "";
-                    opt.dataset.nid = s.nid || "";
-                    opt.textContent = s.class ? `${s.name} (فصل ${s.class})` : (s.name || "");
-                    stuSel.appendChild(opt);
+                subjectNames.forEach(subName => {
+                    appendPaginatedSheets(area, {
+                        title: `استمارة موانع الامتحانات — معلمو مادة (${subName})`,
+                        sessionTitle,
+                        kinshipLabel,
+                        scopeLabel,
+                        subjectLabel: subName,
+                        entries: groupsMap.get(subName),
+                        showSubjectCol: false
+                    });
                 });
-                stuSel.disabled = false;
-            } catch (err) {
-                console.error(err);
-                stuSel.innerHTML = '<option value="" disabled selected>❌ تعذر تحميل التلاميذ</option>';
+            } else if (subjectMode.startsWith("SUB:")) {
+                const targetSub = subjectMode.slice(4);
+                const subEntries = preparedEntries.filter(ent => ent.teacher.canonicalSubject === targetSub);
+
+                if (subEntries.length === 0) {
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد بيانات مطابقة لمادة (${esc(targetSub)}) وفق الفلاتر المحددة.</div>`;
+                    return;
+                }
+
+                appendPaginatedSheets(area, {
+                    title: `استمارة موانع الامتحانات — معلمو مادة (${targetSub})`,
+                    sessionTitle,
+                    kinshipLabel,
+                    scopeLabel,
+                    subjectLabel: targetSub,
+                    entries: subEntries,
+                    showSubjectCol: false
+                });
             }
         }
 
-        function onImpedimentStudentChange() {
-            const stuSel = document.getElementById("imp-student-select");
-            const kinshipWrap = document.getElementById("imp-kinship-wrapper");
-            const hasStudent = Boolean(stuSel && stuSel.value);
+        // تقسيم الصفوف إلى أوراق A4 بحيث لا ينقسم معلم واحد بين صفحتين
+        function appendPaginatedSheets(container, opts) {
+            const MAX_ROWS_PER_PAGE = 21;
+            const pages = [];
+            let currentPage = [];
+            let currentRowCount = 0;
 
-            kinshipWrap.style.display = hasStudent ? "block" : "none";
-            setImpedimentSaveBtnState(hasStudent && Boolean(activeImpedimentTeacherNid));
+            opts.entries.forEach((ent, globalIdx) => {
+                const neededRows = Math.max(1, ent.impediments.length);
+                if (currentPage.length > 0 && (currentRowCount + neededRows) > MAX_ROWS_PER_PAGE) {
+                    pages.push(currentPage);
+                    currentPage = [];
+                    currentRowCount = 0;
+                }
+                currentPage.push({ ...ent, serial: globalIdx + 1 });
+                currentRowCount += neededRows;
+            });
+
+            if (currentPage.length > 0) pages.push(currentPage);
+
+            const totalTeachersInGroup = opts.entries.length;
+            const totalImpCount = opts.entries.reduce((acc, e) => acc + e.impediments.length, 0);
+
+            pages.forEach((pageEntries, pIdx) => {
+                const sheet = buildA4SheetElement({
+                    ...opts,
+                    pageEntries,
+                    pageNum: pIdx + 1,
+                    totalPages: pages.length,
+                    totalTeachersInGroup,
+                    totalImpCount
+                });
+                container.appendChild(sheet);
+            });
         }
 
-        async function saveTeacherImpediment() {
-            if (!activeImpedimentTeacherNid) {
-                alert("يرجى اختيار المعلم أولاً!");
-                return;
-            }
-            const grade = document.getElementById("imp-grade-select").value;
-            const stuSel = document.getElementById("imp-student-select");
-            const studentCode = stuSel.value;
-            const selectedOpt = stuSel.options[stuSel.selectedIndex];
-            const kinship = document.getElementById("imp-kinship-select").value;
+        function buildA4SheetElement(cfg) {
+            const sheet = document.createElement("div");
+            sheet.className = "a4-sheet show-preview";
 
-            if (!grade || !studentCode || !selectedOpt) {
-                alert("يرجى اختيار الصف والتلميذ أولاً!");
-                return;
-            }
+            const pageLabel = cfg.totalPages > 1
+                ? `صفحة ${toArabicNum(cfg.pageNum)} من ${toArabicNum(cfg.totalPages)}`
+                : `عدد المعلمين: ${toArabicNum(cfg.totalTeachersInGroup)} | الموانع: ${toArabicNum(cfg.totalImpCount)}`;
 
-            const teacher = allTeachers.find(t => String(t.nid) === String(activeImpedimentTeacherNid));
-            if (!teacher) return;
-
-            const studentName = selectedOpt.dataset.name || selectedOpt.textContent;
-            const studentClass = selectedOpt.dataset.cls || "";
-            const studentNid = selectedOpt.dataset.nid || "";
-
-            if (!examImpedimentsMap[teacher.nid] || !Array.isArray(examImpedimentsMap[teacher.nid].impediments)) {
-                examImpedimentsMap[teacher.nid] = {
-                    teacher_nid: teacher.nid,
-                    teacher_code: teacher.code || "",
-                    teacher_name: teacher.name || "",
-                    impediments: []
-                };
-            }
-
-            const list = examImpedimentsMap[teacher.nid].impediments;
-            const existingIdx = list.findIndex(item => String(item.student_code) === String(studentCode));
-
-            const entry = {
-                student_code: studentCode,
-                student_nid: studentNid,
-                student_name: studentName,
-                grade: grade,
-                class: studentClass,
-                kinship: kinship,
-                updated_at: new Date().toISOString()
-            };
-
-            if (existingIdx !== -1) {
-                list[existingIdx] = entry;
-            } else {
-                list.push(entry);
-            }
-
-            const btn = document.getElementById("btn-save-impediment");
-            const oldHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ في Supabase...';
-            btn.disabled = true;
-
-            try {
-                await ZezoEngine.saveCapsule(IMPEDIMENTS_CAPSULE_ID, examImpedimentsMap);
-                renderTeacherImpedimentsList();
-
-                stuSel.value = "";
-                document.getElementById("imp-kinship-wrapper").style.display = "none";
-                setImpedimentSaveBtnState(false);
-
-                showStatus(`✅ تم حفظ مانع الامتحان للمعلم (${teacher.name})`, "success");
-            } catch (err) {
-                console.error(err);
-                alert("❌ فشل الحفظ في Supabase: " + err.message);
-                setImpedimentSaveBtnState(true);
-            } finally {
-                btn.innerHTML = oldHtml;
-            }
-        }
-
-        async function deleteTeacherImpediment(studentCode) {
-            if (!activeImpedimentTeacherNid || !examImpedimentsMap[activeImpedimentTeacherNid]) return;
-            if (!confirm("هل تريد حذف هذا المانع؟")) return;
-
-            const record = examImpedimentsMap[activeImpedimentTeacherNid];
-            record.impediments = (record.impediments || []).filter(item => String(item.student_code) !== String(studentCode));
-            if (record.impediments.length === 0) {
-                delete examImpedimentsMap[activeImpedimentTeacherNid];
-            }
-
-            try {
-                await ZezoEngine.saveCapsule(IMPEDIMENTS_CAPSULE_ID, examImpedimentsMap);
-                renderTeacherImpedimentsList();
-                showStatus("🗑️ تم حذف مانع الامتحان", "danger");
-            } catch (err) {
-                alert("❌ تعذر الحذف: " + err.message);
-            }
-        }
-
-        function renderTeacherImpedimentsList() {
-            const container = document.getElementById("imp-saved-list-container");
-            const badge = document.getElementById("imp-count-badge");
-
-            if (!activeImpedimentTeacherNid) {
-                badge.innerText = "٠";
-                container.innerHTML = `<div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">اختر معلماً لعرض موانعه المسجلة.</div>`;
-                return;
-            }
-
-            const record = examImpedimentsMap[activeImpedimentTeacherNid];
-            const items = (record && Array.isArray(record.impediments)) ? record.impediments : [];
-            badge.innerText = toArabicNum(items.length);
-
-            if (items.length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">لا توجد موانع امتحانات مسجلة لهذا المعلم حتى الآن.</div>`;
-                return;
-            }
-
-            let html = `
-                <table class="imp-table">
-                    <thead>
-                        <tr>
-                            <th style="width:40px;">م</th>
-                            <th style="text-align:right; padding-right:10px;">اسم التلميذ</th>
-                            <th>الصف / الفصل</th>
-                            <th>درجة القرابة</th>
-                            <th style="width:70px;">حذف</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            const theadHtml = `
+                <tr>
+                    <th class="col-m">م</th>
+                    <th class="col-tname" style="text-align:center !important;">اسم المعلم</th>
+                    ${cfg.showSubjectCol ? `<th class="col-subj">المادة</th>` : ''}
+                    <th class="col-sname" style="text-align:center !important;">اسم التلميذ (المانع)</th>
+                    <th class="col-grade">الصف / الفصل</th>
+                    <th class="col-kin">درجة القرابة</th>
+                    <th class="col-sig">التوقيع بالعلم</th>
+                </tr>
             `;
 
-            items.forEach((item, idx) => {
-                const kClass = item.kinship === "درجة أولى" ? "kinship-1" : "kinship-2";
-                const clsText = item.class ? `${esc(item.grade)} (${esc(item.class)})` : esc(item.grade);
-                html += `
-                    <tr>
-                        <td>${toArabicNum(idx + 1)}</td>
-                        <td style="text-align:right; padding-right:10px; color:var(--primary); font-weight:900;">${esc(item.student_name)}</td>
-                        <td>${clsText}</td>
-                        <td><span class="kinship-badge ${kClass}">${esc(item.kinship)}</span></td>
-                        <td><button type="button" class="btn-del-imp" onclick="deleteTeacherImpediment('${esc(item.student_code)}')" title="حذف"><i class="fa-solid fa-trash"></i></button></td>
-                    </tr>
-                `;
+            let tbodyHtml = "";
+            cfg.pageEntries.forEach(entry => {
+                const t = entry.teacher;
+                const imps = entry.impediments;
+                const typeTag = !t.isPermanent ? ` <small style="color:#475569;">(${esc(t.sourceLabel)})</small>` : '';
+
+                if (imps.length === 0) {
+                    tbodyHtml += `
+                        <tr class="group-end">
+                            <td class="col-m">${toArabicNum(entry.serial)}</td>
+                            <td class="col-tname">${esc(t.name)}${typeTag}</td>
+                            ${cfg.showSubjectCol ? `<td class="col-subj">${esc(t.subject)}</td>` : ''}
+                            <td colspan="3" style="color:#64748b; background:#f8fafc;">لا يوجد موانع</td>
+                            <td class="col-sig"></td>
+                        </tr>
+                    `;
+                    LAST_EXPORT_ROWS.push({
+                        "م": entry.serial,
+                        "اسم المعلم": t.name,
+                        "الصفة": t.sourceLabel,
+                        "المادة": t.subject,
+                        "اسم التلميذ": "لا يوجد موانع",
+                        "الصف / الفصل": "-",
+                        "درجة القرابة": "-"
+                    });
+                } else {
+                    const rSpan = imps.length;
+                    imps.forEach((imp, idx) => {
+                        const isLast = (idx === rSpan - 1);
+                        const kinCls = imp.kinship === "درجة أولى" ? "kin-pill-1" : "kin-pill-2";
+                        const gradeClassText = imp.class ? `${esc(imp.grade)} (${esc(imp.class)})` : esc(imp.grade);
+
+                        tbodyHtml += `
+                            <tr class="${isLast ? 'group-end' : ''}">
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-m">${toArabicNum(entry.serial)}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-tname">${esc(t.name)}${typeTag}</td>` : ''}
+                                ${cfg.showSubjectCol && idx === 0 ? `<td rowspan="${rSpan}" class="col-subj">${esc(t.subject)}</td>` : ''}
+                                <td class="col-sname">${esc(imp.student_name)}</td>
+                                <td class="col-grade">${gradeClassText}</td>
+                                <td class="col-kin"><span class="${kinCls}">${esc(imp.kinship)}</span></td>
+                                ${idx === 0 ? `<td rowspan="${rSpan}" class="col-sig"></td>` : ''}
+                            </tr>
+                        `;
+
+                        LAST_EXPORT_ROWS.push({
+                            "م": entry.serial,
+                            "اسم المعلم": t.name,
+                            "الصفة": t.sourceLabel,
+                            "المادة": t.subject,
+                            "اسم التلميذ": imp.student_name,
+                            "الصف / الفصل": imp.class ? `${imp.grade} (${imp.class})` : imp.grade,
+                            "درجة القرابة": imp.kinship
+                        });
+                    });
+                }
             });
 
-            html += `</tbody></table>`;
-            container.innerHTML = html;
+            const managerName = SCHOOL_INFO.manager ? `أ / ${esc(SCHOOL_INFO.manager)}` : "................................";
+
+            sheet.innerHTML = `
+                <div class="sheet-header">
+                    <div class="header-logo-area">
+                        <img src="logo.png" onerror="this.style.display='none'">
+                        <div>
+                            محافظة المنوفية<br>
+                            إدارة الشهداء التعليمية<br>
+                            مدرسة الشهيد أشرف حبيب الابتدائية
+                        </div>
+                    </div>
+                    <div class="header-title-box">
+                        <h2>${esc(cfg.title)}</h2>
+                        <div class="sub-info">
+                            <span>${esc(cfg.sessionTitle)}</span>
+                            <span>${pageLabel}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="info-grid-table">
+                    <tr>
+                        <td>المادة / القسم: ${esc(cfg.subjectLabel)}</td>
+                        <td>نطاق الموانع: ${esc(cfg.kinshipLabel)}</td>
+                    </tr>
+                    <tr>
+                        <td>الفئة: ${esc(cfg.scopeLabel)}</td>
+                        <td>تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</td>
+                    </tr>
+                </table>
+
+                <table class="imp-print-table">
+                    <thead>${theadHtml}</thead>
+                    <tbody>${tbodyHtml}</tbody>
+                </table>
+
+                <div class="sheet-footer">
+                    <div class="footer-note">
+                        يُقر الموقعون أعلاه بصحة بيانات القرابة الواردة بالكشف لأعمال امتحانات ${esc(cfg.sessionTitle)} وتحت مسئوليتهم القانونية.
+                    </div>
+                    <div class="signatures">
+                        <div>شئون العاملين : <span class="sig-dots">........................</span></div>
+                        <div>رئيس الكنترول : <span class="sig-dots">........................</span></div>
+                        <div>يعتمد / مدير المدرسة : <span style="font-size:12.5px;">${managerName}</span></div>
+                    </div>
+                </div>
+            `;
+
+            return sheet;
         }
 
-        // ================= دالة التقاط الشاشة =================
-        function takeScreenshot(targetId) {
-            const targetEl = document.getElementById(targetId);
-            const hiddenElements = document.querySelectorAll('.hide-in-shot');
-            const showElements = document.querySelectorAll('.show-in-shot');
-            
-            let fileName = "صورة";
-            if (targetId === 'capture-card') {
-                let tName = document.getElementById('teacher_name').value.trim();
-                fileName = tName ? `بطاقة_معلم_${tName}` : 'بطاقة_معلم';
-            } else if (targetId === 'capture-abs') {
-                let sel = document.getElementById('abs-teacher-select');
-                let tName = sel.options[sel.selectedIndex]?.text || "";
-                fileName = (tName && sel.value) ? `غياب_معلم_${tName}` : 'سجل_غياب_معلم';
-                document.getElementById('print-teacher-name').innerText = "المعلم: " + (sel.value ? tName : "");
+        function exportImpedimentsToExcel() {
+            if (!LAST_EXPORT_ROWS || LAST_EXPORT_ROWS.length === 0) {
+                alert("يرجى الضغط على زر (موانع الامتحانات) أولاً لعرض الكشف قبل تصديره!");
+                return;
+            }
+            const session = document.getElementById("imp-session-select").value;
+            const ws = XLSX.utils.json_to_sheet(LAST_EXPORT_ROWS);
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 30 }, { wch: 10 }, { wch: 18 },
+                { wch: 30 }, { wch: 16 }, { wch: 14 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "موانع الامتحانات");
+            XLSX.writeFile(wb, `موانع_الامتحانات_دور_${session}.xlsx`);
+        }
+
+        function takeScreenshot() {
+            const printArea = document.getElementById("print-area");
+            const sheets = printArea.querySelectorAll('.a4-sheet');
+            if (sheets.length === 0) {
+                alert("يرجى عرض الكشف أولاً لالتقاط صورة له!");
+                return;
             }
 
-            hiddenElements.forEach(el => el.style.display = 'none');
-            showElements.forEach(el => el.style.display = 'block');
+            const firstSheet = sheets[0];
+            const origBorder = firstSheet.style.border;
+            firstSheet.style.border = "none";
 
-            const clone = targetEl.cloneNode(true);
-            clone.style.position = 'absolute';
-            clone.style.top = '0';
-            clone.style.left = '-9999px'; 
-            clone.style.width = '850px';
-            clone.style.height = 'max-content';
-            clone.style.backgroundColor = '#ffffff';
-            document.body.appendChild(clone);
-
-            const originalInputs = targetEl.querySelectorAll('input:not([type="file"]), select');
-            const cloneInputs = clone.querySelectorAll('input:not([type="file"]), select');
-            
-            originalInputs.forEach((orig, index) => {
-                const cln = cloneInputs[index];
-                if (!cln || !cln.parentNode) return;
-
-                let val = orig.tagName === 'SELECT' ? (orig.options[orig.selectedIndex]?.text || "") : orig.value;
-
-                const div = document.createElement('div');
-                div.className = orig.className;
-                div.classList.add('print-input');
-                div.innerText = val || " ";
-
-                if (orig.style.fontFamily) div.style.fontFamily = orig.style.fontFamily;
-                if (orig.style.fontWeight) div.style.fontWeight = orig.style.fontWeight;
-                if (orig.style.color) div.style.color = orig.style.color;
-                if (orig.style.backgroundColor) div.style.backgroundColor = orig.style.backgroundColor;
-                if (orig.style.borderColor) div.style.borderColor = orig.style.borderColor;
-
-                cln.parentNode.replaceChild(div, cln);
+            html2canvas(firstSheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(canvas => {
+                firstSheet.style.border = origBorder;
+                const session = document.getElementById("imp-session-select").value;
+                const link = document.createElement('a');
+                link.download = `موانع_الامتحانات_دور_${session}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+            }).catch(() => {
+                firstSheet.style.border = origBorder;
+                alert("حدث خطأ أثناء التقاط الصورة.");
             });
-
-            const origImg = targetEl.querySelector('#profile-img');
-            const cloneImg = clone.querySelector('#profile-img');
-            if (origImg && cloneImg) cloneImg.src = origImg.src;
-
-            setTimeout(() => {
-                html2canvas(clone, { 
-                    scale: 2, 
-                    backgroundColor: "#ffffff", 
-                    useCORS: true,
-                    windowWidth: 850
-                }).then(canvas => {
-                    hiddenElements.forEach(el => el.style.display = ''); 
-                    showElements.forEach(el => el.style.display = 'none');
-                    document.body.removeChild(clone);
-
-                    let link = document.createElement('a');
-                    link.download = fileName + '.jpg';
-                    link.href = canvas.toDataURL("image/jpeg", 1.0);
-                    link.click();
-                }).catch(err => {
-                    console.error(err);
-                    alert("حدث خطأ أثناء التقاط الصورة.");
-                    hiddenElements.forEach(el => el.style.display = ''); 
-                    showElements.forEach(el => el.style.display = 'none');
-                    if(document.body.contains(clone)) document.body.removeChild(clone);
-                });
-            }, 200);
         }
     </script>
 </body>
