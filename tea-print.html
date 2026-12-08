@@ -26,7 +26,7 @@
             --logo-width: 62px; 
 
             --a4-page-width: 210mm;       
-            --a4-page-height: 295mm;      
+            --a4-page-height: 293mm;      
             --staple-margin-right: 10mm;  
             --tp-pad-y: 8mm;
 
@@ -105,7 +105,7 @@
         .kin-pill-1 { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 900; display: inline-block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .kin-pill-2 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 900; display: inline-block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-        /* منطقة التذييل والتوقيعات تتبع الجدول مباشرة بالمسافة المضبوطة دون ترك فراغ */
+        /* منطقة التذييل والتوقيعات تتبع الجدول مباشرة بالمسافة المضبوطة */
         .sheet-footer { margin-top: var(--tp-gap-footer); padding-top: 0; flex-shrink: 0; }
         .footer-note { text-align: center; font-weight: 900; font-size: 11.5px; border-top: 1px dashed #64748b; padding-top: 5px; }
         .signatures { display: flex; justify-content: space-between; margin-top: var(--tp-gap-sig); padding: 0 25px; font-weight: 900; font-size: 13px; }
@@ -123,12 +123,31 @@
         .cfg-item label b { color: #1e3a8a; font-family: Arial, sans-serif; font-size: 12px; }
         .cfg-item input[type="range"] { width: 100%; accent-color: #0f2b48; cursor: pointer; }
 
+        /* ================= إزالة أي فراغ أو صفحة أولى بيضاء عند الطباعة ================= */
         @media print {
             @page { size: A4 portrait; margin: 0 !important; }
-            html, body { background: white !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; }
-            .no-print { display: none !important; margin: 0 !important; padding: 0 !important; height: 0 !important; }
-            .paper-scroll-wrapper { overflow: visible !important; padding: 0 !important; }
-            #print-area { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            html, body { 
+                display: block !important;
+                background: white !important; 
+                padding: 0 !important; 
+                margin: 0 !important; 
+                width: 100% !important; 
+                min-height: 0 !important;
+                height: auto !important; 
+            }
+            .no-print { display: none !important; }
+            .paper-scroll-wrapper { 
+                display: block !important;
+                overflow: visible !important; 
+                padding: 0 !important; 
+                margin: 0 !important;
+            }
+            #print-area { 
+                display: block !important;
+                margin: 0 !important; 
+                padding: 0 !important; 
+                width: 100% !important; 
+            }
             .a4-sheet { 
                 border: none !important; 
                 margin: 0 !important; 
@@ -422,19 +441,22 @@
         let HAS_GENERATED_ONCE = false;
         let repaginateTimer = null;
 
-        const CANONICAL_SUBJECTS = [
-            { name: "اللغة العربية والتربية الدينية", kws: ["عرب", "دين", "اسلام", "مسيح"] },
-            { name: "الرياضيات", kws: ["رياضيات", "حساب"] },
-            { name: "اللغة الإنجليزية", kws: ["انجل", "انجليز"] },
-            { name: "العلوم", kws: ["علوم"] },
-            { name: "الدراسات الاجتماعية", kws: ["دراس"] },
-            { name: "تكنولوجيا المعلومات", kws: ["تكنو", "حاسب"] },
-            { name: "المهارات المهنية", kws: ["مهار"] },
-            { name: "التربية الفنية", kws: ["فني", "رسم"] },
-            { name: "التربية الموسيقية", kws: ["موسيقي", "موسيقى"] },
-            { name: "التربية الرياضية", kws: ["بدني", "العاب", "رياضيه", "رياضية"] },
-            { name: "معلم فصل / صفوف أولى", kws: ["فصل", "توكاتسو", "انشط", "متعدد", "اكتشف"] },
-            { name: "رياض أطفال", kws: ["رياض اطفال", "اطفال", "kg"] }
+        // الخمس مواد الأساسية المستقلة + التعليم الابتدائي لباقي المواد
+        const CORE_PRINT_SUBJECTS = [
+            { name: "اللغة العربية", kws: ["عرب"] },
+            { name: "الرياضيات",     kws: ["رياضيات", "حساب"] },
+            { name: "لغة إنجليزية",  kws: ["انجل", "انجليز"] },
+            { name: "علوم",          kws: ["علوم"] },
+            { name: "دراسات",        kws: ["دراس"] }
+        ];
+        const OTHER_SUBJECT_LABEL = "التعليم الابتدائى";
+        const SUBJECT_PRINT_ORDER = [
+            "اللغة العربية",
+            "الرياضيات",
+            "لغة إنجليزية",
+            "علوم",
+            "دراسات",
+            OTHER_SUBJECT_LABEL
         ];
 
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -461,14 +483,14 @@
 
         function getCanonicalSubject(rawSubj) {
             const raw = String(rawSubj || "").trim();
-            if (!raw || raw === "عام") return "مواد عامة / أخرى";
+            if (!raw || raw === "عام") return OTHER_SUBJECT_LABEL;
             const norm = normalizeArabic(raw);
-            for (const grp of CANONICAL_SUBJECTS) {
+            for (const grp of CORE_PRINT_SUBJECTS) {
                 if (grp.kws.some(kw => norm.includes(normalizeArabic(kw)))) {
                     return grp.name;
                 }
             }
-            return raw;
+            return OTHER_SUBJECT_LABEL;
         }
 
         function getTeacherJobTitle(t, isContract = false) {
@@ -673,23 +695,11 @@
             const sel = document.getElementById("imp-subject-select");
             const prevVal = sel.value;
 
-            const allTeachers = getCombinedTeachersPool('all');
-            const subjectsSet = new Set();
-            allTeachers.forEach(t => {
-                const job = normalizeArabic(t.cadre_job || "");
-                const isWorker = job.includes("عامل") || job.includes("حارس") || job.includes("خدمات");
-                if (!isWorker || getTeacherImpedimentsList(t).length > 0) {
-                    subjectsSet.add(t.canonicalSubject);
-                }
-            });
-
-            const sortedSubjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar'));
-
             sel.innerHTML = `
-                <option value="BY_SUBJECT_ALL">📑 استمارة مستقلة لكل مادة (جميع المواد)</option>
+                <option value="BY_SUBJECT_ALL">📑 استمارة مستقلة لكل مادة (٦ استمارات)</option>
                 <option value="COMBINED_ALL">📋 كشف مجمع واحد (كل المواد معاً)</option>
                 <optgroup label="── طباعة استمارة مادة محددة ──">
-                    ${sortedSubjects.map(s => `<option value="SUB:${esc(s)}">مادة: ${esc(s)}</option>`).join('')}
+                    ${SUBJECT_PRINT_ORDER.map(s => `<option value="SUB:${esc(s)}">${s === OTHER_SUBJECT_LABEL ? `كشف: ${esc(s)} (باقي المواد)` : `مادة: ${esc(s)}`}</option>`).join('')}
                 </optgroup>
             `;
 
@@ -703,7 +713,7 @@
             if (!PRINT_CFG.autoRows) {
                 return PRINT_CFG.rowsPerPage || 25;
             }
-            const totalA4Px = 1095;
+            const totalA4Px = 1085;
             const padPx = PRINT_CFG.padY * 2 * 3.78;
             const fixedHeadersAndFooterPx = 225 + PRINT_CFG.gapFooter + PRINT_CFG.gapSig;
             const availableBodyPx = Math.max(250, totalA4Px - padPx - fixedHeadersAndFooterPx);
@@ -968,20 +978,24 @@
             } else if (subjectMode === "BY_SUBJECT_ALL") {
                 const groupsMap = new Map();
                 preparedEntries.forEach(ent => {
-                    const sKey = ent.teacher.canonicalSubject || "مواد عامة / أخرى";
+                    const sKey = ent.teacher.canonicalSubject || OTHER_SUBJECT_LABEL;
                     if (!groupsMap.has(sKey)) groupsMap.set(sKey, []);
                     groupsMap.get(sKey).push(ent);
                 });
 
-                const subjectNames = Array.from(groupsMap.keys()).sort((a, b) => a.localeCompare(b, 'ar'));
+                const subjectNames = SUBJECT_PRINT_ORDER.filter(s => groupsMap.has(s));
                 if (subjectNames.length === 0) {
                     area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد بيانات مطابقة للخيارات المحددة لطباعة استمارات المواد.</div>`;
                     return;
                 }
 
                 subjectNames.forEach(subName => {
+                    const sheetTitle = subName === OTHER_SUBJECT_LABEL
+                        ? `استمارة موانع الامتحانات — التعليم الابتدائى (باقي المواد)`
+                        : `استمارة موانع الامتحانات — معلمو مادة (${subName})`;
+
                     appendPaginatedSheets(area, {
-                        title: `استمارة موانع الامتحانات — معلمو مادة (${subName})`,
+                        title: sheetTitle,
                         sessionTitle,
                         kinshipLabel,
                         scopeLabel,
@@ -995,12 +1009,16 @@
                 const subEntries = preparedEntries.filter(ent => ent.teacher.canonicalSubject === targetSub);
 
                 if (subEntries.length === 0) {
-                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد بيانات مطابقة لمادة (${esc(targetSub)}) وفق الفلاتر المحددة.</div>`;
+                    area.innerHTML = `<div class="no-print text-center p-10 text-rose-700 font-black">لا توجد بيانات مطابقة لـ (${esc(targetSub)}) وفق الفلاتر المحددة.</div>`;
                     return;
                 }
 
+                const sheetTitle = targetSub === OTHER_SUBJECT_LABEL
+                    ? `استمارة موانع الامتحانات — التعليم الابتدائى (باقي المواد)`
+                    : `استمارة موانع الامتحانات — معلمو مادة (${targetSub})`;
+
                 appendPaginatedSheets(area, {
-                    title: `استمارة موانع الامتحانات — معلمو مادة (${targetSub})`,
+                    title: sheetTitle,
                     sessionTitle,
                     kinshipLabel,
                     scopeLabel,
