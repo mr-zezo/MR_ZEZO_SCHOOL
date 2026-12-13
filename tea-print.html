@@ -21,8 +21,13 @@
         :root { 
             --app-width: 96%;             
             --primary: #0f2b48; 
+            --primary-light: #1e3a8a;
             --dark: #0f172a; 
             --bg: #f1f5f9; 
+            --danger: #be123c;
+            --warning: #d97706;
+            --info: #0284c7;
+            --success: #16a34a;
             --logo-width: 62px; 
 
             --a4-page-width: 210mm;       
@@ -113,7 +118,7 @@
 
         .paper-scroll-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
 
-        /* نافذة ضبط المقاسات والأعمدة */
+        /* نافذة ضبط المقاسات والأعمدة + نافذة تسجيل موانع الامتحانات */
         .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.78); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 12px; }
         .modal-overlay.active { display: flex; }
         .modal-box { background: #f8fafc; width: 100%; max-width: 840px; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; max-height: 92vh; }
@@ -122,6 +127,72 @@
         .cfg-item label { font-size: 11.5px; font-weight: 800; color: #334155; display: flex; justify-content: space-between; align-items: center; }
         .cfg-item label b { color: #1e3a8a; font-family: Arial, sans-serif; font-size: 12px; }
         .cfg-item input[type="range"] { width: 100%; accent-color: #0f2b48; cursor: pointer; }
+
+        /* ================= تنسيقات نافذة تسجيل موانع الامتحانات ================= */
+        .modal-content { background: #f8fafc; width: 100%; max-width: 740px; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.5); display: flex; flex-direction: column; max-height: 92vh; }
+        .modal-header { background: var(--primary); color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--warning); }
+        .modal-header-titles h2 { font-size: 15px; font-weight: 900; margin: 0; color: #fcd34d; display:flex; align-items:center; gap:8px; }
+        .modal-body { padding: 14px; overflow-y: auto; flex-grow: 1; }
+
+        .abs-top-bar { display: flex; gap: 12px; align-items: center; background: white; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+        .teacher-selector { flex-grow: 1; }
+        .teacher-selector label { font-size: 11.5px; font-weight: 800; color: var(--primary); display: block; margin-bottom: 4px; }
+        .abs-total-badge { background: #b45309; color: white; padding: 6px 16px; border-radius: 10px; text-align: center; min-width: 110px; }
+        .abs-total-badge span { display: block; font-size: 10px; font-weight: 800; opacity: 0.9; }
+        .abs-total-badge b { font-size: 20px; line-height: 1; }
+        .btn-save-abs { background: var(--success); color: white; border: none; padding: 8px 24px; border-radius: 8px; font-size: 13px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2); }
+
+        .imp-form-card { background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+        .imp-field { margin-bottom: 10px; }
+        .imp-field label { display: block; font-size: 12px; font-weight: 900; color: var(--primary); margin-bottom: 4px; }
+        .imp-field select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 13px; font-weight: 800; background: #fff; color: var(--dark); outline: none; cursor: pointer; }
+        .imp-field select:focus { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15); }
+        .imp-field select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+
+        .imp-combo-wrap { position: relative; width: 100%; }
+        .imp-combo-box { display: flex; align-items: center; border: 2px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden; transition: 0.15s; }
+        .imp-combo-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 43, 72, 0.12); }
+        .imp-combo-box.is-disabled { background: #f1f5f9; border-color: #cbd5e1; }
+        .imp-combo-input { flex: 1; min-width: 0; border: none; outline: none; padding: 9px 12px; font-size: 13.5px; font-weight: 900; color: var(--primary); background: transparent; }
+        .imp-combo-input:disabled { color: #94a3b8; cursor: not-allowed; }
+        .imp-combo-btn { border: none; border-right: 1px solid #e2e8f0; background: #f8fafc; color: var(--primary); width: 38px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; transition: 0.15s; }
+        .imp-combo-btn:hover:not(:disabled) { background: #eff6ff; color: var(--primary-light); }
+        .imp-combo-btn:disabled { color: #94a3b8; cursor: not-allowed; }
+
+        .imp-dropdown {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: white;
+            border: 2px solid var(--primary); border-radius: 12px; max-height: 240px; overflow-y: auto;
+            z-index: 2600; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25); display: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .imp-dropdown.open { display: block; }
+        .imp-dd-header {
+            position: sticky; top: 0; z-index: 5; background: #eff6ff; color: #1e3a8a;
+            padding: 5px 12px; font-size: 11px; font-weight: 900; border-bottom: 1px solid #bfdbfe;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .imp-dd-item {
+            padding: 9px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 800; color: var(--dark); transition: background 0.1s;
+        }
+        .imp-dd-item:hover, .imp-dd-item:active, .imp-dd-item.active-dd-item { background: #dbeafe; color: var(--primary); }
+        .imp-dd-badge { font-size: 11px; background: #f1f5f9; color: #1e40af; border: 1px solid #cbd5e1; padding: 2px 7px; border-radius: 6px; font-weight: 800; white-space: nowrap; }
+
+        .imp-table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; border: 1px solid #cbd5e1; font-size: 12.5px; text-align: center; }
+        .imp-table th { background: var(--primary); color: white; padding: 8px 6px; font-weight: 900; }
+        .imp-table td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; font-weight: 800; }
+        .kinship-badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 900; }
+        .kinship-1 { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .kinship-2 { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .btn-del-imp { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-weight: 900; font-size: 11.5px; }
+        .btn-del-imp:hover { background: #be123c; color: white; }
+
+        #imp-status-msg { display: none; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; text-align: center; font-weight: 800; font-size: 12.5px; }
+
+        @media (max-width: 640px) {
+            .abs-top-bar { flex-direction: column; align-items: stretch; }
+        }
 
         /* ================= إزالة أي فراغ أو صفحة أولى بيضاء عند الطباعة ================= */
         @media print {
@@ -187,7 +258,7 @@
                     جاري الفحص...
                 </span>
                 <a href="tea.html" class="btn-3d px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
-                    <i class="fa-solid fa-id-card"></i> بطاقة المعلم والموانع
+                    <i class="fa-solid fa-id-card"></i> بطاقة المعلم
                 </a>
                 <a href="index.html" class="btn-3d px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-1.5 shadow">
                     <i class="fa-solid fa-house"></i> الرئيسية
@@ -201,7 +272,7 @@
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
                 <div class="text-sm md:text-base font-black text-[#0f2b48] flex items-center gap-2">
                     <i class="fa-solid fa-user-shield text-amber-600 text-lg"></i>
-                    <span>قسم مطبوعات موانع الامتحانات</span>
+                    <span>قسم مطبوعات وتسجيل موانع الامتحانات</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
@@ -271,6 +342,11 @@
                 </label>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openExamImpedimentsModal()" class="btn-3d px-4 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs md:text-sm font-black flex items-center gap-2 shadow cursor-pointer">
+                        <i class="fa-solid fa-user-plus text-yellow-300"></i>
+                        <span>تسجيل / تعديل الموانع</span>
+                    </button>
+
                     <button onclick="generateImpedimentsReport()" class="btn-3d px-5 py-2.5 bg-[#0f2b48] hover:bg-[#1e3a8a] text-white rounded-xl text-xs md:text-sm font-black flex items-center gap-2 shadow cursor-pointer">
                         <i class="fa-solid fa-user-shield text-yellow-300"></i>
                         <span>موانع الامتحانات (عرض)</span>
@@ -307,7 +383,115 @@
         <div id="print-area" class="w-full flex flex-col items-center justify-center">
             <div class="no-print text-center p-10 text-slate-400 font-bold">
                 <i class="fa-solid fa-user-shield text-4xl mb-3 opacity-50"></i><br>
-                حدد الدور والفلاتر بالأعلى ثم اضغط زر <b>«موانع الامتحانات»</b> لعرض وطباعة الاستمارات...
+                حدد الدور والفلاتر بالأعلى ثم اضغط زر <b>«موانع الامتحانات (عرض)»</b> لعرض وطباعة الاستمارات، أو <b>«تسجيل / تعديل الموانع»</b> لإضافة موانع جديدة...
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= نافذة تسجيل وتعديل موانع الامتحانات ================= -->
+    <div class="modal-overlay no-print" id="impedimentsModal" onclick="if(event.target.id==='impedimentsModal') closeExamImpedimentsModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-header-titles">
+                    <h2><i class="fa-solid fa-user-shield"></i> تسجيل موانع الامتحانات (قرابة التلاميذ)</h2>
+                </div>
+                <button onclick="closeExamImpedimentsModal()" style="background:none; border:none; color:white; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="imp-status-msg"></div>
+
+                <div class="abs-top-bar">
+                    <div class="teacher-selector">
+                        <label>المعلم (كومبو بوكس - ابحث بالحروف الأولى تتابعياً):</label>
+                        <div class="imp-combo-wrap" id="imp-teacher-combo-wrap">
+                            <div class="imp-combo-box">
+                                <input type="text"
+                                       id="imp-teacher-search"
+                                       class="imp-combo-input"
+                                       placeholder="🔍 اكتب بداية اسم المعلم (مثال: ع ثم عب)..."
+                                       autocomplete="off"
+                                       oninput="onImpTeacherSearchInput(this.value)"
+                                       onfocus="onImpTeacherFocus(this)"
+                                       onkeydown="handleImpComboKeydown(event, 'teacher')">
+                                <button type="button" class="imp-combo-btn" onclick="clearImpTeacherSearch()" title="مسح">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                                <button type="button" class="imp-combo-btn" onclick="toggleImpTeacherDropdown()" title="عرض القائمة">
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </button>
+                            </div>
+                            <div id="imp-teacher-dropdown" class="imp-dropdown"></div>
+                        </div>
+                    </div>
+                    <div class="abs-total-badge">
+                        <span>عدد الموانع</span>
+                        <b id="imp-count-badge">٠</b>
+                    </div>
+                </div>
+
+                <div class="imp-form-card">
+                    <div class="imp-field">
+                        <label><i class="fa-solid fa-layer-group"></i> ١. اختر الصف الدراسي:</label>
+                        <select id="imp-grade-select" onchange="onImpedimentGradeChange(this.value)">
+                            <option value="" disabled selected>-- اختر الصف --</option>
+                            <option value="الأول">الصف الأول</option>
+                            <option value="الثاني">الصف الثاني</option>
+                            <option value="الثالث">الصف الثالث</option>
+                            <option value="الرابع">الصف الرابع</option>
+                            <option value="الخامس">الصف الخامس</option>
+                            <option value="السادس">الصف السادس</option>
+                            <option value="KG1">رياض أطفال (KG1)</option>
+                            <option value="KG2">رياض أطفال (KG2)</option>
+                        </select>
+                    </div>
+
+                    <div class="imp-field">
+                        <label><i class="fa-solid fa-child"></i> ٢. اسم التلميذ (كومبو بوكس - ابحث بالحروف الأولى تتابعياً):</label>
+                        <div class="imp-combo-wrap" id="imp-student-combo-wrap">
+                            <div class="imp-combo-box is-disabled" id="imp-student-combo-box">
+                                <input type="text"
+                                       id="imp-student-search"
+                                       class="imp-combo-input"
+                                       placeholder="-- اختر الصف أولاً --"
+                                       autocomplete="off"
+                                       disabled
+                                       oninput="onImpStudentSearchInput(this.value)"
+                                       onfocus="onImpStudentFocus(this)"
+                                       onkeydown="handleImpComboKeydown(event, 'student')">
+                                <button type="button" id="imp-student-clear-btn" class="imp-combo-btn" onclick="clearImpStudentSearch()" disabled title="مسح">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                                <button type="button" id="imp-student-toggle-btn" class="imp-combo-btn" onclick="toggleImpStudentDropdown()" disabled title="عرض القائمة">
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </button>
+                            </div>
+                            <div id="imp-student-dropdown" class="imp-dropdown"></div>
+                        </div>
+                    </div>
+
+                    <div class="imp-field" id="imp-kinship-wrapper" style="display:none;">
+                        <label><i class="fa-solid fa-people-arrows"></i> ٣. درجة القرابة:</label>
+                        <select id="imp-kinship-select">
+                            <option value="درجة أولى">درجة أولى</option>
+                            <option value="درجة ثانية">درجة ثانية</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btn-save-impediment" onclick="saveTeacherImpediment()" disabled class="btn-save-abs" style="width:100%; justify-content:center; padding:10px; opacity:0.5; cursor:not-allowed;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> إضافة وحفظ مانع الامتحان في Supabase
+                    </button>
+                </div>
+
+                <div>
+                    <div style="font-size:13px; font-weight:900; color:var(--primary); margin-bottom:8px;">
+                        <i class="fa-solid fa-list-check"></i> الموانع المسجلة لهذا المعلم:
+                    </div>
+                    <div id="imp-saved-list-container">
+                        <div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">
+                            اختر معلماً لعرض موانعه المسجلة.
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -441,6 +625,14 @@
         let HAS_GENERATED_ONCE = false;
         let repaginateTimer = null;
 
+        // متغيرات نافذة تسجيل موانع الامتحانات
+        let allStudentsCache = null;
+        let currentGradeStudentsForImp = [];
+        let selectedImpedimentStudent = null;
+        let examImpedimentsMap = {};
+        let activeImpedimentTeacherNid = null;
+        let comboHighlightIndex = { teacher: -1, student: -1 };
+
         // الخمس مواد الأساسية المستقلة + التعليم الابتدائي لباقي المواد
         const CORE_PRINT_SUBJECTS = [
             { name: "اللغة العربية", kws: ["عرب"] },
@@ -472,6 +664,50 @@
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toLowerCase();
+        }
+
+        function normalizePrefixArabic(text) {
+            if (!text) return "";
+            return String(text)
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[\u064B-\u0652]/g, '')
+                .replace(/\u0640/g, '')
+                .replace(/\s+/g, ' ')
+                .trimStart()
+                .toLowerCase();
+        }
+
+        function matchesPrefixSequential(fullName, rawQuery) {
+            const q = normalizePrefixArabic(rawQuery);
+            if (!q) return true;
+            const n = normalizePrefixArabic(fullName);
+            if (n.startsWith(q)) return true;
+            return n.replace(/\s+/g, '').startsWith(q.replace(/\s+/g, ''));
+        }
+
+        function isGradeMatch(studentGrade, selectedGrade) {
+            if (!studentGrade || !selectedGrade) return false;
+            const clean = str => String(str).replace(/الصف\s*/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\s_\-]/g, '').toLowerCase();
+            const c1 = clean(studentGrade);
+            const c2 = clean(selectedGrade);
+            if (c1 === c2) return true;
+
+            const map = {
+                "الاول": ["الاول", "1", "اولي"],
+                "الثاني": ["الثاني", "2", "تانيه"],
+                "الثالث": ["الثالث", "3", "تالته"],
+                "الرابع": ["الرابع", "4", "رابعه"],
+                "الخامس": ["الخامس", "5", "خامسه"],
+                "السادس": ["السادس", "6", "ساته", "سادسه"],
+                "kg1": ["kg1", "كيجي1"],
+                "kg2": ["kg2", "كيجي2"]
+            };
+            for (let base in map) {
+                if (map[base].includes(c2) && map[base].includes(c1)) return true;
+            }
+            return false;
         }
 
         function toArabicNum(num) {
@@ -507,6 +743,13 @@
                 const req = indexedDB.open(DB_NAME, DB_VERSION);
                 req.onsuccess = () => resolve(req.result);
                 req.onerror = () => reject(req.error);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
+                    if (!db.objectStoreNames.contains('contract_teachers')) db.createObjectStore('contract_teachers', { keyPath: 'nid' });
+                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
+                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
+                };
             });
         }
 
@@ -537,6 +780,33 @@
                 }
             },
 
+            async saveCapsule(capsuleId, payload) {
+                try {
+                    const db = await openLocalDB();
+                    if (db.objectStoreNames.contains('system_capsules')) {
+                        await new Promise((resolve, reject) => {
+                            const tx = db.transaction('system_capsules', 'readwrite');
+                            tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => reject(tx.error);
+                        });
+                    }
+                } catch (e) { console.warn(e); }
+
+                if (this.getMode() !== 'offline') {
+                    let { error } = await sbClient.from('system_capsules').upsert({
+                        id: capsuleId,
+                        data: payload,
+                        updatedat: new Date().toLocaleString('ar-EG')
+                    }, { onConflict: 'id' });
+                    if (error) {
+                        const res2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
+                        if (res2.error) throw res2.error;
+                    }
+                }
+                return true;
+            },
+
             async getTable(tableName) {
                 if (this.getMode() === 'offline') {
                     return await this.readLocalStore(tableName);
@@ -544,6 +814,29 @@
                     const { data, error } = await sbClient.from(tableName).select('*');
                     if (error) throw error;
                     return data || [];
+                }
+            },
+
+            async getAllStudents() {
+                if (this.getMode() === 'offline') {
+                    return await this.readLocalStore('students');
+                } else {
+                    let allData = [];
+                    let start = 0;
+                    const step = 1000;
+                    let hasMore = true;
+                    while (hasMore) {
+                        const { data, error } = await sbClient
+                            .from('students')
+                            .select('code, name, nid, grade, class, transfer_type')
+                            .range(start, start + step - 1);
+                        if (error) throw error;
+                        if (!data || data.length === 0) break;
+                        allData = allData.concat(data);
+                        start += step;
+                        if (data.length < step) hasMore = false;
+                    }
+                    return allData;
                 }
             }
         };
@@ -561,6 +854,17 @@
             }
 
             await loadAllPrintData(false);
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#imp-teacher-combo-wrap")) {
+                const ddT = document.getElementById("imp-teacher-dropdown");
+                if (ddT) ddT.classList.remove("open");
+            }
+            if (!e.target.closest("#imp-student-combo-wrap")) {
+                const ddS = document.getElementById("imp-student-dropdown");
+                if (ddS) ddS.classList.remove("open");
+            }
         });
 
         function onKinshipFilterChange(val) {
@@ -586,7 +890,7 @@
 
                 REGULAR_TEACHERS = (regData || []).filter(t => {
                     const st = (t.emp_status || "على رأس العمل").trim();
-                    return !["معاش", "متوفى", "تم نقله", "منهي خدمته"].includes(st);
+                    return !["معاش", "متوفى", "تم نقله", "منهي خدمته", "الفصل الواحد"].includes(st);
                 });
 
                 CONTRACT_TEACHERS = (conData || []).filter(t => {
@@ -706,6 +1010,444 @@
             if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
                 sel.value = prevVal;
             }
+        }
+
+        // ================= وظائف نافذة تسجيل وتعديل موانع الامتحانات =================
+        function showImpStatus(txt, type) {
+            const msg = document.getElementById("imp-status-msg");
+            if (!msg) return;
+            msg.style.display = "block";
+            msg.style.background = type === "success" ? "#dcfce7" : "#fee2e2";
+            msg.style.color = type === "success" ? "#166534" : "#991b1b";
+            msg.style.border = type === "success" ? "1px solid #86efac" : "1px solid #fca5a5";
+            msg.innerText = txt;
+            setTimeout(() => { msg.style.display = "none"; }, 3500);
+        }
+
+        async function openExamImpedimentsModal() {
+            const modal = document.getElementById("impedimentsModal");
+            modal.classList.add("active");
+
+            document.getElementById("imp-grade-select").value = "";
+            resetImpStudentField("-- اختر الصف أولاً --", true);
+            document.getElementById("imp-teacher-search").value = "";
+            activeImpedimentTeacherNid = null;
+
+            try {
+                const savedMap = await ZezoEngine.getCapsule(IMPEDIMENTS_CAPSULE_ID);
+                examImpedimentsMap = (savedMap && typeof savedMap === 'object' && !Array.isArray(savedMap)) ? savedMap : {};
+                IMPEDIMENTS_MAP = examImpedimentsMap;
+            } catch (e) {
+                console.warn("تعذر جلب موانع الامتحانات:", e);
+                examImpedimentsMap = (IMPEDIMENTS_MAP && typeof IMPEDIMENTS_MAP === 'object') ? IMPEDIMENTS_MAP : {};
+            }
+
+            renderTeacherImpedimentsList();
+        }
+
+        function closeExamImpedimentsModal() {
+            document.getElementById("impedimentsModal").classList.remove("active");
+            document.getElementById("imp-teacher-dropdown").classList.remove("open");
+            document.getElementById("imp-student-dropdown").classList.remove("open");
+        }
+
+        function handleImpComboKeydown(e, kind) {
+            const ddId = kind === 'teacher' ? 'imp-teacher-dropdown' : 'imp-student-dropdown';
+            const dd = document.getElementById(ddId);
+            if (!dd) return;
+
+            const items = Array.from(dd.querySelectorAll('.imp-dd-item'));
+            if (e.key === 'Escape') {
+                dd.classList.remove('open');
+                return;
+            }
+            if (!dd.classList.contains('open') || items.length === 0) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                comboHighlightIndex[kind] = (comboHighlightIndex[kind] + 1) % items.length;
+                updateComboHighlight(items, comboHighlightIndex[kind]);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                comboHighlightIndex[kind] = comboHighlightIndex[kind] <= 0 ? items.length - 1 : comboHighlightIndex[kind] - 1;
+                updateComboHighlight(items, comboHighlightIndex[kind]);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const targetIdx = comboHighlightIndex[kind] >= 0 ? comboHighlightIndex[kind] : 0;
+                if (items[targetIdx]) items[targetIdx].click();
+            }
+        }
+
+        function updateComboHighlight(items, activeIdx) {
+            items.forEach((el, idx) => {
+                el.classList.toggle('active-dd-item', idx === activeIdx);
+            });
+            if (items[activeIdx]) {
+                items[activeIdx].scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function onImpTeacherFocus(inp) {
+            if (activeImpedimentTeacherNid && inp.value) {
+                inp.select();
+            }
+            openImpTeacherDropdown();
+        }
+
+        function onImpTeacherSearchInput(val) {
+            activeImpedimentTeacherNid = null;
+            renderTeacherImpedimentsList();
+            setImpedimentSaveBtnState(false);
+            renderImpTeacherDropdown(val);
+            document.getElementById("imp-teacher-dropdown").classList.add("open");
+        }
+
+        function openImpTeacherDropdown() {
+            const val = document.getElementById("imp-teacher-search").value;
+            renderImpTeacherDropdown(activeImpedimentTeacherNid ? "" : val);
+            document.getElementById("imp-teacher-dropdown").classList.add("open");
+        }
+
+        function toggleImpTeacherDropdown() {
+            const dd = document.getElementById("imp-teacher-dropdown");
+            if (dd.classList.contains("open")) {
+                dd.classList.remove("open");
+            } else {
+                openImpTeacherDropdown();
+                document.getElementById("imp-teacher-search").focus();
+            }
+        }
+
+        function clearImpTeacherSearch() {
+            document.getElementById("imp-teacher-search").value = "";
+            activeImpedimentTeacherNid = null;
+            renderTeacherImpedimentsList();
+            setImpedimentSaveBtnState(false);
+            renderImpTeacherDropdown("");
+            document.getElementById("imp-teacher-dropdown").classList.add("open");
+            document.getElementById("imp-teacher-search").focus();
+        }
+
+        function renderImpTeacherDropdown(query) {
+            const dd = document.getElementById("imp-teacher-dropdown");
+            comboHighlightIndex.teacher = -1;
+            const modalTeachersPool = getCombinedTeachersPool('all');
+            const matches = modalTeachersPool.filter(t => matchesPrefixSequential(t.name, query));
+
+            if (matches.length === 0) {
+                dd.innerHTML = `<div style="padding:12px; text-align:center; color:#94a3b8; font-size:12px; font-weight:800;">لا يوجد معلم يبدأ اسمه بـ "${esc(query)}"</div>`;
+                return;
+            }
+
+            const header = `
+                <div class="imp-dd-header">
+                    <span>${query.trim() ? `المعلمون الذين يبدأ اسمهم بـ "${esc(query.trim())}"` : 'جميع المعلمين'}</span>
+                    <span>${toArabicNum(matches.length)}</span>
+                </div>
+            `;
+
+            dd.innerHTML = header + matches.slice(0, 100).map(t => {
+                const subLabel = `${t.subject || 'عام'}${!t.isPermanent ? ' - ' + t.sourceLabel : ''}`;
+                return `
+                    <div class="imp-dd-item" onclick="selectImpTeacher('${esc(t.nid)}')">
+                        <span>${esc(t.name)}</span>
+                        <span class="imp-dd-badge">${esc(subLabel)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectImpTeacher(nid) {
+            const modalTeachersPool = getCombinedTeachersPool('all');
+            const teacher = modalTeachersPool.find(t => String(t.nid) === String(nid));
+            if (!teacher) return;
+
+            activeImpedimentTeacherNid = teacher.nid;
+            document.getElementById("imp-teacher-search").value = teacher.name || "";
+            document.getElementById("imp-teacher-dropdown").classList.remove("open");
+            renderTeacherImpedimentsList();
+            setImpedimentSaveBtnState(Boolean(selectedImpedimentStudent));
+        }
+
+        function resetImpStudentField(placeholderText, disabledState) {
+            selectedImpedimentStudent = null;
+            const inp = document.getElementById("imp-student-search");
+            const box = document.getElementById("imp-student-combo-box");
+            const clrBtn = document.getElementById("imp-student-clear-btn");
+            const tglBtn = document.getElementById("imp-student-toggle-btn");
+
+            inp.value = "";
+            inp.placeholder = placeholderText;
+            inp.disabled = disabledState;
+            clrBtn.disabled = disabledState;
+            tglBtn.disabled = disabledState;
+            box.classList.toggle("is-disabled", disabledState);
+
+            document.getElementById("imp-student-dropdown").classList.remove("open");
+            document.getElementById("imp-kinship-wrapper").style.display = "none";
+            setImpedimentSaveBtnState(false);
+        }
+
+        function setImpedimentSaveBtnState(enabled) {
+            const btn = document.getElementById("btn-save-impediment");
+            btn.disabled = !enabled;
+            btn.style.opacity = enabled ? "1" : "0.5";
+            btn.style.cursor = enabled ? "pointer" : "not-allowed";
+        }
+
+        async function onImpedimentGradeChange(selectedGrade) {
+            currentGradeStudentsForImp = [];
+            resetImpStudentField("⏳ جاري تحميل تلاميذ الصف...", true);
+
+            try {
+                if (!allStudentsCache) {
+                    allStudentsCache = await ZezoEngine.getAllStudents();
+                }
+
+                currentGradeStudentsForImp = (allStudentsCache || [])
+                    .filter(s => s.transfer_type !== "محول من" && isGradeMatch(s.grade, selectedGrade))
+                    .sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
+
+                if (currentGradeStudentsForImp.length === 0) {
+                    resetImpStudentField("لا يوجد تلاميذ مسجلون في هذا الصف", true);
+                    return;
+                }
+
+                resetImpStudentField(`🔍 اكتب بداية اسم التلميذ (${toArabicNum(currentGradeStudentsForImp.length)} تلميذ)...`, false);
+                document.getElementById("imp-student-search").focus();
+            } catch (err) {
+                console.error(err);
+                resetImpStudentField("❌ تعذر تحميل التلاميذ", true);
+            }
+        }
+
+        function onImpStudentFocus(inp) {
+            if (inp.disabled) return;
+            if (selectedImpedimentStudent && inp.value) {
+                inp.select();
+            }
+            openImpStudentDropdown();
+        }
+
+        function onImpStudentSearchInput(val) {
+            selectedImpedimentStudent = null;
+            document.getElementById("imp-kinship-wrapper").style.display = "none";
+            setImpedimentSaveBtnState(false);
+            renderImpStudentDropdown(val);
+            document.getElementById("imp-student-dropdown").classList.add("open");
+        }
+
+        function openImpStudentDropdown() {
+            const inp = document.getElementById("imp-student-search");
+            if (inp.disabled) return;
+            renderImpStudentDropdown(selectedImpedimentStudent ? "" : inp.value);
+            document.getElementById("imp-student-dropdown").classList.add("open");
+        }
+
+        function toggleImpStudentDropdown() {
+            const inp = document.getElementById("imp-student-search");
+            if (inp.disabled) return;
+            const dd = document.getElementById("imp-student-dropdown");
+            if (dd.classList.contains("open")) {
+                dd.classList.remove("open");
+            } else {
+                openImpStudentDropdown();
+                inp.focus();
+            }
+        }
+
+        function clearImpStudentSearch() {
+            const inp = document.getElementById("imp-student-search");
+            if (inp.disabled) return;
+            inp.value = "";
+            selectedImpedimentStudent = null;
+            document.getElementById("imp-kinship-wrapper").style.display = "none";
+            setImpedimentSaveBtnState(false);
+            renderImpStudentDropdown("");
+            document.getElementById("imp-student-dropdown").classList.add("open");
+            inp.focus();
+        }
+
+        function renderImpStudentDropdown(query) {
+            const dd = document.getElementById("imp-student-dropdown");
+            comboHighlightIndex.student = -1;
+            const matches = currentGradeStudentsForImp.filter(s => matchesPrefixSequential(s.name, query));
+
+            if (matches.length === 0) {
+                dd.innerHTML = `<div style="padding:12px; text-align:center; color:#94a3b8; font-size:12px; font-weight:800;">لا يوجد تلميذ يبدأ اسمه بـ "${esc(query)}"</div>`;
+                return;
+            }
+
+            const header = `
+                <div class="imp-dd-header">
+                    <span>${query.trim() ? `التلاميذ الذين يبدأ اسمهم بـ "${esc(query.trim())}"` : 'تلاميذ الصف المختار'}</span>
+                    <span>${toArabicNum(matches.length)}</span>
+                </div>
+            `;
+
+            dd.innerHTML = header + matches.slice(0, 100).map(s => `
+                <div class="imp-dd-item" onclick="selectImpStudent('${esc(s.code)}')">
+                    <span>${esc(s.name)}</span>
+                    ${s.class ? `<span class="imp-dd-badge">فصل ${esc(s.class)}</span>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function selectImpStudent(studentCode) {
+            const st = currentGradeStudentsForImp.find(s => String(s.code) === String(studentCode));
+            if (!st) return;
+
+            selectedImpedimentStudent = st;
+            document.getElementById("imp-student-search").value = st.name || "";
+            document.getElementById("imp-student-dropdown").classList.remove("open");
+            document.getElementById("imp-kinship-wrapper").style.display = "block";
+            setImpedimentSaveBtnState(Boolean(activeImpedimentTeacherNid));
+        }
+
+        async function saveTeacherImpediment() {
+            if (!activeImpedimentTeacherNid) {
+                alert("يرجى اختيار المعلم أولاً!");
+                return;
+            }
+            const grade = document.getElementById("imp-grade-select").value;
+            const kinship = document.getElementById("imp-kinship-select").value;
+
+            if (!grade || !selectedImpedimentStudent) {
+                alert("يرجى اختيار الصف والتلميذ أولاً!");
+                return;
+            }
+
+            const modalTeachersPool = getCombinedTeachersPool('all');
+            const teacher = modalTeachersPool.find(t => String(t.nid) === String(activeImpedimentTeacherNid));
+            if (!teacher) return;
+
+            const studentCode = selectedImpedimentStudent.code;
+            const studentName = selectedImpedimentStudent.name || "";
+            const studentClass = selectedImpedimentStudent.class || "";
+            const studentNid = selectedImpedimentStudent.nid || "";
+
+            if (!examImpedimentsMap[teacher.nid] || !Array.isArray(examImpedimentsMap[teacher.nid].impediments)) {
+                examImpedimentsMap[teacher.nid] = {
+                    teacher_nid: teacher.nid,
+                    teacher_code: teacher.code || "",
+                    teacher_name: teacher.name || "",
+                    impediments: []
+                };
+            }
+
+            const list = examImpedimentsMap[teacher.nid].impediments;
+            const existingIdx = list.findIndex(item => String(item.student_code) === String(studentCode));
+
+            const entry = {
+                student_code: studentCode,
+                student_nid: studentNid,
+                student_name: studentName,
+                grade: grade,
+                class: studentClass,
+                kinship: kinship,
+                updated_at: new Date().toISOString()
+            };
+
+            if (existingIdx !== -1) {
+                list[existingIdx] = entry;
+            } else {
+                list.push(entry);
+            }
+
+            const btn = document.getElementById("btn-save-impediment");
+            const oldHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ في Supabase...';
+            btn.disabled = true;
+
+            try {
+                await ZezoEngine.saveCapsule(IMPEDIMENTS_CAPSULE_ID, examImpedimentsMap);
+                IMPEDIMENTS_MAP = examImpedimentsMap;
+                updateSummaryStats();
+                renderTeacherImpedimentsList();
+                if (HAS_GENERATED_ONCE) generateImpedimentsReport();
+
+                resetImpStudentField(`🔍 اكتب بداية اسم التلميذ (${toArabicNum(currentGradeStudentsForImp.length)} تلميذ)...`, false);
+                showImpStatus(`✅ تم حفظ مانع الامتحان للمعلم (${teacher.name})`, "success");
+            } catch (err) {
+                console.error(err);
+                alert("❌ فشل الحفظ في Supabase: " + err.message);
+                setImpedimentSaveBtnState(true);
+            } finally {
+                btn.innerHTML = oldHtml;
+            }
+        }
+
+        async function deleteTeacherImpediment(studentCode) {
+            if (!activeImpedimentTeacherNid || !examImpedimentsMap[activeImpedimentTeacherNid]) return;
+            if (!confirm("هل تريد حذف هذا المانع؟")) return;
+
+            const record = examImpedimentsMap[activeImpedimentTeacherNid];
+            record.impediments = (record.impediments || []).filter(item => String(item.student_code) !== String(studentCode));
+            if (record.impediments.length === 0) {
+                delete examImpedimentsMap[activeImpedimentTeacherNid];
+            }
+
+            try {
+                await ZezoEngine.saveCapsule(IMPEDIMENTS_CAPSULE_ID, examImpedimentsMap);
+                IMPEDIMENTS_MAP = examImpedimentsMap;
+                updateSummaryStats();
+                renderTeacherImpedimentsList();
+                if (HAS_GENERATED_ONCE) generateImpedimentsReport();
+                showImpStatus("🗑️ تم حذف مانع الامتحان", "danger");
+            } catch (err) {
+                alert("❌ تعذر الحذف: " + err.message);
+            }
+        }
+
+        function renderTeacherImpedimentsList() {
+            const container = document.getElementById("imp-saved-list-container");
+            const badge = document.getElementById("imp-count-badge");
+
+            if (!activeImpedimentTeacherNid) {
+                badge.innerText = "٠";
+                container.innerHTML = `<div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">اختر معلماً لعرض موانعه المسجلة.</div>`;
+                return;
+            }
+
+            const record = examImpedimentsMap[activeImpedimentTeacherNid];
+            const items = (record && Array.isArray(record.impediments)) ? record.impediments : [];
+            badge.innerText = toArabicNum(items.length);
+
+            if (items.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:15px; color:#94a3b8; font-weight:800; background:white; border-radius:10px; border:1px dashed #cbd5e1;">لا توجد موانع امتحانات مسجلة لهذا المعلم حتى الآن.</div>`;
+                return;
+            }
+
+            let html = `
+                <table class="imp-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">م</th>
+                            <th style="text-align:right; padding-right:10px;">اسم التلميذ</th>
+                            <th>الصف / الفصل</th>
+                            <th>درجة القرابة</th>
+                            <th style="width:70px;">حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            items.forEach((item, idx) => {
+                const kClass = item.kinship === "درجة أولى" ? "kinship-1" : "kinship-2";
+                const clsText = item.class ? `${esc(item.grade)} (${esc(item.class)})` : esc(item.grade);
+                html += `
+                    <tr>
+                        <td>${toArabicNum(idx + 1)}</td>
+                        <td style="text-align:right; padding-right:10px; color:var(--primary); font-weight:900;">${esc(item.student_name)}</td>
+                        <td>${clsText}</td>
+                        <td><span class="kinship-badge ${kClass}">${esc(item.kinship)}</span></td>
+                        <td><button type="button" class="btn-del-imp" onclick="deleteTeacherImpediment('${esc(item.student_code)}')" title="حذف"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
         }
 
         // ================= حساب الصفوف التلقائي لملء الورقة بدون فراغات =================
