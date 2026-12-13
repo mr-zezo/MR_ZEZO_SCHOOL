@@ -190,7 +190,7 @@
 
         /* أزرار التبديل الفرعية داخل كشف الشهر */
         .sub-pill {
-            padding: 9px 12px;
+            padding: 9px 10px;
             border-radius: 11px;
             font-size: 12px;
             font-weight: 900;
@@ -233,22 +233,45 @@
         .print-only { display: none; }
 
         @media print {
+            @page { size: A4 portrait; margin: 10mm; }
             body { background: white !important; padding: 0 !important; color: #000 !important; }
-            header, .no-print, #alerts-modal, .nav-tabs-stack { display: none !important; }
+            header, .no-print, #alerts-modal, .nav-tabs-stack, #sec-quick, #sec-teacher, #sec-leave { display: none !important; }
             .max-w-2xl { max-width: 100% !important; width: 100% !important; margin: 0 !important; }
             .card-clean { border: none !important; box-shadow: none !important; padding: 0 !important; }
             .table-responsive { overflow: visible !important; border: none !important; }
             .clean-table { font-size: 11.5px; width: 100%; }
-            .clean-table th { background: #0f2b48 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .clean-table th { background: #0f2b48 !important; color: white !important; border: 1px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .clean-table td { border: 1px solid #000 !important; color: #000 !important; padding: 5px 6px !important; }
             .stamp-select { appearance: none; -webkit-appearance: none; border: none !important; background: transparent !important; color: #000 !important; padding: 0; font-weight: 900; }
             .print-only { display: block !important; }
 
             /* عزل القسم المراد طباعته بدقة */
             body[data-print-target="monthly"] #sec-casual,
-            body[data-print-target="monthly"] #print-block-daily { display: none !important; }
+            body[data-print-target="monthly"] #print-block-daily,
+            body[data-print-target="monthly"] #print-block-leaves { display: none !important; }
 
             body[data-print-target="daily"] #sec-casual,
-            body[data-print-target="daily"] #print-block-monthly { display: none !important; }
+            body[data-print-target="daily"] #print-block-monthly,
+            body[data-print-target="daily"] #print-block-leaves { display: none !important; }
+
+            body[data-print-target="leaves"] #sec-casual,
+            body[data-print-target="leaves"] #print-block-monthly,
+            body[data-print-target="leaves"] #print-block-daily { display: none !important; }
+            body[data-print-target="leaves"] #leaves-sheet-civil {
+                page-break-before: always !important;
+                break-before: page !important;
+                margin-top: 0 !important;
+            }
+
+            body[data-print-target="leaves-teachers"] #sec-casual,
+            body[data-print-target="leaves-teachers"] #print-block-monthly,
+            body[data-print-target="leaves-teachers"] #print-block-daily,
+            body[data-print-target="leaves-teachers"] #leaves-sheet-civil { display: none !important; }
+
+            body[data-print-target="leaves-civil"] #sec-casual,
+            body[data-print-target="leaves-civil"] #print-block-monthly,
+            body[data-print-target="leaves-civil"] #print-block-daily,
+            body[data-print-target="leaves-civil"] #leaves-sheet-teachers { display: none !important; }
 
             body[data-print-target="casual"] #sec-report { display: none !important; }
         }
@@ -290,7 +313,6 @@
                     <span class="tab-icon-box text-amber-600"><i class="fa-solid fa-bolt"></i></span>
                     <div>
                         <span class="tab-title">١. رصد الإجازة العارضة اليومية</span>
-                        
                     </div>
                 </div>
                 <i class="fa-solid fa-chevron-left tab-arrow"></i>
@@ -301,7 +323,6 @@
                     <span class="tab-icon-box text-blue-600"><i class="fa-solid fa-user-check"></i></span>
                     <div>
                         <span class="tab-title">٢. ملف المعلم (إجازات العام المالي وسداد الدمغة)</span>
-                        
                     </div>
                 </div>
                 <i class="fa-solid fa-chevron-left tab-arrow"></i>
@@ -312,7 +333,6 @@
                     <span class="tab-icon-box text-teal-600"><i class="fa-solid fa-umbrella-beach"></i></span>
                     <div>
                         <span class="tab-title">٣. تسجيل إجازة ممتدة (فترة كاملة)</span>
-                       
                     </div>
                 </div>
                 <i class="fa-solid fa-chevron-left tab-arrow"></i>
@@ -323,7 +343,6 @@
                     <span class="tab-icon-box text-rose-600"><i class="fa-solid fa-file-signature"></i></span>
                     <div>
                         <span class="tab-title">٤. استمارة العارضة السنوية (١/٧ إلى ٣٠/٦)</span>
-                        
                     </div>
                 </div>
                 <i class="fa-solid fa-chevron-left tab-arrow"></i>
@@ -333,8 +352,7 @@
                 <div class="tab-left">
                     <span class="tab-icon-box text-emerald-600"><i class="fa-solid fa-print"></i></span>
                     <div>
-                        <span class="tab-title">٥. كشف الشهر والطباعة</span>
-                       
+                        <span class="tab-title">٥. كشف الشهر والطباعة وبيان إجازات الشهر</span>
                     </div>
                 </div>
                 <i class="fa-solid fa-chevron-left tab-arrow"></i>
@@ -645,13 +663,16 @@
                     </select>
                 </div>
 
-                <!-- التبديل بين كشف العارضة والدمغة وبين كشف غياب الشهر اليومي للطباعة -->
-                <div class="grid grid-cols-2 gap-2 pt-1">
+                <!-- التبديل بين كشوف الشهر -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                     <button type="button" id="pill-monthly-casual" onclick="switchReportSubView('monthly')" class="sub-pill active">
                         <i class="fa-solid fa-receipt ml-1"></i> كشف العارضة والدمغة
                     </button>
                     <button type="button" id="pill-monthly-daily" onclick="switchReportSubView('daily')" class="sub-pill">
                         <i class="fa-solid fa-calendar-day ml-1"></i> كشف غياب الشهر للطباعة
+                    </button>
+                    <button type="button" id="pill-monthly-leaves" onclick="switchReportSubView('leaves')" class="sub-pill">
+                        <i class="fa-solid fa-file-lines ml-1"></i> بيان إجازات الشهر
                     </button>
                 </div>
             </div>
@@ -750,6 +771,95 @@
                 </div>
             </div>
 
+            <!-- القسم ج: بيان إجازات الشهر (الكشف الأول: المعلمين والمدير على رأسهم | الكشف الثاني: الخاضعين لقانون الخدمة المدنية - غير مخاطب) -->
+            <div id="print-block-leaves" class="space-y-4 hidden">
+
+                <!-- شريط أزرار طباعة وتصدير بيان إجازات الشهر -->
+                <div class="card-clean space-y-2.5 no-print border-t-4 border-t-amber-500">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <span class="text-xs sm:text-sm font-black text-[#0f2b48] flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-contract text-amber-600"></i>
+                            بيان إجازات الشهر (الاعتيادي فقط — بدون العارضة)
+                        </span>
+                        <span class="text-[11px] font-black text-slate-500">
+                            المعلمون: <b id="leaves-teachers-count" class="text-[#0f2b48]">٠</b> | الخدمة المدنية: <b id="leaves-civil-count" class="text-[#0f2b48]">٠</b>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="printTarget('leaves')" class="btn-action flex-1 py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm shadow">
+                            <i class="fa-solid fa-print text-yellow-200"></i> طباعة بيان إجازات الشهر (الكشفين)
+                        </button>
+                        <button type="button" onclick="printTarget('leaves-teachers')" class="btn-action px-3 py-2.5 bg-[#0f2b48] text-white text-xs">
+                            <i class="fa-solid fa-print"></i> المعلمين فقط
+                        </button>
+                        <button type="button" onclick="printTarget('leaves-civil')" class="btn-action px-3 py-2.5 bg-teal-700 text-white text-xs">
+                            <i class="fa-solid fa-print"></i> الخدمة المدنية فقط
+                        </button>
+                        <button type="button" onclick="exportMonthlyLeavesToExcel()" class="btn-action px-3.5 py-2.5 bg-emerald-700 text-white text-xs">
+                            <i class="fa-solid fa-file-excel"></i> إكسيل
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الكشف الأول: المعلمين (المدير على رأسهم - ما عدا المؤقتين والأجر) -->
+                <div id="leaves-sheet-teachers" class="card-clean space-y-3">
+                    <div class="text-center border-b-2 border-[#0f2b48] pb-2.5">
+                        <div class="print-only text-xs font-black text-slate-700 mb-1">محافظة المنوفية — إدارة الشهداء التعليمية — مدرسة الشهيد أشرف حبيب الابتدائية</div>
+                        <h3 class="text-sm font-black text-[#0f2b48]" id="leaves-teachers-title">بيان إجازات الشهر للمعلمين (ما عدا المؤقتين والأجر)</h3>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="clean-table" id="leaves-teachers-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 42px;">م</th>
+                                    <th style="text-align: right; padding-right: 10px;">الاسم</th>
+                                    <th style="width: 140px;">الوظيفة</th>
+                                    <th style="width: 95px;">الإجازات</th>
+                                    <th style="width: 115px;">عدد الأيام خلال الشهر</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaves-teachers-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="print-only grid grid-cols-2 gap-8 pt-6 text-center text-xs font-black">
+                        <div><p>مسئول شئون العاملين</p><p class="mt-6 text-slate-400">.........................</p></div>
+                        <div><p>يعتمد / مدير المدرسة</p><p class="mt-4" id="sig-manager-teachers">.........................</p></div>
+                    </div>
+                </div>
+
+                <!-- الكشف الثاني: الخاضعين لقانون الخدمة المدنية (المعرفون بـ غير مخاطب) -->
+                <div id="leaves-sheet-civil" class="card-clean space-y-3">
+                    <div class="text-center border-b-2 border-[#0f2b48] pb-2.5">
+                        <div class="print-only text-xs font-black text-slate-700 mb-1">محافظة المنوفية — إدارة الشهداء التعليمية — مدرسة الشهيد أشرف حبيب الابتدائية</div>
+                        <h3 class="text-sm font-black text-[#0f2b48]" id="leaves-civil-title">بيان إجازات الشهر للخاضعين لقانون الخدمة المدنية (غير المخاطبين)</h3>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="clean-table" id="leaves-civil-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 42px;">م</th>
+                                    <th style="text-align: right; padding-right: 10px;">الاسم</th>
+                                    <th style="width: 140px;">الوظيفة</th>
+                                    <th style="width: 95px;">الإجازات</th>
+                                    <th style="width: 115px;">عدد الأيام خلال الشهر</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaves-civil-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="print-only grid grid-cols-2 gap-8 pt-6 text-center text-xs font-black">
+                        <div><p>مسئول شئون العاملين</p><p class="mt-6 text-slate-400">.........................</p></div>
+                        <div><p>يعتمد / مدير المدرسة</p><p class="mt-4" id="sig-manager-civil">.........................</p></div>
+                    </div>
+                </div>
+
+            </div>
+
         </section>
 
     </div>
@@ -824,6 +934,7 @@
         };
 
         let ALL_TEACHERS = [];
+        let SCHOOL_INFO = {};
         let SELECTED_TEACHER = null;
         let ACTIVE_TAB = 'quick';
         let REPORT_SUB_VIEW = 'monthly';
@@ -879,6 +990,9 @@
         }
         function isCasualLeaveType(typeStr) {
             return typeStr === 'إجازة عارضة' || String(typeStr || '').includes('عارضة');
+        }
+        function isOrdinaryLeaveType(typeStr) {
+            return normalizeArabic(typeStr || "").includes("اعتياد");
         }
 
         // التحقق من سداد الدمغة لليوم المحدد (مع دعم السجلات الشهرية القديمة)
@@ -949,6 +1063,7 @@
         function onReportMonthChange() {
             renderSummaryTable();
             renderDailyMonthReport();
+            renderMonthlyLeavesStatement();
         }
 
         // ================= بناء خريطة الإجازات الممتدة غير العارضة للمعلم =================
@@ -1181,10 +1296,16 @@
         // ================= جلب البيانات =================
         async function fetchAllTeachers(isManual = false) {
             try {
-                const { data, error } = await sbClient.from("teachers").select("nid, name, subject, cadre_job, fin_degree, absences, emp_status");
-                if (error) throw error;
+                const [teaRes, infoRes] = await Promise.all([
+                    sbClient.from("teachers").select("nid, name, subject, cadre_job, fin_degree, teaching_category, status, absences, emp_status"),
+                    sbClient.from("system_capsules").select("data").eq("id", "school_info").maybeSingle().catch(() => ({ data: null }))
+                ]);
 
-                ALL_TEACHERS = (data || []).filter(t => {
+                if (teaRes.error) throw teaRes.error;
+
+                SCHOOL_INFO = (infoRes && infoRes.data && infoRes.data.data) ? infoRes.data.data : {};
+
+                ALL_TEACHERS = (teaRes.data || []).filter(t => {
                     const st = (t.emp_status || "على رأس العمل").trim();
                     return !["معاش", "متوفى", "تم نقله"].includes(st);
                 });
@@ -1212,6 +1333,7 @@
             renderCasualLeaveForm();
             renderSummaryTable();
             renderDailyMonthReport();
+            renderMonthlyLeavesStatement();
             updateNotificationsUI();
         }
 
@@ -1229,6 +1351,7 @@
             if (tab === 'report') {
                 renderSummaryTable();
                 renderDailyMonthReport();
+                renderMonthlyLeavesStatement();
             }
 
             // تمرير ناعم للقسم المختار على الموبايل
@@ -1851,8 +1974,13 @@
             REPORT_SUB_VIEW = view;
             document.getElementById("pill-monthly-casual").classList.toggle("active", view === 'monthly');
             document.getElementById("pill-monthly-daily").classList.toggle("active", view === 'daily');
+            document.getElementById("pill-monthly-leaves").classList.toggle("active", view === 'leaves');
+
             document.getElementById("print-block-monthly").classList.toggle("hidden", view !== 'monthly');
             document.getElementById("print-block-daily").classList.toggle("hidden", view !== 'daily');
+            document.getElementById("print-block-leaves").classList.toggle("hidden", view !== 'leaves');
+
+            if (view === 'leaves') renderMonthlyLeavesStatement();
         }
 
         function renderSummaryTable() {
@@ -1881,7 +2009,6 @@
                 const abs = parseAbsencesObj(t.absences);
                 const cInfo = getTeacherCasualLeaveInfo(t, fy);
 
-                // تحديد حالة السداد لكل يوم عارضة في هذا الشهر
                 const dayEntries = daysArr.map(dNum => {
                     const dateStr = buildDateStr(cfg.year, cfg.num, dNum);
                     return {
@@ -1898,7 +2025,6 @@
                 if (stampFilter === 'unpaid' && !hasUnpaid) return;
                 if (stampFilter === 'paid' && !allPaid) return;
 
-                // إذا كان الفلتر "غير مسدد فقط" نبرز الأيام غير المسددة بوضوح
                 const visibleEntries = stampFilter === 'unpaid' ? dayEntries.filter(x => !x.isPaid) : dayEntries;
 
                 const datesHtml = visibleEntries.map(x => `
@@ -1950,7 +2076,6 @@
             }
             abs.casual_stamps[dateStr] = isPaid;
 
-            // مزامنة المتغير الشهري القديم للتوافق
             const mKey = getMonthKeyFromIso(dateStr);
             if (mKey && MONTHS_CFG[mKey]) {
                 const cfg = MONTHS_CFG[mKey];
@@ -2030,7 +2155,6 @@
 
             document.getElementById("print-daily-title").innerText = `كشف غياب المعلمين خلال شهر ${cfg.name} ${cfg.year}`;
 
-            // تجهيز خرائط الغياب لكل معلم لتسريع الفحص
             const teacherMaps = ALL_TEACHERS.map(t => ({
                 teacher: t,
                 casualSet: getTeacherCasualLeaveInfo(t, fy).datesSet,
@@ -2089,6 +2213,173 @@
             if (!wb.Sheets[wb.SheetNames[0]]['!views']) wb.Sheets[wb.SheetNames[0]]['!views'] = [];
             wb.Sheets[wb.SheetNames[0]]['!views'].push({ rightToLeft: true });
             XLSX.writeFile(wb, `كشف_غياب_شهر_${mName}.xlsx`);
+        }
+
+        // ================= بيان إجازات الشهر (الكشف الأول: المعلمين والمدير على رأسهم | الكشف الثاني: الخدمة المدنية - غير مخاطب) =================
+        function isTempOrContractStaff(t) {
+            const st = normalizeArabic(t.emp_status || "على رأس العمل");
+            const cadre = normalizeArabic(t.cadre_job || "");
+            return st.includes("مؤقت") || st.includes("موقت") ||
+                   st.includes("اجر") || st.includes("حصه") || st.includes("تعاقد") ||
+                   cadre.includes("اجر") || cadre.includes("بالاجر");
+        }
+
+        function isCivilServiceStaff(t) {
+            const fields = [t.cadre_job, t.fin_degree, t.teaching_category, t.subject];
+            return fields.some(f => {
+                const n = normalizeArabic(f || "");
+                return n.includes("غير مخاطب") || n.includes("غيرمخاطب");
+            });
+        }
+
+        function isSchoolPrincipal(t) {
+            const fields = [t.cadre_job, t.teaching_category, t.subject, t.fin_degree];
+            const byRole = fields.some(f => {
+                const n = normalizeArabic(f || "");
+                return n.includes("مدير") && !n.includes("وكيل");
+            });
+            if (byRole) return true;
+
+            if (SCHOOL_INFO && SCHOOL_INFO.manager) {
+                const mNorm = normalizeArabic(SCHOOL_INFO.manager);
+                const tNorm = normalizeArabic(t.name || "");
+                if (mNorm && tNorm && (tNorm === mNorm || tNorm.includes(mNorm) || mNorm.includes(tNorm))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function getStatementJobTitle(t, isCivil = false) {
+            const cadre = String(t.cadre_job || "").trim();
+            const deg = String(t.fin_degree || "").trim();
+            const subj = String(t.subject || "").trim();
+            const isNotAddressed = s => {
+                const n = normalizeArabic(s);
+                return n.includes("غير مخاطب") || n.includes("غيرمخاطب");
+            };
+
+            if (isCivil) {
+                if (cadre && !isNotAddressed(cadre)) return cadre;
+                if (deg && !isNotAddressed(deg)) return deg;
+                if (subj && !isNotAddressed(subj)) return subj;
+                return cadre || deg || "غير مخاطب";
+            } else {
+                const hasTeacherRank = s => {
+                    const n = normalizeArabic(s);
+                    return n.includes("معلم") || n.includes("خبير") || n.includes("كبير") || n.includes("اخصائي") || n.includes("مدير") || n.includes("وكيل");
+                };
+                let title = hasTeacherRank(cadre) ? cadre : (hasTeacherRank(deg) ? deg : (cadre || deg || "معلم"));
+                if (isSchoolPrincipal(t) && !normalizeArabic(title).includes("مدير")) {
+                    title = `${title} (مدير المدرسة)`;
+                }
+                return title;
+            }
+        }
+
+        // حساب عدد أيام الإجازة الاعتيادية فقط خلال الشهر المختار (بدون العارضة إطلاقاً)
+        function getTeacherMonthOrdinaryDaysCount(teacher, mKey) {
+            const cfg = MONTHS_CFG[mKey];
+            if (!cfg) return 0;
+            const monthStart = new Date(cfg.year, cfg.num - 1, 1);
+            const monthEnd = new Date(cfg.year, cfg.num - 1, daysInMonth(cfg.year, cfg.num));
+
+            const abs = parseAbsencesObj(teacher ? teacher.absences : {});
+            if (!Array.isArray(abs.extended_leaves)) return 0;
+
+            const daysSet = new Set();
+            abs.extended_leaves.forEach(lv => {
+                if (!lv || !isOrdinaryLeaveType(lv.type)) return;
+                const dFrom = parseLocalDate(lv.from);
+                const dTo = parseLocalDate(lv.to);
+                if (!dFrom || !dTo || dFrom > monthEnd || dTo < monthStart) return;
+
+                const effStart = dFrom < monthStart ? new Date(monthStart) : new Date(dFrom);
+                const effEnd = dTo > monthEnd ? new Date(monthEnd) : new Date(dTo);
+
+                let curr = new Date(effStart);
+                while (curr <= effEnd) {
+                    daysSet.add(formatLocalDate(curr));
+                    curr.setDate(curr.getDate() + 1);
+                }
+            });
+
+            return daysSet.size;
+        }
+
+        function buildLeavesStatementRows(list, mKey, isCivil) {
+            if (!list || list.length === 0) {
+                return `<tr><td colspan="5" class="py-6 text-slate-400 text-xs font-bold">لا توجد بيانات مسجلة في هذا الكشف.</td></tr>`;
+            }
+
+            return list.map((t, idx) => {
+                const jobTitle = getStatementJobTitle(t, isCivil);
+                const ordDays = getTeacherMonthOrdinaryDaysCount(t, mKey);
+                const leaveLabel = ordDays > 0 ? `<span class="text-[#0f2b48] font-black">اعتيادي</span>` : `<span class="text-slate-300">—</span>`;
+                const daysLabel = ordDays > 0 ? `<span class="font-black text-[#0f2b48]">${toAr(ordDays)}</span>` : `<span class="text-slate-300">—</span>`;
+
+                return `
+                    <tr>
+                        <td>${toAr(idx + 1)}</td>
+                        <td style="text-align: right; padding-right: 10px; font-weight: 900; color: #0f2b48;">${esc(t.name)}</td>
+                        <td>${esc(jobTitle)}</td>
+                        <td>${leaveLabel}</td>
+                        <td>${daysLabel}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderMonthlyLeavesStatement() {
+            const mKey = document.getElementById("report-month-select").value;
+            const cfg = MONTHS_CFG[mKey];
+
+            document.getElementById("leaves-teachers-title").innerText = `بيان إجازات شهر ${cfg.name} ${cfg.year} — للمعلمين (الكادر)`;
+            document.getElementById("leaves-civil-title").innerText = `بيان إجازات شهر ${cfg.name} ${cfg.year} — للخاضعين لقانون الخدمة المدنية`;
+
+            const managerSig = (SCHOOL_INFO && SCHOOL_INFO.manager) ? `أ / ${SCHOOL_INFO.manager}` : ".........................";
+            document.getElementById("sig-manager-teachers").innerText = managerSig;
+            document.getElementById("sig-manager-civil").innerText = managerSig;
+
+            const eligibleStaff = ALL_TEACHERS.filter(t => !isTempOrContractStaff(t));
+
+            const teachersList = eligibleStaff.filter(t => !isCivilServiceStaff(t));
+            const civilList = eligibleStaff.filter(t => isCivilServiceStaff(t));
+
+            // وضع مدير المدرسة على رأس كشف المعلمين والباقي أبجدياً
+            teachersList.sort((a, b) => {
+                const aP = isSchoolPrincipal(a) ? 0 : 1;
+                const bP = isSchoolPrincipal(b) ? 0 : 1;
+                if (aP !== bP) return aP - bP;
+                return (a.name || "").localeCompare((b.name || ""), 'ar');
+            });
+
+            civilList.sort((a, b) => (a.name || "").localeCompare((b.name || ""), 'ar'));
+
+            document.getElementById("leaves-teachers-count").innerText = toAr(teachersList.length);
+            document.getElementById("leaves-civil-count").innerText = toAr(civilList.length);
+
+            document.getElementById("leaves-teachers-tbody").innerHTML = buildLeavesStatementRows(teachersList, mKey, false);
+            document.getElementById("leaves-civil-tbody").innerHTML = buildLeavesStatementRows(civilList, mKey, true);
+        }
+
+        function exportMonthlyLeavesToExcel() {
+            const mKey = document.getElementById("report-month-select").value;
+            const cfg = MONTHS_CFG[mKey];
+
+            const wb = XLSX.utils.book_new();
+            const wsTeachers = XLSX.utils.table_to_sheet(document.getElementById("leaves-teachers-table"), { raw: true });
+            const wsCivil = XLSX.utils.table_to_sheet(document.getElementById("leaves-civil-table"), { raw: true });
+
+            [wsTeachers, wsCivil].forEach(ws => {
+                if (!ws['!views']) ws['!views'] = [];
+                ws['!views'].push({ rightToLeft: true });
+                ws['!cols'] = [{ wch: 6 }, { wch: 32 }, { wch: 24 }, { wch: 14 }, { wch: 18 }];
+            });
+
+            XLSX.utils.book_append_sheet(wb, wsTeachers, "إجازات المعلمين");
+            XLSX.utils.book_append_sheet(wb, wsCivil, "الخدمة المدنية");
+            XLSX.writeFile(wb, `بيان_إجازات_شهر_${cfg.name}_${cfg.year}.xlsx`);
         }
 
         document.addEventListener("click", (e) => {
