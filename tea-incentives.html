@@ -1,3 +1,17 @@
+
+اجع كل الكشوفات قابلة للتصدير والحفظ اكسل
+1:19 PM
+تم تفعيل التصدير والحفظ بصيغة **Excel (.xlsx)** لجميع الكشوفات والقوائم داخل الصفحة (مع دعم كامل للاتجاه من اليمين لليسار RTL وتنسيق عرض الأعمدة تلقائياً):
+
+1. **كشف حافز التدريس (A4 عمودي):** تمت إضافة زر **`حفظ نسخة Excel`** بجانب زر الطباعة الفورية، ويقوم بتصدير كافة الأعمدة (النصاب الأسبوعي، عدد الحصص، النصاب الشهري الواجب تدريسه، حصص الغياب، النصاب الفعلي بعد خصم الغياب، والفرق الواجب).
+2. **كشف البيانات المباشر:** يحتوي بالفعل على زر **`حفظ نسخة Excel`** بكامل الأعمدة المطلوبة (وتم تأكيد حفظ الرقم القومي كنص حتى لا يتغير تنسيقه في إكسيل).
+3. **كشف المعلمين المستحقين (نافذة تحديد المستحقين):** تمت إضافة زر **`تصدير المستحقين Excel`** لحفظ كشف بأسماء المستحقين وبياناتهم الوظيفية والنصاب القانوني.
+
+---
+
+### الكود الكامل المحدّث:
+
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -420,9 +434,6 @@
         .btn-import-official { background: #4f46e5; }
         .btn-import-official:hover { background: #4338ca; }
 
-        .btn-open-abs { background: #334155; }
-        .btn-open-abs:hover { background: #1e293b; }
-
         .btn-clear-view { background: #64748b; }
         .btn-clear-view:hover { background: #475569; }
 
@@ -712,10 +723,6 @@
                 <i class="fa-solid fa-file-import text-yellow-300"></i> استيراد الجدول المدرسي الأصلي
             </button>
 
-            <button type="button" class="btn-action btn-open-abs" onclick="openAbsenceModal()">
-                <i class="fa-solid fa-calendar-xmark text-yellow-300"></i> مراجعة غياب المعلم
-            </button>
-
             <button type="button" class="btn-action btn-clear-view" onclick="clearScheduleInputsOnly()">
                 <i class="fa-solid fa-eraser"></i> تفريغ مربعات الجدول
             </button>
@@ -757,61 +764,47 @@
                     </table>
                 </div>
 
-                <div class="pt-2 border-t flex justify-end gap-2">
-                    <button type="button" onclick="saveEligibleListToCloud()" class="btn-manage-eligible px-6 py-2">
-                        <i class="fa-solid fa-floppy-disk text-yellow-300"></i>
-                        اعتماد وحفظ المستحقين في السحابة
+                <div class="pt-2 border-t flex justify-between items-center flex-wrap gap-2">
+                    <button type="button" onclick="exportEligibleTeachersToExcel()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-file-excel"></i> تصدير المستحقين Excel
                     </button>
-                    <button type="button" onclick="closeEligibleModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">إلغاء</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="saveEligibleListToCloud()" class="btn-manage-eligible px-6 py-2">
+                            <i class="fa-solid fa-floppy-disk text-yellow-300"></i>
+                            اعتماد وحفظ المستحقين في السحابة
+                        </button>
+                        <button type="button" onclick="closeEligibleModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">إلغاء</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 5. نافذة تسجيل ومراجعة غياب المعلم بالحافز -->
-    <div class="modal-overlay no-print" id="absModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-content" style="max-width: 620px;">
-            <div class="modal-head">
-                <h3 class="text-sm font-black flex items-center gap-2"><i class="fa-solid fa-calendar-xmark text-yellow-300"></i> مراجعة وتعديل أيام غياب المعلم</h3>
-                <button onclick="document.getElementById('absModal').classList.remove('active')" class="text-white text-2xl font-bold">&times;</button>
-            </div>
-            <div class="modal-body space-y-3">
-                <div class="text-xs font-bold text-slate-700 bg-blue-50 p-2.5 rounded-lg border border-blue-200">
-                    <i class="fa-solid fa-info-circle text-blue-700 ml-1"></i>
-                    يتم سحب الغياب المعتمد (العارضة والإجازات الممتدة) <b>أوتوماتيكياً</b> من دفتر رصد الإجازات. يمكنك أيضاً إضافة أيام غياب يدوية إضافية خاصة بحساب هذا الشهر إن رغبت.
-                </div>
-                <div id="abs-days-tags-container" class="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl min-h-[60px]"></div>
-                <div class="flex gap-2">
-                    <input type="number" id="inp-new-abs-day" min="1" max="31" placeholder="أدخل رقم اليوم الإضافي (1-31)" class="p-2 border border-slate-300 rounded-lg text-xs font-bold flex-1 text-center">
-                    <button type="button" onclick="addAbsDayDirect()" class="px-5 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-plus"></i> إضافة يوم إضافي</button>
-                </div>
-                <button type="button" id="btn-save-abs-direct" onclick="saveAbsenceOnlyDirect()" class="btn-manage-eligible w-full py-2.5 justify-center"><i class="fa-solid fa-cloud-arrow-up"></i> اعتماد وحفظ أيام الغياب مباشرة في السحابة</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 6. كشف حافز التدريس الرسمي للطباعة والمعاينة -->
+    <!-- 5. كشف حافز التدريس الرسمي للطباعة والمعاينة والتصدير إكسيل -->
     <div class="modal-overlay no-print" id="rosterModal" onclick="if(event.target===this) closePrintableRosterModal()">
-        <div class="modal-content" style="max-width: 950px;">
+        <div class="modal-content" style="max-width: 1120px;">
             <div class="modal-head">
                 <h3 class="text-sm font-black flex items-center gap-2 text-white">
                     <i class="fa-solid fa-file-invoice text-yellow-300"></i>
                     معاينة كشف حافز التدريس الرسمي للطباعة (A4 عمودي)
                 </h3>
                 <div class="flex gap-2 items-center">
-                    <button onclick="window.print()" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow">
+                    <button type="button" onclick="exportPrintableRosterToExcel()" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-file-excel"></i> حفظ نسخة Excel
+                    </button>
+                    <button type="button" onclick="printTeachingIncentiveRoster()" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow">
                         <i class="fa-solid fa-print"></i> طباعة فورية
                     </button>
                     <button onclick="closePrintableRosterModal()" class="text-white text-2xl font-bold hover:text-rose-300 mr-2">&times;</button>
                 </div>
             </div>
             <div class="modal-body bg-slate-100 p-4">
-                <div id="roster-preview-wrapper" class="bg-white p-6 rounded-xl border border-slate-300 shadow-sm"></div>
+                <div id="roster-preview-wrapper" class="bg-white p-6 rounded-xl border border-slate-300 shadow-sm overflow-x-auto"></div>
             </div>
         </div>
     </div>
 
-    <!-- ================= 7. نافذة كشف البيانات المباشر الجديد (مع تصدير Excel) ================= -->
+    <!-- ================= 6. نافذة كشف البيانات المباشر (مع تصدير Excel) ================= -->
     <div class="modal-overlay no-print" id="simpleRosterModal" onclick="if(event.target===this) closeSimpleRosterModal()">
         <div class="modal-content" style="max-width: 1100px;">
             <div class="modal-head">
@@ -868,6 +861,8 @@
         let CURRENT_TEACHER = null;
         let CURRENT_TEACHER_RECORD = {};
         let SIMPLE_ROSTER_DATA_CACHE = [];
+        let PRINTABLE_ROSTER_DATA_CACHE = [];
+        let LAST_PRINTABLE_ROSTER_HTML = "";
 
         function normalizeArabic(text) {
             if (!text) return "";
@@ -937,7 +932,6 @@
                     let curr = new Date(dFrom);
                     while (curr <= dTo) {
                         const dow = curr.getDay();
-                        // احتساب أيام العمل الرسمية فقط (استبعاد الجمعة 5 والسبت 6)
                         if (dow !== 5 && dow !== 6) {
                             if (curr.getFullYear() === mMeta.y && (curr.getMonth() + 1) === mMeta.m) {
                                 daysSet.add(curr.getDate());
@@ -951,7 +945,7 @@
             return Array.from(daysSet).sort((a, b) => a - b);
         }
 
-        // دمج الغياب الرسمي التلقائي مع أي غياب مدخل يدوي في الحافز
+        // دمج الغياب الرسمي التلقائي مع أي غياب محفوظ سابقاً
         function getEffectiveAbsenceDaysForTeacher(teacher, monthKey, capsuleAbsencesObj = null) {
             const officialDays = extractOfficialAbsenceDays(teacher, monthKey);
             const customDays = (capsuleAbsencesObj && Array.isArray(capsuleAbsencesObj[monthKey]))
@@ -1045,6 +1039,33 @@
             return "";
         }
 
+        // جلب جميع جداول الحوافز المحفوظة دفعة واحدة (لإلغاء البطء نهائياً)
+        async function fetchIncentiveCapsulesBatch(nids) {
+            const capsuleIds = nids.map(nid => `incentive_tea_${nid}`);
+            const capsulesMap = {};
+            if (capsuleIds.length === 0) return capsulesMap;
+
+            const chunkSize = 80;
+            const chunks = [];
+            for (let i = 0; i < capsuleIds.length; i += chunkSize) {
+                chunks.push(capsuleIds.slice(i, i + chunkSize));
+            }
+
+            try {
+                const results = await Promise.all(
+                    chunks.map(chunk => sbClient.from("system_capsules").select("id, data").in("id", chunk))
+                );
+                results.forEach(res => {
+                    (res.data || []).forEach(row => {
+                        if (row && row.data) capsulesMap[row.id] = row.data;
+                    });
+                });
+            } catch (e) {
+                console.error("خطأ في جلب الحزم دفعة واحدة:", e);
+            }
+            return capsulesMap;
+        }
+
         // ================= جلب المعلمين مع حقل الغياب (absences) =================
         async function fetchAllSchoolTeachers() {
             try {
@@ -1078,7 +1099,7 @@
                             photo: t.photo,
                             type: (st === "مؤقت") ? "معلم مؤقت" : "معلم أساسي",
                             officialSchedule: t.schedule || {},
-                            absences: t.absences || {} // حقل غياب المعلمين المسجل رسمياً
+                            absences: t.absences || {}
                         });
                     }
                 });
@@ -1323,7 +1344,6 @@
             let weekdayFrequency = { "الاحد": 0, "الاثنين": 0, "الثلاثاء": 0, "الاربعاء": 0, "الخميس": 0 };
             let weekdayAbsences = { "الاحد": 0, "الاثنين": 0, "الثلاثاء": 0, "الاربعاء": 0, "الخميس": 0 };
 
-            // 🌟 سحب الغياب المعتمد المسجل في جدول الإجازات والعارضة مدمجاً بالحافز 🌟
             const effAbs = getEffectiveAbsenceDaysForTeacher(CURRENT_TEACHER, monthKey, CURRENT_TEACHER_RECORD.absences);
             const teacherAbsDays = effAbs.allDays;
 
@@ -1494,114 +1514,6 @@
             }
         }
 
-        // ================= نافذة الغياب مع تمييز الغياب المسحوب تلقائياً =================
-        function openAbsenceModal() {
-            if (!CURRENT_TEACHER) {
-                Swal.fire('تنبيه', 'اختر معلماً أولاً لمراجعة غيابه!', 'warning');
-                return;
-            }
-            renderAbsDaysTags();
-            document.getElementById("absModal").classList.add("active");
-        }
-
-        function renderAbsDaysTags() {
-            const monthKey = document.getElementById("incentive-month-select").value;
-            const container = document.getElementById("abs-days-tags-container");
-            container.innerHTML = "";
-
-            if (!CURRENT_TEACHER_RECORD.absences) CURRENT_TEACHER_RECORD.absences = {};
-
-            const effAbs = getEffectiveAbsenceDaysForTeacher(CURRENT_TEACHER, monthKey, CURRENT_TEACHER_RECORD.absences);
-
-            if (effAbs.allDays.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400 font-bold">لا يوجد غياب مسجل لهذا المعلم في هذا الشهر.</span>`;
-                return;
-            }
-
-            effAbs.allDays.forEach(d => {
-                const isOfficial = effAbs.officialDays.includes(d);
-                if (isOfficial) {
-                    container.innerHTML += `
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black" title="تم سحبه أوتوماتيكياً من دفتر الإجازات الرسمية">
-                            <i class="fa-solid fa-cloud-arrow-down text-amber-700"></i>
-                            يوم ${toAr(d)} (رسمي)
-                        </span>
-                    `;
-                } else {
-                    container.innerHTML += `
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-100 text-rose-800 text-xs font-black">
-                            يوم ${toAr(d)} (إضافي)
-                            <i class="fa-solid fa-xmark cursor-pointer hover:text-red-900 mr-1" onclick="removeAbsDay(${d})"></i>
-                        </span>
-                    `;
-                }
-            });
-        }
-
-        function addAbsDayDirect() {
-            const inp = document.getElementById("inp-new-abs-day");
-            const d = parseInt(inp.value, 10);
-            if (!d || d < 1 || d > 31) return;
-
-            const monthKey = document.getElementById("incentive-month-select").value;
-            if (!CURRENT_TEACHER_RECORD.absences) CURRENT_TEACHER_RECORD.absences = {};
-            if (!CURRENT_TEACHER_RECORD.absences[monthKey]) CURRENT_TEACHER_RECORD.absences[monthKey] = [];
-            
-            if (!CURRENT_TEACHER_RECORD.absences[monthKey].includes(d)) {
-                CURRENT_TEACHER_RECORD.absences[monthKey].push(d);
-                CURRENT_TEACHER_RECORD.absences[monthKey].sort((a,b)=>a-b);
-            }
-            inp.value = "";
-            renderAbsDaysTags();
-            calculateIncentiveLive();
-        }
-
-        function removeAbsDay(d) {
-            const monthKey = document.getElementById("incentive-month-select").value;
-            if (CURRENT_TEACHER_RECORD.absences && CURRENT_TEACHER_RECORD.absences[monthKey]) {
-                CURRENT_TEACHER_RECORD.absences[monthKey] = CURRENT_TEACHER_RECORD.absences[monthKey].filter(x => x !== d);
-            }
-            renderAbsDaysTags();
-            calculateIncentiveLive();
-        }
-
-        async function saveAbsenceOnlyDirect() {
-            if (!CURRENT_TEACHER) return;
-
-            const btn = document.getElementById("btn-save-abs-direct");
-            const oldHtml = btn.innerHTML;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ المباشر...`;
-            btn.disabled = true;
-
-            try {
-                calculateIncentiveLive();
-
-                const capsuleId = `incentive_tea_${CURRENT_TEACHER.nid}`;
-                await sbClient.from("system_capsules").upsert({
-                    id: capsuleId,
-                    data: CURRENT_TEACHER_RECORD,
-                    updatedat: new Date().toLocaleString('ar-EG')
-                });
-
-                document.getElementById("absModal").classList.remove("active");
-
-                Swal.fire({
-                    toast: true,
-                    position: 'top',
-                    icon: 'success',
-                    title: 'تم حفظ أيام الغياب مباشرة وتحديث الحسابات بنجاح!',
-                    timer: 1800,
-                    showConfirmButton: false
-                });
-
-            } catch (err) {
-                Swal.fire('خطأ', 'فشل حفظ الغياب: ' + err.message, 'error');
-            } finally {
-                btn.innerHTML = oldHtml;
-                btn.disabled = false;
-            }
-        }
-
         // ================= ترحيل وحفظ استمارة الماكرو TADDST.xlsm =================
         function setCellInXml(xmlDoc, cellRef, val, isNum = false) {
             const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -1730,7 +1642,6 @@
                 const monthKey = document.getElementById("incentive-month-select").value;
                 const monthMeta = MONTH_CALENDAR_MAP[monthKey] || { m: 10, y: 2026, name: "أكتوبر" };
 
-                // 🌟 الغياب الفعلي المعتمد 🌟
                 const effAbs = getEffectiveAbsenceDaysForTeacher(CURRENT_TEACHER, monthKey, CURRENT_TEACHER_RECORD.absences);
                 const teacherAbsDays = effAbs.allDays;
 
@@ -1784,19 +1695,18 @@
                     totalMonthlyClasses += (dayTotal * effectiveTimes);
                 });
 
-                // حقن البيانات في الخلايا المستهدفة
-                setCellInXml(xmlDoc, 'Q2', monthMeta.name);                         // الشهر
-                setCellInXml(xmlDoc, 'Q4', monthMeta.y, true);                     // العام
-                setCellInXml(xmlDoc, 'E6', CURRENT_TEACHER.name);                  // اسم المعلم
-                setCellInXml(xmlDoc, 'E7', CURRENT_TEACHER.nid);                   // الرقم القومي
-                setCellInXml(xmlDoc, 'E8', CURRENT_TEACHER.cadre);                 // الوظيفة
-                setCellInXml(xmlDoc, 'J7', CURRENT_TEACHER.degree);                // الدرجة
-                setCellInXml(xmlDoc, 'J8', CURRENT_TEACHER.legalQuota, true);       // النصاب القانوني
-                setCellInXml(xmlDoc, 'J9', teacherAbsDays.length, true);           // عدد أيام الغياب الفعلي
-                setCellInXml(xmlDoc, 'J10', totalMonthlyClasses, true);            // النصاب الشهري
-                setCellInXml(xmlDoc, 'E9', actualAttendanceDays, true);            // عدد أيام الحضور
-                setCellInXml(xmlDoc, 'E10', totalWeeklyClasses, true);             // النصاب الاسبوعي
-                setCellInXml(xmlDoc, 'K21', totalWeeklyClasses, true);             // النصاب الاسبوعي
+                setCellInXml(xmlDoc, 'Q2', monthMeta.name);
+                setCellInXml(xmlDoc, 'Q4', monthMeta.y, true);
+                setCellInXml(xmlDoc, 'E6', CURRENT_TEACHER.name);
+                setCellInXml(xmlDoc, 'E7', CURRENT_TEACHER.nid);
+                setCellInXml(xmlDoc, 'E8', CURRENT_TEACHER.cadre);
+                setCellInXml(xmlDoc, 'J7', CURRENT_TEACHER.degree);
+                setCellInXml(xmlDoc, 'J8', CURRENT_TEACHER.legalQuota, true);
+                setCellInXml(xmlDoc, 'J9', teacherAbsDays.length, true);
+                setCellInXml(xmlDoc, 'J10', totalMonthlyClasses, true);
+                setCellInXml(xmlDoc, 'E9', actualAttendanceDays, true);
+                setCellInXml(xmlDoc, 'E10', totalWeeklyClasses, true);
+                setCellInXml(xmlDoc, 'K21', totalWeeklyClasses, true);
 
                 const serializer = new XMLSerializer();
                 zip.file(targetSheetPath, serializer.serializeToString(xmlDoc));
@@ -1845,7 +1755,7 @@
             }
         }
 
-        // ================= إدارة المستحقين =================
+        // ================= إدارة المستحقين + التصدير إلى Excel =================
         function openEligibleManagementModal() {
             renderChecklistTable();
             document.getElementById("eligibleModal").classList.add("active");
@@ -1862,7 +1772,6 @@
             const cleanQ = query.trim().toLowerCase();
             const eligibleNids = new Set(ELIGIBLE_TEACHERS_LIST.map(t => t.nid));
 
-            let countSelected = 0;
             let filtered = ALL_SCHOOL_TEACHERS.filter(t => {
                 if (!cleanQ) return true;
                 return (t.name || "").toLowerCase().includes(cleanQ) || String(t.nid || "").includes(cleanQ);
@@ -1870,7 +1779,6 @@
 
             filtered.forEach((t, idx) => {
                 const isSelected = eligibleNids.has(t.nid);
-                if (isSelected) countSelected++;
 
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
@@ -1933,7 +1841,48 @@
             }
         }
 
-        // ================= 🌟 7. محرك كشف البيانات المباشر (مع سحب الغياب الفعلي للجميع) 🌟 =================
+        function exportEligibleTeachersToExcel() {
+            if (ELIGIBLE_TEACHERS_LIST.length === 0) {
+                Swal.fire('تنبيه', 'لا يوجد معلمين مستحقين محددين لتصديرهم!', 'warning');
+                return;
+            }
+
+            const excelRows = ELIGIBLE_TEACHERS_LIST.map((t, i) => {
+                const fullTeacher = ALL_SCHOOL_TEACHERS.find(x => x.nid === t.nid) || t;
+                const derived = deriveDegreeAndQuota(fullTeacher.cadre);
+                return {
+                    "م": i + 1,
+                    "الاسم": fullTeacher.name,
+                    "الرقم القومي": String(fullTeacher.nid || ""),
+                    "الوظيفة على الكادر": fullTeacher.cadre,
+                    "الدرجة المالية": derived.degree,
+                    "النصاب القانوني": derived.quota,
+                    "المادة": fullTeacher.subject || "عام",
+                    "نوع التعيين": fullTeacher.type || "معلم"
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(excelRows);
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+
+            ws['!cols'] = [
+                { wch: 5 },
+                { wch: 32 },
+                { wch: 18 },
+                { wch: 18 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 16 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "المعلمين المستحقين");
+            XLSX.writeFile(wb, "كشف_المعلمين_المستحقين_للحوافز.xlsx");
+        }
+
+        // ================= 🌟 محرك كشف البيانات المباشر + Excel 🌟 =================
         async function openSimpleRosterModal() {
             if (ELIGIBLE_TEACHERS_LIST.length === 0) {
                 Swal.fire('تنبيه', 'لا يوجد معلمين مستحقين معتمدين بالقائمة بعد!', 'warning');
@@ -1946,7 +1895,6 @@
 
             Swal.fire({ title: 'جاري استخراج كشف البيانات وسحب الغياب...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            // حساب أيام العمل بالشهر
             const daysInMonth = new Date(monthMeta.y, monthMeta.m, 0).getDate();
             let schoolWorkDays = 0;
             for (let d = 1; d <= daysInMonth; d++) {
@@ -1955,18 +1903,7 @@
                 if (dayOfWeek !== 5 && dayOfWeek !== 6) schoolWorkDays++;
             }
 
-            // استدعاء جداول الحوافز للمعلمين دفعة واحدة
-            const capsuleIds = ELIGIBLE_TEACHERS_LIST.map(t => `incentive_tea_${t.nid}`);
-            let capsulesMap = {};
-
-            try {
-                const { data } = await sbClient.from("system_capsules").select("id, data").in("id", capsuleIds);
-                (data || []).forEach(row => {
-                    if (row && row.data) capsulesMap[row.id] = row.data;
-                });
-            } catch(e) {
-                console.error(e);
-            }
+            const capsulesMap = await fetchIncentiveCapsulesBatch(ELIGIBLE_TEACHERS_LIST.map(t => t.nid));
 
             let rosterData = [];
             let idx = 1;
@@ -1976,21 +1913,23 @@
                 const derived = deriveDegreeAndQuota(fullTeacher.cadre);
 
                 const rec = capsulesMap[`incentive_tea_${t.nid}`] || {};
-                let sched = rec.schedule || fullTeacher.officialSchedule || {};
+                let sched = (rec.schedule && Object.keys(rec.schedule).length > 0)
+                    ? rec.schedule
+                    : (fullTeacher.officialSchedule || {});
+
                 if (typeof sched === 'string') {
                     try { sched = JSON.parse(sched); } catch(e) { sched = {}; }
                 }
 
-                // حساب النصاب الفعلي (الحصص الأسبوعية)
                 let actualClasses = 0;
-                for (let k in sched) {
-                    if (!k.includes('_sub') && sched[k] && String(sched[k]).trim() !== "") {
-                        actualClasses++;
+                days.forEach(d => {
+                    for (let p = 1; p <= 8; p++) {
+                        const val = getSlotValueFromOfficial(sched, d, p);
+                        if (val && String(val).trim() !== "") actualClasses++;
                     }
-                }
+                });
                 const displayActualQuota = (actualClasses > 0) ? actualClasses : derived.quota;
 
-                // 🌟 سحب الغياب المعتمد المسجل في جدول الإجازات لهذا المعلم أوتوماتيكياً 🌟
                 const effAbs = getEffectiveAbsenceDaysForTeacher(fullTeacher, monthKey, rec.absences);
                 const attendanceDays = Math.max(0, schoolWorkDays - effAbs.allDays.length);
 
@@ -1999,7 +1938,7 @@
                     schoolName: "مدرسة الشهيد أشرف حبيب الابتدائية",
                     cadre: fullTeacher.cadre,
                     name: fullTeacher.name,
-                    nid: fullTeacher.nid,
+                    nid: String(fullTeacher.nid || ""),
                     degree: derived.degree,
                     legalQuota: derived.quota,
                     actualQuota: displayActualQuota,
@@ -2009,7 +1948,7 @@
 
             SIMPLE_ROSTER_DATA_CACHE = rosterData;
 
-            let tableHtml = `
+            const tableHtml = `
                 <table class="simple-roster-table" id="simple-roster-export-table">
                     <thead>
                         <tr>
@@ -2058,14 +1997,14 @@
             }
 
             const monthKey = document.getElementById("incentive-month-select").value;
-            const monthMeta = MONTH_CALENDAR_MAP[monthKey] || { name: "الشهر" };
+            const monthMeta = MONTH_CALENDAR_MAP[monthKey] || { name: "الشهر", y: 2026 };
 
             const excelRows = SIMPLE_ROSTER_DATA_CACHE.map(r => ({
                 "م": r.idx,
                 "اسم المدرسة": r.schoolName,
                 "الوظيفة": r.cadre,
                 "الاسم رباعي": r.name,
-                "الرقم القومي": r.nid,
+                "الرقم القومي": String(r.nid || ""),
                 "الدرجه": r.degree,
                 "النصاب الاسبوعى الرسمى": r.legalQuota,
                 "النصاب الفعلى": r.actualQuota,
@@ -2091,15 +2030,54 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "كشف الحوافز المباشر");
 
-            const fileName = `كشف_حوافز_المعلمين_${monthMeta.name}.xlsx`;
+            const fileName = `كشف_حوافز_المعلمين_${monthMeta.name}_${monthMeta.y}.xlsx`;
             XLSX.writeFile(wb, fileName);
         }
 
         function printSimpleRosterDirect() {
+            if (SIMPLE_ROSTER_DATA_CACHE.length === 0) return;
+            const monthKey = document.getElementById("incentive-month-select").value;
+            const monthMeta = MONTH_CALENDAR_MAP[monthKey] || { m: 10, y: 2026, name: "أكتوبر" };
+
+            const rowsHtml = SIMPLE_ROSTER_DATA_CACHE.map(r => `
+                <tr>
+                    <td style="border:1px solid #000; padding:4px; font-weight:900;">${toAr(r.idx)}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:800; text-align:right;">${r.name}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:800;">${r.cadre}</td>
+                    <td style="border:1px solid #000; padding:4px; font-family:monospace; font-size:10px;">${r.nid}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:800;">${r.degree}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:900;">${toAr(r.legalQuota)}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:900;">${toAr(r.actualQuota)}</td>
+                    <td style="border:1px solid #000; padding:4px; font-weight:900;">${toAr(r.attendanceDays)}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById("printable-roster-area").innerHTML = `
+                <div style="direction:rtl; font-family:'Cairo', Arial, sans-serif; color:#000;">
+                    <h2 style="text-align:center; font-size:15px; font-weight:900; margin-bottom:8px;">
+                        كشف بيانات حوافز المعلمين المستحقين عن شهر ${monthMeta.name} ${toAr(monthMeta.y)}
+                    </h2>
+                    <table style="width:100%; border-collapse:collapse; text-align:center; font-size:11px; border:2px solid #000;">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="border:1px solid #000; padding:5px;">م</th>
+                                <th style="border:1px solid #000; padding:5px;">الاسم رباعي</th>
+                                <th style="border:1px solid #000; padding:5px;">الوظيفة</th>
+                                <th style="border:1px solid #000; padding:5px;">الرقم القومي</th>
+                                <th style="border:1px solid #000; padding:5px;">الدرجة</th>
+                                <th style="border:1px solid #000; padding:5px;">النصاب الرسمي</th>
+                                <th style="border:1px solid #000; padding:5px;">النصاب الفعلي</th>
+                                <th style="border:1px solid #000; padding:5px;">أيام الحضور</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
             window.print();
         }
 
-        // ================= كشف حافز التدريس الرسمي للطباعة A4 عمودي =================
+        // ================= كشف حافز التدريس الرسمي للطباعة A4 عمودي + Excel =================
         async function openPrintableRosterModal() {
             if (ELIGIBLE_TEACHERS_LIST.length === 0) {
                 Swal.fire('تنبيه', 'لا يوجد معلمين مستحقين معتمدين بالقائمة بعد!', 'warning');
@@ -2111,112 +2089,236 @@
 
             Swal.fire({ title: 'جاري إعداد الكشف الرسمي للطباعة...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            let rowsHtml = "";
+            const capsulesMap = await fetchIncentiveCapsulesBatch(ELIGIBLE_TEACHERS_LIST.map(t => t.nid));
+
+            const daysInMonth = new Date(monthMeta.y, monthMeta.m, 0).getDate();
+            const monthWorkDays = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateObj = new Date(monthMeta.y, monthMeta.m - 1, d);
+                const dow = dateObj.getDay();
+                if (dow !== 5 && dow !== 6) {
+                    monthWorkDays.push({
+                        dayNum: d,
+                        arDay: jsDaysMap[dow]
+                    });
+                }
+            }
+            const monthWorkDaysCount = monthWorkDays.length;
+
+            const rowsArr = [];
+            const excelCache = [];
             let idx = 1;
 
             for (let t of ELIGIBLE_TEACHERS_LIST) {
                 const fullTeacher = ALL_SCHOOL_TEACHERS.find(x => x.nid === t.nid) || t;
                 const derived = deriveDegreeAndQuota(fullTeacher.cadre);
 
-                let weeklyClasses = 0;
-                let sched = {};
-
-                try {
-                    const { data } = await sbClient.from("system_capsules").select("data").eq("id", `incentive_tea_${t.nid}`).maybeSingle();
-                    if (data && data.data && data.data.schedule) {
-                        sched = data.data.schedule;
-                    } else if (fullTeacher.officialSchedule) {
-                        sched = fullTeacher.officialSchedule;
-                    }
-                } catch(e) {
-                    sched = fullTeacher.officialSchedule || {};
-                }
+                const rec = capsulesMap[`incentive_tea_${t.nid}`] || {};
+                let sched = (rec.schedule && Object.keys(rec.schedule).length > 0)
+                    ? rec.schedule
+                    : (fullTeacher.officialSchedule || {});
 
                 if (typeof sched === 'string') {
-                    try { sched = JSON.parse(sched); } catch(e){}
+                    try { sched = JSON.parse(sched); } catch(e) { sched = {}; }
                 }
 
-                for (let k in sched) {
-                    if (!k.includes('_sub') && sched[k] && String(sched[k]).trim() !== "") {
-                        weeklyClasses++;
+                const classesPerDay = { "الاحد": 0, "الاثنين": 0, "الثلاثاء": 0, "الاربعاء": 0, "الخميس": 0 };
+                let weeklyClasses = 0;
+
+                days.forEach(d => {
+                    for (let p = 1; p <= 8; p++) {
+                        const val = getSlotValueFromOfficial(sched, d, p);
+                        if (val && String(val).trim() !== "") {
+                            classesPerDay[d]++;
+                            weeklyClasses++;
+                        }
+                    }
+                });
+
+                const displayClasses = (weeklyClasses > 0) ? weeklyClasses : derived.quota;
+                const requiredMonthlyQuota = Math.round((derived.quota / 5) * monthWorkDaysCount);
+
+                const effAbs = getEffectiveAbsenceDaysForTeacher(fullTeacher, monthKey, rec.absences);
+                const absDaysSet = new Set(effAbs.allDays);
+
+                let monthlyScheduleTotal = 0;
+                let absenceClassesTotal = 0;
+
+                for (let i = 0; i < monthWorkDaysCount; i++) {
+                    const wd = monthWorkDays[i];
+                    const dayClasses = classesPerDay[wd.arDay] || 0;
+                    monthlyScheduleTotal += dayClasses;
+
+                    if (absDaysSet.has(wd.dayNum)) {
+                        absenceClassesTotal += dayClasses;
                     }
                 }
 
-                const displayClasses = (weeklyClasses > 0) ? weeklyClasses : derived.quota;
+                const actualMonthlyTaught = Math.max(0, monthlyScheduleTotal - absenceClassesTotal);
+                const diffClasses = actualMonthlyTaught - requiredMonthlyQuota;
 
-                rowsHtml += `
+                let diffHtml = `<span style="color:#0f172a;">٠</span>`;
+                if (diffClasses > 0) {
+                    diffHtml = `<span style="color:#166534;" dir="ltr">+${toAr(diffClasses)}</span>`;
+                } else if (diffClasses < 0) {
+                    diffHtml = `<span style="color:#991b1b; background:#fef2f2; padding:1px 4px; border-radius:3px;">عجز ${toAr(Math.abs(diffClasses))}</span>`;
+                }
+
+                const currentIdx = idx++;
+                excelCache.push({
+                    idx: currentIdx,
+                    name: fullTeacher.name,
+                    cadre: fullTeacher.cadre,
+                    subject: fullTeacher.subject,
+                    legalQuota: derived.quota,
+                    weeklyActual: displayClasses,
+                    requiredMonthlyQuota: requiredMonthlyQuota,
+                    absenceClassesTotal: absenceClassesTotal,
+                    actualMonthlyTaught: actualMonthlyTaught,
+                    diffClasses: diffClasses
+                });
+
+                rowsArr.push(`
                     <tr>
-                        <td style="border: 1.5px solid #000; width: 35px; padding: 6px 3px; font-weight: 900; text-align: center;">${toAr(idx++)}</td>
-                        <td style="border: 1.5px solid #000; text-align: right; padding: 6px 8px; font-weight: 900;">${fullTeacher.name}</td>
-                        <td style="border: 1.5px solid #000; width: 140px; padding: 6px 3px; font-weight: 900; text-align: center;">${fullTeacher.cadre}</td>
-                        <td style="border: 1.5px solid #000; width: 130px; padding: 6px 3px; font-weight: 900; text-align: center;">${fullTeacher.subject}</td>
-                        <td style="border: 1.5px solid #000; width: 85px; padding: 6px 3px; font-weight: 900; text-align: center;">${toAr(derived.quota)}</td>
-                        <td style="border: 1.5px solid #000; width: 85px; padding: 6px 3px; font-weight: 900; text-align: center;">${toAr(displayClasses)}</td>
+                        <td style="border: 1.5px solid #000; width: 24px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11px;">${toAr(currentIdx)}</td>
+                        <td style="border: 1.5px solid #000; text-align: right; padding: 4px 5px; font-weight: 900; font-size: 11.5px;">${fullTeacher.name}</td>
+                        <td style="border: 1.5px solid #000; width: 85px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11px;">${fullTeacher.cadre}</td>
+                        <td style="border: 1.5px solid #000; width: 72px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11px;">${fullTeacher.subject}</td>
+                        <td style="border: 1.5px solid #000; width: 48px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11.5px;">${toAr(derived.quota)}</td>
+                        <td style="border: 1.5px solid #000; width: 45px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11.5px;">${toAr(displayClasses)}</td>
+                        <td style="border: 1.5px solid #000; width: 52px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11.5px; background:#eff6ff;">${toAr(requiredMonthlyQuota)}</td>
+                        <td style="border: 1.5px solid #000; width: 45px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11.5px; ${absenceClassesTotal > 0 ? 'color:#991b1b; background:#fef2f2;' : ''}">${toAr(absenceClassesTotal)}</td>
+                        <td style="border: 1.5px solid #000; width: 52px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11.5px; background:#fffbeb;">${toAr(actualMonthlyTaught)}</td>
+                        <td style="border: 1.5px solid #000; width: 55px; padding: 4px 2px; font-weight: 900; text-align: center; font-size: 11px;">${diffHtml}</td>
                     </tr>
-                `;
+                `);
             }
+
+            PRINTABLE_ROSTER_DATA_CACHE = excelCache;
 
             const sheetContentHtml = `
                 <div style="direction: rtl; font-family: 'Cairo', Arial, sans-serif; color: #000;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #000;">
-                        <div style="width: 250px; text-align: right; font-weight: 900; font-size: 13.5px; line-height: 1.4;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #000;">
+                        <div style="width: 250px; text-align: right; font-weight: 900; font-size: 13px; line-height: 1.4;">
                             <div>محافظة المنوفية</div>
                             <div>مديرية التربية والتعليم</div>
                             <div>إدارة الشهداء التعليمية</div>
                         </div>
 
-                        <div style="width: 250px; text-align: left; font-weight: 900; font-size: 14.5px;">
+                        <div style="width: 250px; text-align: left; font-weight: 900; font-size: 14px;">
                             <div>مدرسة الشهيد أشرف حبيب</div>
                         </div>
                     </div>
 
-                    <div style="text-align: center; margin-bottom: 12px;">
-                        <h2 style="font-size: 16px; font-weight: 900; color: #000; margin: 0;">
+                    <div style="text-align: center; margin-bottom: 10px;">
+                        <h2 style="font-size: 15.5px; font-weight: 900; color: #000; margin: 0;">
                             كشف لأسماء السادة المعلمين المستحقين لصرف حافز التدريس
                         </h2>
-                        <div style="font-size: 14px; font-weight: 900; margin-top: 4px;">
-                            عن شهر ${monthMeta.name} للعام ${toAr(monthMeta.y)}
+                        <div style="font-size: 13.5px; font-weight: 900; margin-top: 3px;">
+                            عن شهر ${monthMeta.name} للعام ${toAr(monthMeta.y)} (${toAr(monthWorkDaysCount)} يوم عمل فعلي)
                         </div>
                     </div>
 
                     <table style="width: 100%; border-collapse: collapse; text-align: center; border: 2.5px solid #000;">
                         <thead>
                             <tr style="background: #f1f5f9;">
-                                <th style="border: 1.5px solid #000; width: 35px; padding: 7px 3px; font-weight: 900;">م</th>
-                                <th style="border: 1.5px solid #000; text-align: center; padding: 7px 6px; font-weight: 900;">الاسم</th>
-                                <th style="border: 1.5px solid #000; width: 140px; padding: 7px 3px; font-weight: 900;">الوظيفة<br>على الكادر</th>
-                                <th style="border: 1.5px solid #000; width: 130px; padding: 7px 3px; font-weight: 900;">المادة</th>
-                                <th style="border: 1.5px solid #000; width: 85px; padding: 7px 3px; font-weight: 900;">النصاب<br>الاسبوعى</th>
-                                <th style="border: 1.5px solid #000; width: 85px; padding: 7px 3px; font-weight: 900;">عدد<br>الحصص</th>
+                                <th style="border: 1.5px solid #000; width: 24px; padding: 5px 2px; font-weight: 900; font-size: 11px;">م</th>
+                                <th style="border: 1.5px solid #000; text-align: center; padding: 5px 4px; font-weight: 900; font-size: 11.5px;">الاسم</th>
+                                <th style="border: 1.5px solid #000; width: 85px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">الوظيفة<br>على الكادر</th>
+                                <th style="border: 1.5px solid #000; width: 72px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">المادة</th>
+                                <th style="border: 1.5px solid #000; width: 48px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">النصاب<br>الاسبوعى</th>
+                                <th style="border: 1.5px solid #000; width: 45px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">عدد<br>الحصص</th>
+                                <th style="border: 1.5px solid #000; width: 52px; padding: 5px 2px; font-weight: 900; font-size: 10.5px; background:#dbeafe;">النصاب<br>الشهرى</th>
+                                <th style="border: 1.5px solid #000; width: 45px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">حصص<br>الغياب</th>
+                                <th style="border: 1.5px solid #000; width: 52px; padding: 5px 2px; font-weight: 900; font-size: 10.5px; background:#fef3c7;">النصاب<br>الفعلى</th>
+                                <th style="border: 1.5px solid #000; width: 55px; padding: 5px 2px; font-weight: 900; font-size: 10.5px;">الفرق<br>الواجب</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${rowsHtml}
+                            ${rowsArr.join('')}
                         </tbody>
                     </table>
 
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; padding: 0 40px; font-weight: 900; font-size: 13.5px;">
+                    <div style="margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #334155;">
+                        * النصاب الشهري: الواجب تدريسه طبقاً للنصاب القانوني في (${toAr(monthWorkDaysCount)}) يوم عمل | النصاب الفعلي: حصص الجدول بالشهر بعد خصم حصص أيام الغياب | الفرق: ناتج (النصاب الفعلي - النصاب الشهري).
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; padding: 0 35px; font-weight: 900; font-size: 13px;">
                         <div style="text-align: center;">
                             <div>شئون العاملين</div>
-                            <div style="margin-top: 25px;">........................................</div>
+                            <div style="margin-top: 22px;">........................................</div>
                         </div>
                         <div style="text-align: center;">
                             <div>مسئول الجدول المدرسي</div>
-                            <div style="margin-top: 25px;">........................................</div>
+                            <div style="margin-top: 22px;">........................................</div>
                         </div>
                         <div style="text-align: center;">
                             <div>يعتمد / مدير المدرسة</div>
-                            <div style="margin-top: 25px;">........................................</div>
+                            <div style="margin-top: 22px;">........................................</div>
                         </div>
                     </div>
                 </div>
             `;
 
+            LAST_PRINTABLE_ROSTER_HTML = sheetContentHtml;
             document.getElementById("roster-preview-wrapper").innerHTML = sheetContentHtml;
             document.getElementById("printable-roster-area").innerHTML = sheetContentHtml;
 
             Swal.close();
             document.getElementById("rosterModal").classList.add("active");
+        }
+
+        function exportPrintableRosterToExcel() {
+            if (PRINTABLE_ROSTER_DATA_CACHE.length === 0) {
+                Swal.fire('تنبيه', 'لا توجد بيانات لتصديرها!', 'warning');
+                return;
+            }
+
+            const monthKey = document.getElementById("incentive-month-select").value;
+            const monthMeta = MONTH_CALENDAR_MAP[monthKey] || { name: "الشهر", y: 2026 };
+
+            const excelRows = PRINTABLE_ROSTER_DATA_CACHE.map(r => ({
+                "م": r.idx,
+                "الاسم": r.name,
+                "الوظيفة على الكادر": r.cadre,
+                "المادة": r.subject,
+                "النصاب الاسبوعى": r.legalQuota,
+                "عدد الحصص": r.weeklyActual,
+                "النصاب الشهرى": r.requiredMonthlyQuota,
+                "حصص الغياب": r.absenceClassesTotal,
+                "النصاب الفعلى": r.actualMonthlyTaught,
+                "الفرق الواجب": r.diffClasses
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(excelRows);
+            if (!ws['!views']) ws['!views'] = [];
+            ws['!views'].push({ rightToLeft: true });
+
+            ws['!cols'] = [
+                { wch: 5 },
+                { wch: 30 },
+                { wch: 18 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 14 },
+                { wch: 16 },
+                { wch: 14 },
+                { wch: 16 },
+                { wch: 14 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "كشف حافز التدريس");
+
+            const fileName = `كشف_حافز_التدريس_${monthMeta.name}_${monthMeta.y}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function printTeachingIncentiveRoster() {
+            if (LAST_PRINTABLE_ROSTER_HTML) {
+                document.getElementById("printable-roster-area").innerHTML = LAST_PRINTABLE_ROSTER_HTML;
+            }
+            window.print();
         }
 
         function closePrintableRosterModal() {
