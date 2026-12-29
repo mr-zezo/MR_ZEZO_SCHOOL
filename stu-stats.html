@@ -74,23 +74,44 @@
         .ministry-table { 
             width: 100%; 
             border-collapse: collapse; 
-            border: 3.5px solid #000; 
+            border: 3px solid #000; 
             text-align: center; 
-            min-width: 950px; 
+            table-layout: fixed;
+            min-width: 1040px; 
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         
-        /* إعادة ارتفاع الصفوف للوضع الأصلي المريح تماماً */
         .ministry-table th, .ministry-table td { 
             border: 1px solid #000; 
-            padding: 16px 8px;
-            font-size: 13.5px; 
+            padding: 13px 4px;
+            font-size: 13px; 
             font-weight: 800; 
             color: #000; 
-            overflow: hidden; 
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
         }
         
-        .ministry-table thead th { background-color: #f8fafc; border-bottom: 2.5px solid #000; font-size: 13px; font-weight: 900; padding: 12px 4px; }
-        
+        .ministry-table thead th { 
+            background-color: #f8fafc; 
+            border-bottom: 2px solid #000; 
+            font-size: 13px; 
+            font-weight: 900; 
+            padding: 10px 3px; 
+        }
+        .ministry-table thead tr:last-child th { border-bottom: 2.5px solid #000; }
+
+        /* فواصل رأسية واضحة بين المجموعات */
+        .ministry-table thead tr:first-child th { border-left: 2.5px solid #000; }
+        .ministry-table thead tr:last-child th:nth-child(3n) { border-left: 2.5px solid #000; }
+        .ministry-table tbody td:nth-child(1),
+        .ministry-table tbody td:nth-child(2),
+        .ministry-table tbody td:nth-child(5),
+        .ministry-table tbody td:nth-child(8),
+        .ministry-table tbody td:nth-child(11),
+        .ministry-table tbody td:nth-child(14) { border-left: 2.5px solid #000; }
+
         .col-total { background-color: #f1f5f9 !important; font-weight: 900; }
         .row-grand-total { background-color: #e2e8f0 !important; font-weight: 900; border-top: 3px solid #000; }
 
@@ -114,12 +135,14 @@
         /* أمر الطباعة الفعلي (A4 Landscape) */
         @page { size: A4 landscape; margin: 8mm 10mm; }
         @media print { 
-            body { padding: 0 !important; background: white !important; width: 100% !important; } 
+            body { padding: 0 !important; background: white !important; width: 100% !important; display: block !important; } 
             .no-print { display: none !important; } 
+            .app-container { max-width: 100% !important; width: 100% !important; }
             #ministry-view { border: none !important; padding: 0 !important; width: 100% !important; box-shadow: none !important; } 
             #table-scroll-container { overflow: visible !important; } 
-            .ministry-table { font-size: 11pt !important; width: 100% !important; }
-            .ministry-table th, .ministry-table td { padding: 12px 6px !important; }
+            .ministry-table { min-width: 0 !important; width: 100% !important; font-size: 11pt !important; }
+            .ministry-table th, .ministry-table td { padding: 11px 3px !important; font-size: 11pt !important; }
+            .ministry-table thead th { font-size: 10.5pt !important; }
             .signatures-footer { margin-top: 25px !important; page-break-inside: avoid; }
         }
     </style>
@@ -152,7 +175,7 @@
 
         <!-- 2. شريط حالة الكبسولة -->
         <div id="capsule-status" class="no-print card-3d p-2.5 text-xs md:text-sm font-bold text-center bg-white border border-slate-200">
-            ⏳ جاري فحص الكبسولة الإحصائية وقراءة البيانات...
+            ⏳ جاري قراءة بيانات التلاميذ وحساب الميزانية...
         </div>
 
         <!-- 3. شريط اختيار المراحل والأدوات -->
@@ -174,7 +197,10 @@
             </div>
 
             <!-- أزرار الإجراءات -->
-            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+                <button class="btn-3d px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs md:text-sm flex items-center gap-1.5 shadow cursor-pointer" onclick="refreshBudgetData(true)">
+                    <i class="fa-solid fa-arrows-rotate text-yellow-200"></i> تحديث مباشر
+                </button>
                 <button class="btn-3d px-3.5 py-1.5 bg-slate-600 hover:bg-slate-700 text-white rounded-xl font-bold text-xs md:text-sm flex items-center gap-1.5 shadow cursor-pointer" onclick="takeScreenshot()">
                     <i class="fa-solid fa-camera text-slate-200"></i> لقطة شاشة
                 </button>
@@ -203,15 +229,32 @@
 
             <div class="table-responsive-wrapper" id="table-scroll-container">
                 <table class="ministry-table" id="dom-table">
+                    <colgroup>
+                        <col style="width: 16.5%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
+                        <col style="width: 5.5%;">
+                    </colgroup>
                     <thead>
                         <tr>
-                            <th rowspan="2" style="width: 110px;">الصف</th>
-                            <th rowspan="2" style="width: 70px;">عدد الفصول</th>
+                            <th rowspan="2">الصف</th>
+                            <th rowspan="2">الفصول</th>
                             <th colspan="3">مسلم</th>
                             <th colspan="3">مسيحي</th>
                             <th colspan="3">دمج</th>
                             <th colspan="3">جملة التلاميذ</th>
-                            <th rowspan="2" style="width: 65px;">الكثافة</th>
+                            <th rowspan="2">الكثافة</th>
                         </tr>
                         <tr>
                             <th>بنون</th><th>بنات</th><th class="col-total">جملة</th>
@@ -278,7 +321,6 @@
         const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
 
         let CAPSULE = null;
         let activeStage = 'primary';
@@ -286,6 +328,7 @@
 
         const kgGrades = ["KG1", "KG2"];
         const primaryGrades = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+        const allStdGrades = ["KG1", "KG2", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
 
         function toArabicNum(num) {
             if (num === null || num === undefined || num === '') return '٠';
@@ -299,6 +342,20 @@
                 .replace(/أ|إ|آ/g, "ا")
                 .replace(/\s+/g, "")
                 .replace(/الصف/g, "");
+        }
+
+        function isMaleStudent(gender) {
+            if (!gender) return false;
+            const g = String(gender).trim();
+            return g.includes("ذكر") || g.includes("بنين") || g === "1";
+        }
+
+        function isDmjStudent(dmjVal) {
+            if (dmjVal === null || dmjVal === undefined) return false;
+            if (dmjVal === true || dmjVal === 1) return true;
+            const v = String(dmjVal).trim();
+            if (!v || v === "0" || v === "لا" || v === "فارغ" || v === "-") return false;
+            return v.includes("دمج") || v === "نعم" || v === "1" || v.toLowerCase() === "true" || v.toLowerCase() === "yes";
         }
 
         function getGradeData(section, gName) {
@@ -318,11 +375,14 @@
 
         function openLocalDB() {
             return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                const req = indexedDB.open(DB_NAME);
                 req.onsuccess = () => resolve(req.result);
                 req.onerror = () => reject(req.error);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
+                    if (!db.objectStoreNames.contains('students')) {
+                        db.createObjectStore('students', { keyPath: 'internal_key' });
+                    }
                     if (!db.objectStoreNames.contains('system_capsules')) {
                         db.createObjectStore('system_capsules', { keyPath: 'id' });
                     }
@@ -336,6 +396,7 @@
             async getCapsule(id) {
                 if (this.getMode() === 'offline') {
                     const db = await openLocalDB();
+                    if (!db.objectStoreNames.contains('system_capsules')) return null;
                     return new Promise((resolve) => {
                         const tx = db.transaction('system_capsules', 'readonly');
                         const req = tx.objectStore('system_capsules').get(id);
@@ -352,8 +413,159 @@
                     if (error || !data) return null;
                     return data.data;
                 }
+            },
+
+            async getAllStudents() {
+                if (this.getMode() === 'offline') {
+                    const db = await openLocalDB();
+                    if (!db.objectStoreNames.contains('students')) return [];
+                    return new Promise((resolve) => {
+                        const tx = db.transaction('students', 'readonly');
+                        const req = tx.objectStore('students').getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => resolve([]);
+                    });
+                } else {
+                    let allData = [];
+                    let start = 0;
+                    const step = 1000;
+                    let hasMore = true;
+                    while (hasMore) {
+                        const { data, error } = await sbClient.from('students').select('*').range(start, start + step - 1);
+                        if (error) throw error;
+                        if (!data || data.length === 0) break;
+                        allData = allData.concat(data);
+                        start += step;
+                        if (data.length < step) hasMore = false;
+                    }
+                    return allData;
+                }
             }
         };
+
+        // حساب الميزانية مباشرة من قاعدة التلاميذ شاملة الدمج (بنين/بنات)
+        function computeCapsuleFromStudents(snap) {
+            let capsule = { general: {}, gradesBreakdown: {} };
+            allStdGrades.forEach(g => {
+                capsule.general[g] = { mb:0, mg:0, cb:0, cg:0, db:0, dg:0, tb:0, tg:0, cSet: new Set() };
+                capsule.gradesBreakdown[g] = { tb:0, tg:0, mb:0, mg:0, cb:0, cg:0, mon:0, baq:0, dmj:0, trans:0, cls:{} };
+            });
+            let grand = { mb:0, mg:0, cb:0, cg:0, db:0, dg:0, tb:0, tg:0, cSet: new Set() };
+
+            snap.forEach(s => {
+                const tType = String(s.transfer_type || "").trim();
+                const rawG = String(s.grade || "").trim();
+                if (tType === "محول من" || rawG === "خريج") return;
+
+                const rawGUp = rawG.toUpperCase();
+                let g = null;
+                if (rawGUp.includes("KG1") || rawGUp.includes("كيجي 1") || rawGUp === "KG 1") g = "KG1";
+                else if (rawGUp.includes("KG2") || rawGUp.includes("كيجي 2") || rawGUp === "KG 2") g = "KG2";
+                else if (rawG.includes("1") || rawG.includes("الاول") || rawG.includes("الأول")) g = "الأول";
+                else if (rawG.includes("2") || rawG.includes("الثاني") || rawG.includes("الثانى")) g = "الثاني";
+                else if (rawG.includes("3") || rawG.includes("الثالث")) g = "الثالث";
+                else if (rawG.includes("4") || rawG.includes("الرابع")) g = "الرابع";
+                else if (rawG.includes("5") || rawG.includes("الخامس")) g = "الخامس";
+                else if (rawG.includes("6") || rawG.includes("السادس")) g = "السادس";
+
+                if (!g || !capsule.general[g]) return;
+
+                const isB = isMaleStudent(s.gender);
+                const isM = String(s.religion || "").includes("مسلم");
+                const isD = isDmjStudent(s.dmj);
+                const clsName = String(s.class || "").trim() || "بدون";
+                const statusStr = String(s.status || "").trim();
+
+                if (s.class && String(s.class).trim() !== "") {
+                    capsule.general[g].cSet.add(String(s.class).trim());
+                    grand.cSet.add(g + String(s.class).trim());
+                }
+
+                if (isB) {
+                    capsule.general[g].tb++; grand.tb++;
+                    if (isM) { capsule.general[g].mb++; grand.mb++; } else { capsule.general[g].cb++; grand.cb++; }
+                    if (isD) { capsule.general[g].db++; grand.db++; }
+                } else {
+                    capsule.general[g].tg++; grand.tg++;
+                    if (isM) { capsule.general[g].mg++; grand.mg++; } else { capsule.general[g].cg++; grand.cg++; }
+                    if (isD) { capsule.general[g].dg++; grand.dg++; }
+                }
+
+                let gb = capsule.gradesBreakdown[g];
+                if (isB) gb.tb++; else gb.tg++;
+                if (isM) { if (isB) gb.mb++; else gb.mg++; } else { if (isB) gb.cb++; else gb.cg++; }
+                if (statusStr.includes("منقول")) gb.mon++;
+                else if (statusStr.includes("باقي") || statusStr.includes("باق")) gb.baq++;
+                if (isD) gb.dmj++;
+                if (tType === "محول إلى") gb.trans++;
+
+                if (!gb.cls[clsName]) gb.cls[clsName] = { b: 0, g: 0 };
+                if (isB) gb.cls[clsName].b++; else gb.cls[clsName].g++;
+            });
+
+            allStdGrades.forEach(g => {
+                capsule.general[g].cCount = capsule.general[g].cSet.size;
+                delete capsule.general[g].cSet;
+            });
+            grand.cCount = grand.cSet.size;
+            delete grand.cSet;
+            capsule.general["إجمالي"] = grand;
+
+            return capsule;
+        }
+
+        async function refreshBudgetData(isManual = false) {
+            const mode = ZezoEngine.getMode();
+            const banner = document.getElementById("capsule-status");
+            if (isManual) {
+                banner.innerHTML = "⏳ جاري سحب أحدث بيانات من قاعدة التلاميذ...";
+                banner.style.background = "#eff6ff";
+                banner.style.color = "#1e3a8a";
+            }
+
+            try {
+                const studentsList = await ZezoEngine.getAllStudents();
+                let sourceLabel = "";
+
+                if (studentsList && studentsList.length > 0) {
+                    CAPSULE = computeCapsuleFromStudents(studentsList);
+                    sourceLabel = "مباشرة من قاعدة التلاميذ";
+                } else {
+                    const data = await ZezoEngine.getCapsule("stats_2026");
+                    if (!data) {
+                        banner.innerHTML = "⚠️ لا توجد بيانات تلاميذ أو كبسولة معتمدة حالياً!";
+                        banner.style.background = "#fffbeb";
+                        banner.style.color = "#b45309";
+                        banner.style.borderColor = "#fcd34d";
+                        return;
+                    }
+                    CAPSULE = data;
+                    sourceLabel = "من الكبسولة المعتمدة";
+                }
+
+                const grandObj = CAPSULE.general && CAPSULE.general["إجمالي"] ? CAPSULE.general["إجمالي"] : {};
+                const tot = (grandObj.tb || 0) + (grandObj.tg || 0);
+                const totDmj = (grandObj.db || 0) + (grandObj.dg || 0);
+
+                banner.innerHTML = `✅ تم تحميل البيانات (${sourceLabel}) وفق النمط [${mode}] | إجمالي قوة المدرسة: <b>${toArabicNum(tot)}</b> تلميذ | إجمالي الدمج: <b style="color:#be123c;">${toArabicNum(totDmj)}</b>`;
+                banner.style.background = "#f0fdf4";
+                banner.style.color = "#15803d";
+                banner.style.borderColor = "#86efac";
+
+                if (activeGrade) {
+                    const activeBtn = document.querySelector('.btn-grade.active');
+                    renderGradeCards(activeGrade, activeBtn);
+                } else {
+                    const activeBtn = document.querySelector('.btn-grade.active');
+                    renderStageReport(activeStage, activeBtn);
+                }
+            } catch (err) {
+                console.error("خطأ في جلب البيانات:", err);
+                banner.innerHTML = "❌ حدث خطأ أثناء قراءة البيانات: " + (err.message || err);
+                banner.style.background = "#fef2f2";
+                banner.style.color = "#b91c1c";
+            }
+        }
 
         window.addEventListener('DOMContentLoaded', async () => {
             const mode = ZezoEngine.getMode();
@@ -366,33 +578,7 @@
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';
             }
 
-            const banner = document.getElementById("capsule-status");
-            try {
-                const data = await ZezoEngine.getCapsule("stats_2026");
-
-                if (!data) {
-                    banner.innerHTML = "⚠️ الكبسولة غير متوفرة حالياً أو لم يتم اعتمادها بعد! اذهب لشاشة بيانات التلاميذ واضغط زر (اعتماد إحصاء)."; 
-                    banner.style.background = "#fffbeb"; 
-                    banner.style.color = "#b45309"; 
-                    banner.style.borderColor = "#fcd34d";
-                    return;
-                }
-
-                CAPSULE = data; 
-                const tot = CAPSULE.general && CAPSULE.general["إجمالي"] ? (CAPSULE.general["إجمالي"].tb + CAPSULE.general["إجمالي"].tg) : 0;
-                
-                banner.innerHTML = `✅ تم تحميل الكبسولة المعتمدة بنجاح وفق النمط [${mode}] | إجمالي قوة المدرسة: <b>${toArabicNum(tot)}</b> تلميذ`;
-                banner.style.background = "#f0fdf4"; 
-                banner.style.color = "#15803d";
-                banner.style.borderColor = "#86efac";
-                
-                renderStageReport('primary', document.querySelector('.btn-grade.active'));
-            } catch (err) {
-                console.error("خطأ في جلب الكبسولة:", err);
-                banner.innerHTML = "❌ حدث خطأ أثناء قراءة الكبسولة الإحصائية."; 
-                banner.style.background = "#fef2f2"; 
-                banner.style.color = "#b91c1c";
-            }
+            await refreshBudgetData(false);
         });
 
         function switchTab(b) { 
@@ -445,7 +631,6 @@
                 }
             });
 
-            // طباعة صف الإجمالي الخاص بالمرحلة المحددة فقط
             drawMRow(tb, footerText, stageTotal.cCount, stageTotal, "row-grand-total");
         }
 
@@ -461,7 +646,7 @@
                 <td>${toArabicNum(st.mb)}</td><td>${toArabicNum(st.mg)}</td><td class="col-total">${toArabicNum((st.mb || 0) + (st.mg || 0))}</td>
                 <td>${toArabicNum(st.cb)}</td><td>${toArabicNum(st.cg)}</td><td class="col-total">${toArabicNum((st.cb || 0) + (st.cg || 0))}</td>
                 <td>${toArabicNum(st.db)}</td><td>${toArabicNum(st.dg)}</td><td class="col-total">${toArabicNum((st.db || 0) + (st.dg || 0))}</td>
-                <td>${toArabicNum(st.tb)}</td><td>${toArabicNum(st.tg)}</td><td class="col-total" style="background:#cbd5e1">${toArabicNum(tot)}</td>
+                <td>${toArabicNum(st.tb)}</td><td>${toArabicNum(st.tg)}</td><td class="col-total" style="background:#cbd5e1 !important">${toArabicNum(tot)}</td>
                 <td style="color:#be123c; font-weight:900;">${toArabicNum(dns)}</td>
             `;
             tb.appendChild(tr);
@@ -474,7 +659,7 @@
             const st = getGradeData(CAPSULE.gradesBreakdown, gName);
             
             if (!st) {
-                alert(`لا توجد بيانات مسجلة لـ ( ${gName} ) في الكبسولة الحالية. يرجى الضغط على زر (اعتماد إحصاء) من شاشة بيانات التلاميذ.`);
+                alert(`لا توجد بيانات مسجلة لـ ( ${gName} ) حالياً.`);
                 return;
             }
 
@@ -528,15 +713,13 @@
             let targetEl = null;
             let fileName = "ميزانية_المدرسة";
             let wrapper = document.getElementById('table-scroll-container');
+            let isMinistry = document.getElementById("ministry-view").style.display !== "none";
 
-            if (document.getElementById("ministry-view").style.display !== "none") {
+            if (isMinistry) {
                 targetEl = document.getElementById("ministry-view");
                 fileName = activeStage === 'primary' ? "ميزانية_المرحلة_الابتدائية" : "ميزانية_رياض_الأطفال";
-                
-                if(wrapper) wrapper.style.overflow = 'visible';
-                targetEl.style.width = 'max-content'; 
-                targetEl.style.minWidth = '100%';
-
+                if (wrapper) wrapper.style.overflow = 'visible';
+                targetEl.style.width = '1120px';
             } else if (document.getElementById("modern-cards-view").style.display !== "none") {
                 targetEl = document.getElementById("modern-cards-view");
                 fileName = `إحصاء_الصف_${activeGrade || 'المحدد'}`;
@@ -549,10 +732,9 @@
 
             setTimeout(() => {
                 html2canvas(targetEl, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(canvas => {
-                    if (document.getElementById("ministry-view").style.display !== "none") {
-                        if(wrapper) wrapper.style.overflow = 'auto';
+                    if (isMinistry) {
+                        if (wrapper) wrapper.style.overflow = 'auto';
                         targetEl.style.width = '100%';
-                        targetEl.style.minWidth = '0';
                     }
 
                     let link = document.createElement('a');
@@ -562,10 +744,9 @@
                 }).catch(err => {
                     console.error(err);
                     alert("حدث خطأ أثناء التقاط الصورة.");
-                    if (document.getElementById("ministry-view").style.display !== "none") {
-                        if(wrapper) wrapper.style.overflow = 'auto';
+                    if (isMinistry) {
+                        if (wrapper) wrapper.style.overflow = 'auto';
                         targetEl.style.width = '100%';
-                        targetEl.style.minWidth = '0';
                     }
                 });
             }, 150);
