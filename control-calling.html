@@ -176,7 +176,8 @@
             padding: var(--t-pad-y) var(--t-pad-x);
             background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
             border: 1px solid #ccc; margin-bottom: 20px;
-            overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            overflow: hidden; box-sizing: border-box;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
         }
         .tickets-grid {
             position: relative;
@@ -186,7 +187,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: repeat(4, minmax(0, 1fr));
         }
-        /* معايرة تطابق الظهر مع الوجه بدون ترحيل */
+        /* معايرة تطابق الظهر مع الوجه بدقة */
         .a4-page.is-back-page .tickets-grid {
             transform: translate(var(--t-back-dx), var(--t-back-dy));
         }
@@ -203,11 +204,26 @@
         .a4-page.hide-cut-lines .cut-v,
         .a4-page.hide-cut-lines .cut-h { display: none !important; }
 
-        .ticket-cell { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: var(--t-cell-pad); box-sizing: border-box; }
-        .ticket-box { width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+        .ticket-cell {
+            width: 100%; height: 100%; min-width: 0; min-height: 0;
+            padding: var(--t-cell-pad); box-sizing: border-box; overflow: hidden;
+        }
+        /* الصندوق الموحد للوجه والظهر: يرسم الحد الخارجي بدقة متطابقة تماماً */
+        .ticket-box {
+            display: block;
+            width: 100%; height: 100%; min-width: 0; min-height: 0;
+            box-sizing: border-box;
+            border: var(--t-outer-bw) solid #000;
+            background: #fff;
+            overflow: hidden;
+        }
         
-        /* ربط الإطارين (التيكت والجدول) بنفس الصندوق والسمك */
-        .ticket-table { width: 100%; height: 100%; border-collapse: collapse; border: var(--t-outer-bw) solid #000; text-align: center; font-weight: 900; color: #000; table-layout: fixed; }
+        /* الجدول الداخلي يرث أبعاد الصندوق دون زيادة أي بيكسل في الحدود الخارجية */
+        .ticket-table {
+            width: 100%; height: 100%;
+            border-collapse: collapse; border-style: hidden;
+            text-align: center; font-weight: 900; color: #000; table-layout: fixed;
+        }
         .ticket-table td { border: var(--t-inner-bw) solid #000; padding: 1px 3px; vertical-align: middle; font-size: var(--t-font-top); overflow: hidden; line-height: 1.15; }
         .t-row-top-1 { height: var(--t-r1); }
         .t-row-top-2 { height: var(--t-r2); }
@@ -215,13 +231,26 @@
         .t-row-seat  { height: var(--t-r4); }
         .t-row-loc   { height: var(--t-r5); }
         .ticket-table .t-label { background-color: #f2f2f2; font-size: var(--t-font-lbl) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .ticket-table .t-top-val { font-size: var(--t-font-top) !important; }
-        .ticket-table .t-name { text-align: right; padding-right: 8px; padding-left: 6px; font-size: var(--t-font-name) !important; line-height: 1.15; word-break: break-word; }
+        .ticket-table .t-top-val { font-size: var(--t-font-top) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ticket-table .t-name { text-align: right; padding-right: 8px; padding-left: 6px; font-size: var(--t-font-name) !important; line-height: 1.15; }
         .ticket-table .t-num { font-family: Arial, sans-serif; font-size: var(--t-font-num) !important; font-weight: 900; }
         .ticket-table .ticket-loc-cell { font-size: var(--t-font-loc) !important; line-height: 1.15; padding: 1px 4px; }
 
+        /* منع تمدد النص داخل الخلايا للحفاظ على تطابق حدود الجدولين */
+        .t-name-clamp, .t-loc-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
         /* تنسيق جدول الامتحانات في ظهر التيكت */
-        .schedule-table { width: 100%; height: 100%; border-collapse: collapse; border: var(--t-outer-bw) solid #000; text-align: center; color: #000; table-layout: fixed; }
+        .schedule-table {
+            width: 100%; height: 100%;
+            border-collapse: collapse; border-style: hidden;
+            text-align: center; color: #000; table-layout: fixed;
+        }
         .schedule-table th { background: #f2f2f2; font-size: var(--s-font-head); font-weight: 900; border: var(--t-inner-bw) solid #000; padding: 1px 2px; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .schedule-table td { font-weight: 900; border: var(--t-inner-bw) solid #000; padding: 1px 2px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .sch-title-row { height: var(--s-r-title); background: #e2e8f0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -298,7 +327,8 @@
 
         /* ================= إعدادات الطباعة ================= */
         @media print {
-            body { display: block !important; min-height: auto !important; background: white !important; padding: 0 !important; margin: 0 !important; }
+            html, body { display: block !important; min-height: auto !important; background: white !important; padding: 0 !important; margin: 0 !important; }
+            body.mode-tickets { width: 210mm !important; }
             .no-print { display: none !important; }
             .app-container { max-width: 100% !important; width: 100% !important; }
             #print-area { display: block !important; width: 100% !important; gap: 0 !important; }
@@ -314,9 +344,20 @@
 
             .calling-wrapper, .tickets-workspace, .tickets-wrapper, .rased-wrapper { display: block !important; gap: 0; }
             
-            .calling-a4-page, .a4-page, .rased-a4-page {
+            .calling-a4-page, .rased-a4-page {
                 box-shadow: none !important; border: none !important; margin: 0 auto !important;
-                page-break-after: always; break-after: page;
+                page-break-after: always; break-after: page; break-inside: avoid;
+            }
+            /* توسيط صفحة التيكتات رأسياً وأفقياً على ورقة A4 لضمان تطابق الوجه والظهر */
+            .a4-page {
+                box-shadow: none !important; border: none !important;
+                width: 210mm !important;
+                height: var(--t-page-h) !important;
+                margin-top: max(0mm, calc((297mm - var(--t-page-h)) / 2)) !important;
+                margin-bottom: 0 !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
+                page-break-after: always; break-after: page; break-inside: avoid;
             }
             .calling-a4-page:last-child, .a4-page:last-child, .rased-a4-page:last-child {
                 page-break-after: auto; break-after: auto;
@@ -668,6 +709,10 @@
                             مقاس التكت: 101.0 × 71.8 مم
                         </span>
                     </div>
+                    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5 mb-2.5 text-[11px] font-bold leading-relaxed">
+                        <i class="fa-solid fa-circle-info text-amber-600"></i>
+                        لضمان انطباق حد الجدول خلف حد التكت بنسبة ١٠٠٪: في نافذة الطباعة اختر الورق <b>A4</b>، والهوامش <b>بلا (None)</b>، والمقياس <b>١٠٠٪ (الحجم الفعلي)</b>، وإذا لاحظت إزاحة ميكانيكية بسيطة من الطابعة استخدم شريط معايرة الظهر أدناه.
+                    </div>
                     <div class="cfg-grid">
                         <div class="cfg-item"><label>هامش الورقة أعلى/أسفل <span><b id="lbl_t_pad_y">4mm</b></span></label><input type="range" id="rng_t_pad_y" min="0" max="15" step="0.5" value="4" oninput="onTicketSliderChange()"></div>
                         <div class="cfg-item"><label>هامش الورقة يمين/يسار <span><b id="lbl_t_pad_x">4mm</b></span></label><input type="range" id="rng_t_pad_x" min="0" max="15" step="0.5" value="4" oninput="onTicketSliderChange()"></div>
@@ -675,14 +720,21 @@
                         <div class="cfg-item"><label>ارتفاع صفحة الطباعة (A4) <span><b id="lbl_t_page_h">295mm</b></span></label><input type="range" id="rng_t_page_h" min="285" max="297" step="0.5" value="295" oninput="onTicketSliderChange()"></div>
                         <div class="cfg-item"><label>سمك الإطار الخارجي <span><b id="lbl_t_outer_bw">2px</b></span></label><input type="range" id="rng_t_outer_bw" min="1" max="4" step="0.5" value="2" oninput="onTicketSliderChange()"></div>
                         <div class="cfg-item"><label>سمك الخطوط الداخلية <span><b id="lbl_t_inner_bw">1.5px</b></span></label><input type="range" id="rng_t_inner_bw" min="0.5" max="3" step="0.5" value="1.5" oninput="onTicketSliderChange()"></div>
-                        <div class="cfg-item"><label>معايرة إزاحة الظهر أفقياً <span><b id="lbl_t_back_dx">0mm</b></span></label><input type="range" id="rng_t_back_dx" min="-5" max="5" step="0.5" value="0" oninput="onTicketSliderChange()"></div>
-                        <div class="cfg-item"><label>معايرة إزاحة الظهر رأسياً <span><b id="lbl_t_back_dy">0mm</b></span></label><input type="range" id="rng_t_back_dy" min="-5" max="5" step="0.5" value="0" oninput="onTicketSliderChange()"></div>
+                        <div class="cfg-item"><label>معايرة إزاحة الظهر أفقياً <span><b id="lbl_t_back_dx">0mm</b></span></label><input type="range" id="rng_t_back_dx" min="-10" max="10" step="0.2" value="0" oninput="onTicketSliderChange()"></div>
+                        <div class="cfg-item"><label>معايرة إزاحة الظهر رأسياً <span><b id="lbl_t_back_dy">0mm</b></span></label><input type="range" id="rng_t_back_dy" min="-10" max="10" step="0.2" value="0" oninput="onTicketSliderChange()"></div>
                     </div>
-                    <div class="mt-2 pt-2 border-t border-slate-100">
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-black text-slate-700">
                             <input type="checkbox" id="chk_t_show_cut" checked class="w-4 h-4 accent-[#0f2b48]" onchange="onTicketSliderChange()">
                             إظهار خطوط التنقيط للقص حول التكتات والجداول
                         </label>
+                        <div class="flex items-center gap-2">
+                            <label for="sel_t_flip_mode" class="text-xs font-black text-slate-700">اتجاه قلب الورقة (وش وظهر):</label>
+                            <select id="sel_t_flip_mode" class="p-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none" onchange="onTicketSliderChange()">
+                                <option value="long">قلب جانبي / دوبلكس أوتوماتيك (Long Edge)</option>
+                                <option value="short">قلب رأسي من أعلى لأسفل (Short Edge)</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -855,6 +907,7 @@
             padY: 4, padX: 4, cellPad: 1.5, pageH: 295,
             outerBw: 2, innerBw: 1.5, backDx: 0, backDy: 0,
             showCutLines: true,
+            flipMode: 'long',
             tc1: 20, tc2: 30, tc3: 22, tc4: 28,
             tr1: 14, tr2: 15, tr3: 31, tr4: 24, tr5: 16,
             tfLbl: 13, tfTop: 17, tfName: 16, tfNum: 23, tfLoc: 13.5,
@@ -1021,11 +1074,16 @@
             const cutChk = document.getElementById('chk_t_show_cut');
             if (cutChk) cutChk.checked = !!TICKET_CFG.showCutLines;
 
+            const flipSel = document.getElementById('sel_t_flip_mode');
+            if (flipSel) flipSel.value = TICKET_CFG.flipMode || 'long';
+
             const srRowLbl = document.getElementById('lbl_s_r_row');
             if (srRowLbl) srRowLbl.innerText = norm.srRow + '%';
         }
 
         function onTicketSliderChange() {
+            const prevFlipMode = TICKET_CFG.flipMode;
+
             TICKET_CFG.padY         = parseFloat(document.getElementById('rng_t_pad_y').value);
             TICKET_CFG.padX         = parseFloat(document.getElementById('rng_t_pad_x').value);
             TICKET_CFG.cellPad      = parseFloat(document.getElementById('rng_t_cell_pad').value);
@@ -1035,6 +1093,7 @@
             TICKET_CFG.backDx       = parseFloat(document.getElementById('rng_t_back_dx').value);
             TICKET_CFG.backDy       = parseFloat(document.getElementById('rng_t_back_dy').value);
             TICKET_CFG.showCutLines = document.getElementById('chk_t_show_cut').checked;
+            TICKET_CFG.flipMode     = document.getElementById('sel_t_flip_mode').value || 'long';
 
             TICKET_CFG.tc1 = parseFloat(document.getElementById('rng_t_c1').value);
             TICKET_CFG.tc2 = parseFloat(document.getElementById('rng_t_c2').value);
@@ -1070,6 +1129,10 @@
             syncTicketSlidersFromConfig();
             applyTicketSettingsToDOM();
             localStorage.setItem('control_ticket_settings', JSON.stringify(TICKET_CFG));
+
+            if (prevFlipMode !== TICKET_CFG.flipMode && hasTicketsGenerated) {
+                generateTickets();
+            }
         }
 
         async function saveTicketSettings() {
@@ -1104,6 +1167,7 @@
             localStorage.removeItem('control_ticket_settings');
             syncTicketSlidersFromConfig();
             applyTicketSettingsToDOM();
+            if (hasTicketsGenerated) generateTickets();
             Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'تمت استعادة مقاسات التكت والجدول الافتراضية', timer: 1300, showConfirmButton: false });
         }
 
@@ -1544,8 +1608,8 @@
             statusLbl.innerText = "يوجد تعديل — اضغط حفظ أماكن اللجان لتثبيته";
             statusLbl.className = "text-[10.5px] font-black text-center text-amber-700";
 
-            document.querySelectorAll(`.ticket-loc-cell[data-comm="${cNum}"]`).forEach(td => {
-                td.innerText = val;
+            document.querySelectorAll(`.ticket-loc-cell[data-comm="${cNum}"] .t-loc-clamp`).forEach(el => {
+                el.innerText = val;
             });
         }
 
@@ -1778,6 +1842,10 @@
                         ? locInputsMap[rawCommNum]
                         : (currentCommLocations[rawCommNum] || '');
 
+                    const nameScaleStyle = studentName.length > 34
+                        ? 'font-size: calc(var(--t-font-name) * 0.8) !important;'
+                        : (studentName.length > 26 ? 'font-size: calc(var(--t-font-name) * 0.9) !important;' : '');
+
                     const cellHtml = `
                         <div class="ticket-cell">
                             <div class="ticket-box">
@@ -1798,7 +1866,7 @@
                                     </tr>
                                     <tr class="t-row-name">
                                         <td class="t-label">الاسم</td>
-                                        <td colspan="3" class="t-name">${studentName}</td>
+                                        <td colspan="3" class="t-name" style="${nameScaleStyle}"><div class="t-name-clamp">${studentName}</div></td>
                                     </tr>
                                     <tr class="t-row-seat">
                                         <td class="t-label">رقم الجلوس</td>
@@ -1808,7 +1876,7 @@
                                     </tr>
                                     <tr class="t-row-loc">
                                         <td class="t-label">مكان اللجنة</td>
-                                        <td colspan="3" class="ticket-loc-cell" data-comm="${rawCommNum}">${studentLocation}</td>
+                                        <td colspan="3" class="ticket-loc-cell" data-comm="${rawCommNum}"><div class="t-loc-clamp">${studentLocation}</div></td>
                                     </tr>
                                 </table>
                             </div>
@@ -1828,27 +1896,46 @@
                     <div class="cut-h" style="bottom: 0;"></div>
                 `;
                 const hideCutCls = TICKET_CFG.showCutLines ? '' : ' hide-cut-lines';
+                const emptyCellHtml = `<div class="ticket-cell"></div>`;
+                const flipMode = TICKET_CFG.flipMode || 'long';
 
                 let finalHtml = '';
                 // تجميع كل 8 تيكتات في صفحة
                 for (let i = 0; i < ticketCells.length; i += 8) {
                     const pageTickets = ticketCells.slice(i, i + 8);
+                    const count = pageTickets.length;
+
+                    // إكمال خلايا الوجه لـ 8 خلايا لتثبيت شبكة 2×4 بدقة
+                    let frontCellsHtml = pageTickets.join('');
+                    for (let k = count; k < 8; k++) {
+                        frontCellsHtml += emptyCellHtml;
+                    }
                     
                     // صفحة التيكتات (الوجه)
-                    finalHtml += `<div class="a4-page${hideCutCls}"><div class="tickets-grid">${cutGuidesHtml}${pageTickets.join('')}</div></div>`;
+                    finalHtml += `<div class="a4-page${hideCutCls}"><div class="tickets-grid">${cutGuidesHtml}${frontCellsHtml}</div></div>`;
 
-                    // صفحة الجداول (الظهر)
+                    // صفحة الجداول (الظهر) - مطابقة تامة لخانات الوجه حسب اتجاه القلب
                     if (printSchedule) {
                         const scheduleHtml = buildScheduleBackHTML(grade, term);
                         let backCellsHtml = '';
-                        for (let j = 0; j < pageTickets.length; j += 2) {
-                            if (j + 1 < pageTickets.length) {
-                                backCellsHtml += scheduleHtml + scheduleHtml;
+
+                        for (let r = 0; r < 4; r++) {
+                            if (flipMode === 'short') {
+                                // القلب الرأسي: الصف العلوي في الوجه يقابل الصف السفلي في الظهر، واليمين يبقى يميناً
+                                const fr = 3 - r;
+                                const rightHasTicket = (2 * fr) < count;
+                                const leftHasTicket  = (2 * fr + 1) < count;
+                                backCellsHtml += (rightHasTicket ? scheduleHtml : emptyCellHtml)
+                                               + (leftHasTicket  ? scheduleHtml : emptyCellHtml);
                             } else {
-                                // عند وجود تيكت مفرد على اليمين في الوجه، يوضع جدوله على اليسار في الظهر ليتطابق عند قلب الورقة
-                                backCellsHtml += `<div class="ticket-cell"></div>` + scheduleHtml;
+                                // القلب الجانبي / الدوبلكس الأوتوماتيك: نفس الصف، واليمين في الوجه يصبح يساراً في الظهر
+                                const rightHasTicket = (2 * r + 1) < count;
+                                const leftHasTicket  = (2 * r) < count;
+                                backCellsHtml += (rightHasTicket ? scheduleHtml : emptyCellHtml)
+                                               + (leftHasTicket  ? scheduleHtml : emptyCellHtml);
                             }
                         }
+
                         finalHtml += `<div class="a4-page is-back-page${hideCutCls}"><div class="tickets-grid">${cutGuidesHtml}${backCellsHtml}</div></div>`;
                     }
                 }
