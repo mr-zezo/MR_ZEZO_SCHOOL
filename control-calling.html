@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>كشوف المناداة والتيكتات وشيت الرصد - كنترول مستر زيزو</title>
+    <title>كشوف المناداة والتيكتات وشيت الرصد - منظومة مستر زيزو</title>
     
-    <!-- خط Cairo والأيقونات الرسمية -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- خط Cairo وخط الرقعة للتوقيع اليدوي والأيقونات الرسمية -->
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Tailwind CSS -->
@@ -153,7 +153,11 @@
         .c-col-seat { width: 42px; font-size: 12px; }
         .c-col-rel { width: 42px; font-size: 11px; }
         .c-col-dmj { width: 32px; font-size: 10.5px; }
-        .c-footer { margin-top: auto; padding-top: 2mm; text-align: center; font-weight: 900; font-size: 12.5px; color: #000; flex-shrink: 0; line-height: 1.3; }
+        .c-footer {
+            margin-top: auto; padding-top: 2mm;
+            display: flex; justify-content: space-between; align-items: center; gap: 4px;
+            font-weight: 900; font-size: 11px; color: #000; flex-shrink: 0; line-height: 1.25;
+        }
 
         /* ---------- 2. تيكت أرقام الجلوس وجدول الامتحانات ---------- */
         .tickets-workspace { display: none; width: 100%; gap: 16px; align-items: flex-start; }
@@ -187,12 +191,10 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: repeat(4, minmax(0, 1fr));
         }
-        /* معايرة تطابق الظهر مع الوجه بدقة */
         .a4-page.is-back-page .tickets-grid {
             transform: translate(var(--t-back-dx), var(--t-back-dy));
         }
 
-        /* خطوط التنقيط للقص - تنضبط تلقائياً مع أي هامش بنسبة 100% */
         .cut-v {
             position: absolute; top: 0; bottom: 0; width: 0;
             border-left: 1px dashed #64748b; pointer-events: none; z-index: 10;
@@ -242,7 +244,6 @@
             word-break: break-word;
         }
 
-        /* تنسيق جدول الامتحانات في ظهر التيكت */
         .schedule-table {
             width: 100%; height: 100%;
             border-collapse: collapse; border-style: hidden;
@@ -288,12 +289,12 @@
         .r-col-seat-td { font-size: var(--r-font-nums) !important; }
         .r-col-sec-td  { font-family: Arial, sans-serif; font-size: var(--r-font-nums) !important; font-weight: 900; }
 
-        /* ---------- 4. كشف رصد اختبار الدين والتكنولوجيا (A4 عمودي: ١-٢٥ يمين + مسافة + ٢٦-باقي الفصل يسار) ---------- */
+        /* ---------- 4. كشف رصد اختبار الدين والتكنولوجيا ---------- */
         .reli-wrapper { display: none; flex-direction: column; gap: 20px; align-items: center; width: 100%; }
         .reli-a4-page {
             width: 210mm; height: 296mm; background: white; padding: 10mm 8mm;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #cbd5e1;
-            display: grid; grid-template-columns: 1fr 10mm 1fr; align-items: start;
+            display: grid; grid-template-columns: 1fr 10mm 1fr; align-items: stretch;
             position: relative; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact;
         }
         .reli-gap { width: 100%; height: 100%; position: relative; }
@@ -301,11 +302,11 @@
             content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
             border-left: 1px dashed #94a3b8; transform: translateX(-50%); pointer-events: none;
         }
-        .reli-half { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+        .reli-half { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; }
         .reli-head-table {
             width: 100%; border-collapse: collapse; border: 2px solid #000;
             text-align: center; font-weight: 900; color: #000; table-layout: fixed;
-            margin-bottom: 2mm;
+            margin-bottom: 2mm; flex-shrink: 0;
         }
         .reli-head-table td {
             border: 1.5px solid #000; padding: 2px 4px; font-size: 12px;
@@ -323,13 +324,217 @@
         .reli-table td {
             border: 1.25px solid #000; padding: 1px 3px;
             font-size: var(--reli-font-size, 12px);
-            height: var(--reli-row-h, 9.8mm);
+            height: var(--reli-row-h, 9.4mm);
             vertical-align: middle; overflow: hidden;
         }
         .reli-col-m { width: 8mm; font-size: 11.5px; }
         .reli-col-name { text-align: right !important; padding-right: 5px !important; white-space: nowrap; text-overflow: ellipsis; }
         .reli-col-score-single { width: 22mm; }
         .reli-col-score-dual { width: 17mm; }
+        .reli-footer {
+            margin-top: auto; padding-top: 2mm;
+            display: flex; justify-content: space-between; align-items: center; gap: 4px;
+            font-size: 11px; font-weight: 900; color: #000; flex-shrink: 0;
+        }
+
+        /* ---------- 5. ميزانية الصف + غلاف الميزانية (هامش علوي 1.5 سم للتدبيس وتظليل رمادي بدرجاته) ---------- */
+        .budget-wrapper { display: none; flex-direction: column; gap: 20px; align-items: center; width: 100%; }
+
+        /* صفحة غلاف الميزانية */
+        .budget-cover-page {
+            width: 210mm; height: 296mm; background: white; padding: 15mm 10mm 9mm 10mm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #cbd5e1;
+            position: relative; overflow: hidden;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-frame {
+            width: 100%; height: 100%;
+            border: 3.5px double #000;
+            padding: 3px;
+            display: flex; flex-direction: column;
+        }
+        .b-cover-inner {
+            width: 100%; height: 100%;
+            border: 1.5px solid #404040;
+            padding: 6mm 7mm;
+            display: flex; flex-direction: column; justify-content: space-between;
+            background: #ffffff;
+        }
+        .b-cover-top-meta {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            font-size: 13.5px; font-weight: 900; color: #000;
+            border-bottom: 2px solid #9ca3af; padding-bottom: 2.5mm;
+        }
+        .b-cover-hero {
+            text-align: center; padding: 4mm 6mm;
+            background: #f3f4f6;
+            border: 2px solid #000; border-radius: 8px;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-school-hero {
+            font-size: 16px; font-weight: 900; color: #000; margin-bottom: 2px;
+        }
+        .b-cover-title {
+            font-size: 29px; font-weight: 900; color: #000;
+            line-height: 1.25; letter-spacing: 0.3px;
+        }
+        .b-cover-sub {
+            font-size: 16.5px; font-weight: 900; color: #000; margin-top: 2px;
+        }
+        .b-cover-badge {
+            display: inline-block; margin-top: 2.5mm;
+            background: #e5e7eb; color: #000; border: 1.5px solid #000;
+            padding: 1.2mm 7mm; border-radius: 20px;
+            font-size: 13.5px; font-weight: 900;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-cards {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm;
+        }
+        .b-cover-card {
+            border: 2px solid #000; border-radius: 6px;
+            text-align: center; overflow: hidden; background: #fff;
+        }
+        .b-cover-card-head {
+            background: #e5e7eb; color: #000; font-size: 12px; font-weight: 900;
+            border-bottom: 1.5px solid #000;
+            padding: 1.8mm 2px; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-card-val {
+            font-size: 26px; font-weight: 900; color: #000;
+            padding: 2.2mm 2px; line-height: 1.1;
+        }
+        .b-cover-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; color: #000; font-weight: 900; table-layout: fixed;
+        }
+        .b-cover-table th {
+            background: #e5e7eb; border: 1.5px solid #000; color: #000;
+            padding: 2.4mm 2px; font-size: 13.5px; font-weight: 900;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-table td {
+            border: 1.5px solid #000; padding: 2.5mm 2px; color: #000;
+            font-size: 22px; font-weight: 900; height: 13.8mm; vertical-align: middle;
+        }
+        .b-cover-table td.b-cov-grade {
+            font-size: 16px; background: #f3f4f6; color: #000;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-table tfoot td {
+            background: #d1d5db; color: #000; border: 1.5px solid #000;
+            border-top: 2.5px solid #000;
+            font-size: 22.5px; font-weight: 900; height: 14.5mm;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-cover-table tfoot td:first-child { font-size: 16.5px; color: #000; }
+
+        .b-cover-footer {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            padding-top: 3mm; border-top: 1.5px dashed #6b7280;
+            font-size: 13.5px; font-weight: 900; color: #000;
+        }
+        /* التوقيع اليدوي باللون الأحمر */
+        .zizo-signature-wrap {
+            text-align: center;
+            padding: 0 6px;
+            transform: rotate(-4deg);
+            display: inline-flex; flex-direction: column; align-items: center;
+        }
+        .zizo-signature {
+            font-family: 'Aref Ruqaa', cursive !important;
+            font-size: 31px;
+            font-weight: 700;
+            color: #dc2626 !important;
+            line-height: 1.15;
+            letter-spacing: 0.4px;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .zizo-signature-line {
+            width: 125px; height: 10px; margin-top: -2px;
+        }
+
+        /* استمارة كل صف (هامش علوي 1.5 سم للتدبيس وتظليل رمادي بدرجاته) */
+        .budget-a4-page {
+            width: 210mm; height: 296mm; background: white; padding: 15mm 10mm 9mm 10mm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #cbd5e1;
+            display: flex; flex-direction: column; gap: 2.8mm;
+            position: relative; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-title-box {
+            border: 2px solid #000; background: #f3f4f6; padding: 2mm 4mm;
+            text-align: center; color: #000; flex-shrink: 0;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-title-main { font-size: 17.5px; font-weight: 900; line-height: 1.25; }
+        .b-title-sub { font-size: 13px; font-weight: 800; margin-top: 1px; }
+
+        .b-sec-label {
+            font-size: 13.5px; font-weight: 900; color: #000;
+            border-right: 4px solid #000; padding-right: 6px;
+            margin-bottom: 1.3mm; line-height: 1.2;
+        }
+        .b-summary-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; color: #000; font-weight: 900; table-layout: fixed;
+        }
+        .b-summary-table th {
+            background: #e5e7eb; border: 1.5px solid #000; color: #000;
+            padding: 1.6mm 2px; font-size: 13px; font-weight: 900;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-summary-table td {
+            border: 1.5px solid #000; padding: 1.8mm 2px; color: #000;
+            font-size: 24px; font-weight: 900; line-height: 1.1;
+        }
+
+        .b-sch-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; color: #000; font-weight: 900; table-layout: fixed;
+        }
+        .b-sch-table th {
+            background: #e5e7eb; border: 1.5px solid #000; color: #000;
+            padding: 1.3mm 3px; font-size: 12.5px; font-weight: 900;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-sch-table td {
+            border: 1.25px solid #000; padding: 1.1mm 3px; color: #000;
+            font-size: 13px; height: 6.8mm; vertical-align: middle;
+        }
+
+        .b-comm-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; color: #000; font-weight: 900; table-layout: fixed;
+        }
+        .b-comm-table th {
+            background: #e5e7eb; border: 1.5px solid #000; color: #000;
+            padding: 1.4mm 2px; font-size: 12.5px; font-weight: 900; height: 8.2mm;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-comm-table td {
+            border: 1.25px solid #000; padding: 1px 2px; color: #000;
+            height: var(--b-row-h, 10.5mm);
+            vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+        }
+        .b-comm-table td.b-num-cell {
+            font-size: var(--b-num-font, 18px);
+            font-weight: 900;
+            line-height: 1.1;
+        }
+        .b-comm-table td.b-loc-cell {
+            font-size: var(--b-loc-font, 12px);
+            font-weight: 800;
+        }
+        .b-comm-table tfoot td {
+            background: #d1d5db; border-top: 2px solid #000; color: #000;
+            font-size: 16.5px !important; font-weight: 900; height: 8.8mm !important;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .b-footer-sigs {
+            margin-top: auto; padding-top: 2mm;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            font-size: 13.5px; font-weight: 900; color: #000; flex-shrink: 0;
+        }
 
         /* نوافذ منبثقة مشتركة */
         .modal-overlay {
@@ -375,23 +580,32 @@
 
             body.mode-calling #tickets-workspace,
             body.mode-calling #rased-container,
-            body.mode-calling #reli-container { display: none !important; }
+            body.mode-calling #reli-container,
+            body.mode-calling #budget-container { display: none !important; }
 
             body.mode-tickets #calling-container,
             body.mode-tickets #rased-container,
-            body.mode-tickets #reli-container { display: none !important; }
+            body.mode-tickets #reli-container,
+            body.mode-tickets #budget-container { display: none !important; }
 
             body.mode-rased #calling-container,
             body.mode-rased #tickets-workspace,
-            body.mode-rased #reli-container { display: none !important; }
+            body.mode-rased #reli-container,
+            body.mode-rased #budget-container { display: none !important; }
 
             body.mode-reli #calling-container,
             body.mode-reli #tickets-workspace,
-            body.mode-reli #rased-container { display: none !important; }
+            body.mode-reli #rased-container,
+            body.mode-reli #budget-container { display: none !important; }
 
-            .calling-wrapper, .tickets-workspace, .tickets-wrapper, .rased-wrapper, .reli-wrapper { display: block !important; gap: 0; }
+            body.mode-budget #calling-container,
+            body.mode-budget #tickets-workspace,
+            body.mode-budget #rased-container,
+            body.mode-budget #reli-container { display: none !important; }
+
+            .calling-wrapper, .tickets-workspace, .tickets-wrapper, .rased-wrapper, .reli-wrapper, .budget-wrapper { display: block !important; gap: 0; }
             
-            .calling-a4-page, .rased-a4-page, .reli-a4-page {
+            .calling-a4-page, .rased-a4-page, .reli-a4-page, .budget-a4-page, .budget-cover-page {
                 box-shadow: none !important; border: none !important; margin: 0 auto !important;
                 page-break-after: always; break-after: page; break-inside: avoid;
             }
@@ -406,7 +620,7 @@
                 margin-right: auto !important;
                 page-break-after: always; break-after: page; break-inside: avoid;
             }
-            .calling-a4-page:last-child, .a4-page:last-child, .rased-a4-page:last-child, .reli-a4-page:last-child {
+            .calling-a4-page:last-child, .a4-page:last-child, .rased-a4-page:last-child, .reli-a4-page:last-child, .budget-a4-page:last-child, .budget-cover-page:last-child {
                 page-break-after: auto; break-after: auto;
             }
         }
@@ -440,9 +654,9 @@
                 </div>
                 <div>
                     <h1 class="text-sm sm:text-base font-black leading-tight text-white flex items-center gap-2">
-                        كشوف المناداة والتيكتات وشيت الرصد
+                        مدرسة الشهيد أشرف حبيب • كشوف المناداة والتيكتات وشيت الرصد
                     </h1>
-                    <p class="text-[11px] text-blue-200 font-bold">بوابة الكنترول المدرسي • مستر زيزو</p>
+                    <p class="text-[11px] text-blue-200 font-bold">منظومة مستر زيزو لإدارة بيانات المدرسة</p>
                 </div>
             </div>
 
@@ -456,25 +670,28 @@
             </div>
         </header>
 
-        <!-- التبويبات الأربعة -->
+        <!-- التبويبات الخمسة -->
         <div class="flex gap-2 mb-4 no-print flex-wrap">
-            <button id="tab-btn-calling" onclick="switchTab('calling')" class="btn-3d flex-1 min-w-[160px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow">
-                <i class="fa-solid fa-list-ol"></i> كشوف المناداة (لجنتين / A4)
+            <button id="tab-btn-calling" onclick="switchTab('calling')" class="btn-3d flex-1 min-w-[145px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-xs sm:text-sm shadow">
+                <i class="fa-solid fa-list-ol"></i> كشوف المناداة
             </button>
-            <button id="tab-btn-tickets" onclick="switchTab('tickets')" class="btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
-                <i class="fa-solid fa-ticket"></i> تيكت أرقام الجلوس والجدول
+            <button id="tab-btn-tickets" onclick="switchTab('tickets')" class="btn-3d flex-1 min-w-[145px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-xs sm:text-sm shadow">
+                <i class="fa-solid fa-ticket"></i> التيكتات والجدول
             </button>
-            <button id="tab-btn-rased" onclick="switchTab('rased')" class="btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
-                <i class="fa-solid fa-table-cells"></i> طباعة شيت الرصد
+            <button id="tab-btn-rased" onclick="switchTab('rased')" class="btn-3d flex-1 min-w-[145px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-xs sm:text-sm shadow">
+                <i class="fa-solid fa-table-cells"></i> شيت الرصد
             </button>
-            <button id="tab-btn-reli" onclick="switchTab('reli')" class="btn-3d flex-1 min-w-[175px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
-                <i class="fa-solid fa-book-quran"></i> كشف رصد الدين وICT
+            <button id="tab-btn-reli" onclick="switchTab('reli')" class="btn-3d flex-1 min-w-[155px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-xs sm:text-sm shadow">
+                <i class="fa-solid fa-book-quran"></i> رصد الدين وICT
+            </button>
+            <button id="tab-btn-budget" onclick="switchTab('budget')" class="btn-3d flex-1 min-w-[145px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-xs sm:text-sm shadow">
+                <i class="fa-solid fa-chart-pie"></i> ميزانية الصف
             </button>
         </div>
 
         <!-- 2. لوحة التحكم (كشوف المناداة) -->
         <div id="section-calling" class="bg-white border border-slate-200 rounded-2xl p-4 mb-4 shadow-sm no-print space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
                 <div>
                     <label class="block text-xs font-black text-slate-700 mb-1">الصف الدراسي:</label>
                     <select id="sel-grade" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
@@ -502,8 +719,12 @@
                     <input type="text" id="inp-year" value="يناير ٢٠٢٧" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
                 </div>
                 <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم رئيس الكنترول:</label>
+                    <input type="text" id="inp-control-head" value="" placeholder="اكتب اسم رئيس الكنترول..." oninput="syncStaffInput('controlHead', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+                <div>
                     <label class="block text-xs font-black text-slate-700 mb-1">اسم مدير المدرسة:</label>
-                    <input type="text" id="inp-manager" value="أ / عبدالمنعم معروف" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                    <input type="text" id="inp-manager" value="أ / عبدالمنعم معروف" oninput="syncStaffInput('manager', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -670,42 +891,115 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
+                <div class="md:col-span-2">
                     <label class="block text-xs font-black text-slate-700 mb-1">عنوان الاختبار:</label>
                     <input type="text" id="inp-reli-title" value="كشف رصد اختبار التربية الدينية والتكنولوجيا" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-black text-slate-700 mb-1">الدرجة العظمى (الدين):</label>
+                    <label class="block text-xs font-black text-slate-700 mb-1">درجة (الدين):</label>
                     <input type="text" id="inp-reli-max-rel" value="٦٠" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
                 </div>
                 <div id="wrap-reli-max-ict">
-                    <label class="block text-xs font-black text-slate-700 mb-1">الدرجة العظمى (ICT):</label>
+                    <label class="block text-xs font-black text-slate-700 mb-1">درجة (ICT):</label>
                     <input type="text" id="inp-reli-max-ict" value="٦٠" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
                 </div>
                 <div>
-                    <label class="block text-xs font-black text-slate-700 mb-1">توزيع الجدول في الورقة (A4 عمودي):</label>
-                    <select id="sel-reli-layout" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
-                        <option value="split" selected>مسلسل ١–٢٥ يميناً، و٢٦–باقي الفصل يساراً</option>
-                        <option value="duplicate">تكرار نفس الفصل مرتين (يمين ويسار)</option>
-                        <option value="pairs">فصلين متتاليين (فصل يمين + فصل يسار)</option>
-                    </select>
+                    <label class="block text-xs font-black text-slate-700 mb-1">رئيس الكنترول:</label>
+                    <input type="text" id="inp-reli-control-head" value="" placeholder="اسم رئيس الكنترول..." oninput="syncStaffInput('controlHead', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">مدير المدرسة:</label>
+                    <input type="text" id="inp-reli-manager" value="أ / عبدالمنعم معروف" oninput="syncStaffInput('manager', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
                 </div>
             </div>
 
             <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
                 <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="sel-reli-layout" class="p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
+                        <option value="split" selected>مسلسل ١–٢٥ يميناً، و٢٦–باقي الفصل يساراً</option>
+                        <option value="duplicate">تكرار نفس الفصل مرتين (يمين ويسار)</option>
+                        <option value="pairs">فصلين متتاليين (فصل يمين + فصل يسار)</option>
+                    </select>
                     <span id="reli-stage-hint" class="text-xs font-black text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
-                        الصفوف العليا: م | الاسم | الدين | ICT (١–٢٥ يميناً، و٢٦–باقي الفصل يساراً)
+                        الصفوف العليا: م | الاسم | الدين | ICT
                     </span>
                     <label class="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
                         <input type="checkbox" id="chk-reli-cutline" class="w-4 h-4 accent-[#0f2b48]" onchange="toggleReliCutline()">
-                        <span class="text-xs font-black text-slate-700">إظهار خط منقط في المسافة الفاضية</span>
+                        <span class="text-xs font-black text-slate-700">خط منقط بالمسافة</span>
                     </label>
                 </div>
                 <button type="button" onclick="generateReliSheets()" class="btn-3d px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow">
                     <i class="fa-solid fa-book-quran text-yellow-300"></i> توليد كشوف الدين وICT
                 </button>
+            </div>
+        </div>
+
+        <!-- 6. لوحة التحكم (ميزانية الصف + الغلاف) -->
+        <div id="section-budget" class="bg-white border border-slate-200 rounded-2xl p-4 mb-4 shadow-sm no-print space-y-4 hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">المطلوب طباعته:</label>
+                    <select id="sel-grade-budget" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <option value="ALL" selected>الغلاف + جميع الصفوف (الأول للسادس)</option>
+                        <option value="COVER_ONLY">غلاف الميزانية فقط (الإحصاء العام لكل صف)</option>
+                        <option value="الأول">الصف الأول</option>
+                        <option value="الثاني">الصف الثاني</option>
+                        <option value="الثالث">الصف الثالث</option>
+                        <option value="الرابع">الصف الرابع</option>
+                        <option value="الخامس">الصف الخامس</option>
+                        <option value="السادس">الصف السادس</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الفصل الدراسي:</label>
+                    <select id="sel-term-budget" onchange="onBudgetTermChange()" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <option value="t1">الترم الأول (نصف العام)</option>
+                        <option value="t2">الترم الثاني (آخر العام)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم الامتحان:</label>
+                    <input type="text" id="inp-budget-exam" value="امتحان نصف العام" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الشهر / السنة:</label>
+                    <input type="text" id="inp-budget-year" value="يناير ٢٠٢٧" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الإدارة التعليمية (للغلاف):</label>
+                    <input type="text" id="inp-budget-edara" value="" placeholder="اختياري..." class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم المدرسة:</label>
+                    <input type="text" id="inp-budget-school" value="مدرسة الشهيد أشرف حبيب" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم رئيس الكنترول:</label>
+                    <input type="text" id="inp-budget-control-head" value="" placeholder="اكتب اسم رئيس الكنترول..." oninput="syncStaffInput('controlHead', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم مدير المدرسة:</label>
+                    <input type="text" id="inp-budget-manager" value="أ / عبدالمنعم معروف" oninput="syncStaffInput('manager', this.value)" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+                <label class="flex items-center gap-2 cursor-pointer bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
+                    <input type="checkbox" id="chk-budget-cover" checked class="w-4 h-4 accent-[#0f2b48]">
+                    <span class="text-xs font-black text-amber-950">تضمين صفحة غلاف الميزانية (الإحصاء العام لكل صف + توقيع مستر زيزو)</span>
+                </label>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openScheduleModalFromBudget()" class="btn-3d px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-calendar-days text-yellow-300"></i> تعديل جدول الصف
+                    </button>
+                    <button type="button" onclick="generateBudgetSheets()" class="btn-3d px-5 py-2.5 bg-[#0f2b48] hover:bg-[#1e3a8a] text-white rounded-xl text-sm font-black flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-chart-pie text-yellow-300"></i> توليد الغلاف والميزانية
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -716,7 +1010,7 @@
             </button>
         </div>
 
-        <!-- 6. منطقة عرض الأوراق للطباعة -->
+        <!-- منطقة عرض الأوراق للطباعة -->
         <div id="print-area">
             <!-- كشوف المناداة -->
             <div id="calling-container" class="calling-wrapper">
@@ -782,6 +1076,14 @@
                 <div class="text-center p-10 text-slate-400 font-bold no-print">
                     <i class="fa-solid fa-book-quran text-4xl mb-3 opacity-50"></i><br>
                     حدد الصف والفصل واضغط "توليد كشوف الدين وICT"...
+                </div>
+            </div>
+
+            <!-- ميزانية الصف -->
+            <div id="budget-container" class="budget-wrapper">
+                <div class="text-center p-10 text-slate-400 font-bold no-print">
+                    <i class="fa-solid fa-chart-pie text-4xl mb-3 opacity-50"></i><br>
+                    حدد الصف والترم واضغط "توليد الغلاف والميزانية"...
                 </div>
             </div>
         </div>
@@ -1039,12 +1341,15 @@
         let hasTicketsGenerated = false;
         let hasRasedGenerated = false;
         let hasReliGenerated = false;
+        let hasBudgetGenerated = false;
         let cachedTicketGradeStudents = [];
         let cachedReliGradeStudents = [];
         let currentCommLocations = {};
         
         // المتغيرات الخاصة بجدول الامتحانات
         let currentSchedulesMap = {}; 
+        let activeSchGrade = null;
+        let activeSchTerm = null;
 
         // إعدادات التكت والجدول الشاملة (مترابطة وش وظهر)
         const DEFAULT_TICKET_SETTINGS = {
@@ -1070,9 +1375,39 @@
 
         let RASED_CFG = { ...DEFAULT_RASED_SETTINGS };
 
+        const ALL_GRADES = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
         const toAr = n => (n === 0 ? "٠" : (!n && n !== 0 ? "-" : String(n).replace(/[0-9]/g, w => ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][w])));
         const arToEn = v => String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
         const toNum = v => { const n = parseInt(arToEn(v), 10); return Number.isFinite(n) ? n : null; };
+
+        // ================= مزامنة وحفظ اسمي مدير المدرسة ورئيس الكنترول في كل الكشوف =================
+        function syncStaffInput(role, val) {
+            if (role === 'manager') {
+                ['inp-manager', 'inp-reli-manager', 'inp-budget-manager'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.value !== val) el.value = val;
+                });
+                localStorage.setItem('control_manager_name', val);
+            } else if (role === 'controlHead') {
+                ['inp-control-head', 'inp-reli-control-head', 'inp-budget-control-head'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.value !== val) el.value = val;
+                });
+                localStorage.setItem('control_head_name', val);
+            }
+        }
+
+        function loadSavedStaffNames() {
+            const savedManager = localStorage.getItem('control_manager_name');
+            const savedControlHead = localStorage.getItem('control_head_name');
+            if (savedManager !== null) syncStaffInput('manager', savedManager);
+            if (savedControlHead !== null) syncStaffInput('controlHead', savedControlHead);
+        }
+
+        function formatStaffDisplay(val) {
+            const v = String(val || '').trim();
+            return v ? v : '......................';
+        }
 
         // ================= دوال ضبط أبعاد التكتات والجدول =================
         function openTicketSettingsModal() {
@@ -1330,38 +1665,44 @@
             const secTickets = document.getElementById('section-tickets');
             const secRased   = document.getElementById('section-rased');
             const secReli    = document.getElementById('section-reli');
+            const secBudget  = document.getElementById('section-budget');
 
             const btnCalling = document.getElementById('tab-btn-calling');
             const btnTickets = document.getElementById('tab-btn-tickets');
             const btnRased   = document.getElementById('tab-btn-rased');
             const btnReli    = document.getElementById('tab-btn-reli');
+            const btnBudget  = document.getElementById('tab-btn-budget');
 
             const callCont      = document.getElementById('calling-container');
             const tickWorkspace = document.getElementById('tickets-workspace');
             const rasedCont     = document.getElementById('rased-container');
             const reliCont      = document.getElementById('reli-container');
+            const budgetCont    = document.getElementById('budget-container');
             const printBtn      = document.getElementById('btn-print-main');
 
-            const activeBtnCls   = "btn-3d flex-1 min-w-[160px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow";
-            const inactiveBtnCls = "btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow";
+            const activeBtnCls   = "btn-3d flex-1 min-w-[145px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-xs sm:text-sm shadow";
+            const inactiveBtnCls = "btn-3d flex-1 min-w-[145px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-xs sm:text-sm shadow";
 
-            document.body.classList.remove('mode-calling', 'mode-tickets', 'mode-rased', 'mode-reli');
+            document.body.classList.remove('mode-calling', 'mode-tickets', 'mode-rased', 'mode-reli', 'mode-budget');
             document.body.classList.add(`mode-${tab}`);
 
             secCalling.classList.toggle('hidden', tab !== 'calling');
             secTickets.classList.toggle('hidden', tab !== 'tickets');
             secRased.classList.toggle('hidden', tab !== 'rased');
             secReli.classList.toggle('hidden', tab !== 'reli');
+            secBudget.classList.toggle('hidden', tab !== 'budget');
 
             btnCalling.className = (tab === 'calling') ? activeBtnCls : inactiveBtnCls;
             btnTickets.className = (tab === 'tickets') ? activeBtnCls : inactiveBtnCls;
             btnRased.className   = (tab === 'rased')   ? activeBtnCls : inactiveBtnCls;
             btnReli.className    = (tab === 'reli')    ? activeBtnCls : inactiveBtnCls;
+            btnBudget.className  = (tab === 'budget')  ? activeBtnCls : inactiveBtnCls;
 
             callCont.style.display      = (tab === 'calling') ? 'flex' : 'none';
             tickWorkspace.style.display = (tab === 'tickets') ? 'flex' : 'none';
             rasedCont.style.display     = (tab === 'rased')   ? 'flex' : 'none';
             reliCont.style.display      = (tab === 'reli')    ? 'flex' : 'none';
+            budgetCont.style.display    = (tab === 'budget')  ? 'flex' : 'none';
 
             if (tab === 'calling') {
                 printBtn.style.display = hasCallingGenerated ? 'flex' : 'none';
@@ -1370,10 +1711,12 @@
                 loadClassesForTickets();
             } else if (tab === 'rased') {
                 printBtn.style.display = hasRasedGenerated ? 'flex' : 'none';
-            } else {
+            } else if (tab === 'reli') {
                 printBtn.style.display = hasReliGenerated ? 'flex' : 'none';
                 loadClassesForReli();
                 updateReliStageHint();
+            } else {
+                printBtn.style.display = hasBudgetGenerated ? 'flex' : 'none';
             }
 
             updatePageOrientationStyle();
@@ -1490,7 +1833,7 @@
         });
 
         // ================= 1. كشوف المناداة =================
-        function buildSingleCommitteeHtml(cNum, committeeStudents, grade, examName, yearLabel, manager) {
+        function buildSingleCommitteeHtml(cNum, committeeStudents, grade, examName, yearLabel, controlHead, manager) {
             const totalCount = committeeStudents.length;
             const christianCount = committeeStudents.filter(s => String(s.religion || '').includes('مسيح')).length;
             const damjCount = committeeStudents.filter(s => String(s.dmj || '').includes('دمج')).length;
@@ -1544,7 +1887,10 @@
                         </thead>
                         <tbody>${rowsHtml}</tbody>
                     </table>
-                    <div class="c-footer">مدير المدرسة ${manager}</div>
+                    <div class="c-footer">
+                        <span>رئيس الكنترول: ${formatStaffDisplay(controlHead)}</span>
+                        <span>مدير المدرسة: ${formatStaffDisplay(manager)}</span>
+                    </div>
                 </div>
             `;
         }
@@ -1554,6 +1900,7 @@
             const term = document.getElementById("sel-term").value;
             const examName = document.getElementById("inp-exam-name").value;
             const yearLabel = document.getElementById("inp-year").value;
+            const controlHead = document.getElementById("inp-control-head").value;
             const manager = document.getElementById("inp-manager").value;
             const printArea = document.getElementById("calling-container");
 
@@ -1601,9 +1948,9 @@
                     const rowHeightMm = +(224 / maxRows).toFixed(2);
                     const fontAdjust = maxRows > 23 ? 'font-size: 10.5px;' : '';
 
-                    const html1 = buildSingleCommitteeHtml(cNum1, list1, grade, examName, yearLabel, manager);
+                    const html1 = buildSingleCommitteeHtml(cNum1, list1, grade, examName, yearLabel, controlHead, manager);
                     const html2 = list2
-                        ? buildSingleCommitteeHtml(cNum2, list2, grade, examName, yearLabel, manager)
+                        ? buildSingleCommitteeHtml(cNum2, list2, grade, examName, yearLabel, controlHead, manager)
                         : `<div class="committee-half"></div>`;
 
                     const pageDiv = document.createElement('div');
@@ -1778,31 +2125,20 @@
             });
         }
 
-        // ================= 2.ب. جدول الامتحانات (للصف) =================
+        // ================= 2.ب. جدول الامتحانات (مشترك بين التيكتات وميزانية الصف) =================
         function getScheduleKey(grade, term) {
             return `exam_schedule_${grade}_${term}`;
         }
 
-        async function openScheduleModal() {
-            const grade = document.getElementById("sel-grade-ticket").value;
-            const term = document.getElementById("sel-term-ticket").value;
-            document.getElementById("sch-modal-grade").innerText = grade;
-            document.getElementById("sch-modal-term-lbl").innerText = term === 't1' ? 'الترم الأول' : 'الترم الثاني';
-            
-            const tbody = document.getElementById("sch-tbody");
-            tbody.innerHTML = '<tr class="bg-white"><td colspan="5" class="p-4 text-sm text-slate-500 font-bold">جاري تحميل الجدول...</td></tr>';
-            document.getElementById("scheduleModal").classList.add("active");
-
+        async function loadScheduleForGradeTerm(grade, term) {
             const key = getScheduleKey(grade, term);
             let schData = await fetchCapsuleData(key);
-            
             if (!schData || !Array.isArray(schData)) {
                 try {
                     const localData = localStorage.getItem(key);
                     if (localData) schData = JSON.parse(localData);
                 } catch(e){}
             }
-
             if (!schData || !Array.isArray(schData) || schData.length !== 5) {
                 schData = [
                     { day: "", subj: "", from: "", to: "" },
@@ -1812,8 +2148,24 @@
                     { day: "", subj: "", from: "", to: "" }
                 ];
             }
-
             currentSchedulesMap[key] = schData;
+            return schData;
+        }
+
+        async function openScheduleModal(gradeOverride = null, termOverride = null) {
+            const grade = gradeOverride || document.getElementById("sel-grade-ticket").value;
+            const term = termOverride || document.getElementById("sel-term-ticket").value;
+            activeSchGrade = grade;
+            activeSchTerm = term;
+
+            document.getElementById("sch-modal-grade").innerText = grade;
+            document.getElementById("sch-modal-term-lbl").innerText = term === 't1' ? 'الترم الأول' : 'الترم الثاني';
+            
+            const tbody = document.getElementById("sch-tbody");
+            tbody.innerHTML = '<tr class="bg-white"><td colspan="5" class="p-4 text-sm text-slate-500 font-bold">جاري تحميل الجدول...</td></tr>';
+            document.getElementById("scheduleModal").classList.add("active");
+
+            const schData = await loadScheduleForGradeTerm(grade, term);
 
             let html = "";
             for (let i = 0; i < 5; i++) {
@@ -1831,6 +2183,28 @@
             tbody.innerHTML = html;
         }
 
+        async function openScheduleModalFromBudget() {
+            let grade = document.getElementById("sel-grade-budget").value;
+            const term = document.getElementById("sel-term-budget").value;
+            if (grade === 'ALL' || grade === 'COVER_ONLY') {
+                const { value: picked } = await Swal.fire({
+                    title: 'اختر الصف المراد تعديل جدوله:',
+                    input: 'select',
+                    inputOptions: {
+                        'الأول': 'الصف الأول', 'الثاني': 'الصف الثاني', 'الثالث': 'الصف الثالث',
+                        'الرابع': 'الصف الرابع', 'الخامس': 'الصف الخامس', 'السادس': 'الصف السادس'
+                    },
+                    inputValue: 'الرابع',
+                    showCancelButton: true,
+                    confirmButtonText: 'فتح الجدول',
+                    cancelButtonText: 'إلغاء'
+                });
+                if (!picked) return;
+                grade = picked;
+            }
+            openScheduleModal(grade, term);
+        }
+
         function closeScheduleModal() {
             document.getElementById("scheduleModal").classList.remove("active");
         }
@@ -1845,8 +2219,8 @@
         }
 
         async function saveSchedule() {
-            const grade = document.getElementById("sel-grade-ticket").value;
-            const term = document.getElementById("sel-term-ticket").value;
+            const grade = activeSchGrade || document.getElementById("sel-grade-ticket").value;
+            const term = activeSchTerm || document.getElementById("sel-term-ticket").value;
             const key = getScheduleKey(grade, term);
             
             const schData = [];
@@ -1869,6 +2243,10 @@
             } catch (err) {
                 Swal.fire('تنبيه', 'تم الحفظ محلياً فقط. ' + err.message, 'warning');
                 closeScheduleModal();
+            }
+
+            if (document.body.classList.contains('mode-budget') && hasBudgetGenerated) {
+                generateBudgetSheets();
             }
         }
 
@@ -1943,14 +2321,7 @@
             await saveLocationsToCloud(false);
             
             if (printSchedule) {
-                const key = getScheduleKey(grade, term);
-                if (!currentSchedulesMap[key]) {
-                    let d = await fetchCapsuleData(key);
-                    if (!d) {
-                        try { d = JSON.parse(localStorage.getItem(key)); } catch(e){}
-                    }
-                    if (d) currentSchedulesMap[key] = d;
-                }
+                await loadScheduleForGradeTerm(grade, term);
             }
 
             const capsuleKey = `control_master_grade_${grade}`;
@@ -2482,14 +2853,14 @@
             const titleInp = document.getElementById('inp-reli-title');
 
             if (lower) {
-                hint.innerText = "الصفوف الأولى: م | الاسم | الدرجة (٦٠) — مسافة فاضية — (١–٢٥ يميناً و٢٦–الباقي يساراً)";
+                hint.innerText = "الصفوف الأولى: م | الاسم | الدرجة (٦٠)";
                 ictWrap.style.opacity = '0.45';
                 document.getElementById('inp-reli-max-ict').disabled = true;
                 if (titleInp.value.includes('التكنولوجيا')) {
                     titleInp.value = "كشف رصد اختبار التربية الدينية";
                 }
             } else {
-                hint.innerText = "الصفوف العليا: م | الاسم | الدين | ICT — مسافة فاضية — (١–٢٥ يميناً و٢٦–الباقي يساراً)";
+                hint.innerText = "الصفوف العليا: م | الاسم | الدين | ICT";
                 ictWrap.style.opacity = '1';
                 document.getElementById('inp-reli-max-ict').disabled = false;
                 if (!titleInp.value.includes('التكنولوجيا')) {
@@ -2537,7 +2908,7 @@
             }
         }
 
-        function buildReliHalfHtml(className, list, startIndex, grade, termLabel, sheetTitle, maxRel, maxIct, lower, targetRowsCount) {
+        function buildReliHalfHtml(className, list, startIndex, grade, termLabel, sheetTitle, maxRel, maxIct, lower, targetRowsCount, controlHead, manager) {
             if (!list || list.length === 0) {
                 return `<div class="reli-half"></div>`;
             }
@@ -2615,6 +2986,10 @@
                         </thead>
                         <tbody>${rowsHtml}</tbody>
                     </table>
+                    <div class="reli-footer">
+                        <span>رئيس الكنترول: ${formatStaffDisplay(controlHead)}</span>
+                        <span>مدير المدرسة: ${formatStaffDisplay(manager)}</span>
+                    </div>
                 </div>
             `;
         }
@@ -2630,6 +3005,8 @@
             const sheetTitle = document.getElementById('inp-reli-title').value.trim() || 'كشف رصد الاختبار';
             const maxRel = document.getElementById('inp-reli-max-rel').value.trim() || '٦٠';
             const maxIct = document.getElementById('inp-reli-max-ict').value.trim() || '٦٠';
+            const controlHead = document.getElementById('inp-reli-control-head').value;
+            const manager = document.getElementById('inp-reli-manager').value;
             const showCutline = document.getElementById('chk-reli-cutline').checked;
             const container = document.getElementById('reli-container');
 
@@ -2681,16 +3058,16 @@
 
                 const appendPage = (leftHalfObj, rightHalfObj, padRowsTo) => {
                     const maxRows = Math.max(20, padRowsTo || 0, leftHalfObj.list.length, rightHalfObj.list.length);
-                    const rowHeightMm = +(Math.min(11.5, 246 / maxRows)).toFixed(2);
+                    const rowHeightMm = +(Math.min(11, 238 / maxRows)).toFixed(2);
                     const fontSizePx = maxRows > 38 ? '9.5px' : (maxRows > 30 ? '10.5px' : '12px');
 
                     const rightHtml = buildReliHalfHtml(
                         rightHalfObj.cls, rightHalfObj.list, rightHalfObj.startIndex,
-                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo
+                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo, controlHead, manager
                     );
                     const leftHtml = buildReliHalfHtml(
                         leftHalfObj.cls, leftHalfObj.list, leftHalfObj.startIndex,
-                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo
+                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo, controlHead, manager
                     );
 
                     const pageDiv = document.createElement('div');
@@ -2702,7 +3079,6 @@
                 };
 
                 if (layoutMode === 'split') {
-                    // الافتراضي: اليمين 1..25 واليسار 26..باقي الفصل (أو حسب العدد المحدد)
                     sortedClasses.forEach(cls => {
                         const list = sortStudents(classMap.get(cls));
                         for (let offset = 0; offset < list.length; offset += perHalf * 2) {
@@ -2751,8 +3127,479 @@
             }
         }
 
+        // ================= 5. ميزانية الصف + غلاف الميزانية العام =================
+        function onBudgetTermChange() {
+            const term = document.getElementById('sel-term-budget').value;
+            const examInp = document.getElementById('inp-budget-exam');
+            const yearInp = document.getElementById('inp-budget-year');
+            if (term === 't1') {
+                examInp.value = "امتحان نصف العام";
+                yearInp.value = "يناير ٢٠٢٧";
+            } else {
+                examInp.value = "امتحان آخر العام";
+                yearInp.value = "مايو ٢٠٢٧";
+            }
+        }
+
+        function computeGradeBudgetStats(studentsData, term) {
+            const commField = term === 't1' ? 'comm_t1' : 'comm_t2';
+
+            if (!studentsData || studentsData.length === 0) {
+                return {
+                    hasData: false,
+                    total: 0, muslims: 0, christians: 0, damj: 0, commCount: 0
+                };
+            }
+
+            const total = studentsData.length;
+            const christians = studentsData.filter(s => String(s.religion || '').includes('مسيح')).length;
+            const muslims = total - christians;
+            const damj = studentsData.filter(s => String(s.dmj || '').includes('دمج')).length;
+
+            const commSet = new Set();
+            studentsData.forEach(s => {
+                const c = toNum(s[commField]);
+                if (c !== null) commSet.add(c);
+            });
+
+            return {
+                hasData: true,
+                total,
+                muslims,
+                christians,
+                damj,
+                commCount: commSet.size
+            };
+        }
+
+        function buildBudgetCoverPageHtml(term, examTitle, yearLabel, edaraName, schoolName, controlHead, manager, allGradesDataMap) {
+            const termLabel = term === 't1' ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني';
+
+            let grandTotal = 0, grandMus = 0, grandChr = 0, grandDmj = 0, maxComms = 0;
+            let tableRowsHtml = '';
+
+            ALL_GRADES.forEach(g => {
+                const st = computeGradeBudgetStats(allGradesDataMap[g], term);
+                if (st.hasData) {
+                    grandTotal += st.total;
+                    grandMus   += st.muslims;
+                    grandChr   += st.christians;
+                    grandDmj   += st.damj;
+                    if (st.commCount > maxComms) maxComms = st.commCount;
+
+                    tableRowsHtml += `
+                        <tr>
+                            <td class="b-cov-grade">الصف ${g}</td>
+                            <td>${st.commCount > 0 ? toAr(st.commCount) : '—'}</td>
+                            <td>${toAr(st.total)}</td>
+                            <td>${toAr(st.muslims)}</td>
+                            <td>${st.christians > 0 ? toAr(st.christians) : '٠'}</td>
+                            <td>${st.damj > 0 ? toAr(st.damj) : '٠'}</td>
+                        </tr>
+                    `;
+                } else {
+                    tableRowsHtml += `
+                        <tr>
+                            <td class="b-cov-grade">الصف ${g}</td>
+                            <td style="color:#6b7280;">—</td>
+                            <td style="color:#6b7280;">—</td>
+                            <td style="color:#6b7280;">—</td>
+                            <td style="color:#6b7280;">—</td>
+                            <td style="color:#6b7280;">—</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            const edaraText = edaraName ? `إدارة: ${edaraName}` : '';
+            const schoolText = schoolName ? schoolName : 'مدرسة الشهيد أشرف حبيب';
+            const controlSigText = formatStaffDisplay(controlHead);
+            const managerSigText = formatStaffDisplay(manager);
+
+            const coverDiv = document.createElement('div');
+            coverDiv.className = 'budget-cover-page';
+            coverDiv.innerHTML = `
+                <div class="b-cover-frame">
+                    <div class="b-cover-inner">
+                        <div class="b-cover-top-meta">
+                            <div style="text-align:right; line-height:1.55;">
+                                ${edaraText ? `<div>${edaraText}</div>` : ''}
+                                <div>${schoolText}</div>
+                            </div>
+                            <div style="text-align:left; line-height:1.55;">
+                                <div>منظومة مستر زيزو لإدارة بيانات المدرسة</div>
+                                <div>${yearLabel}</div>
+                            </div>
+                        </div>
+
+                        <div class="b-cover-hero">
+                            <div class="b-cover-school-hero">${schoolText}</div>
+                            <div class="b-cover-title">دفتر ميزانية الامتحانات</div>
+                            <div class="b-cover-sub">${examTitle} — ${termLabel}</div>
+                            <div class="b-cover-badge">منظومة مستر زيزو لإدارة بيانات المدرسة • الإحصاء العام لجميع الصفوف</div>
+                        </div>
+
+                        <div class="b-cover-cards">
+                            <div class="b-cover-card">
+                                <div class="b-cover-card-head">إجمالي التلاميذ</div>
+                                <div class="b-cover-card-val">${toAr(grandTotal)}</div>
+                            </div>
+                            <div class="b-cover-card">
+                                <div class="b-cover-card-head">إجمالي المسلمين</div>
+                                <div class="b-cover-card-val">${toAr(grandMus)}</div>
+                            </div>
+                            <div class="b-cover-card">
+                                <div class="b-cover-card-head">إجمالي المسيحيين</div>
+                                <div class="b-cover-card-val">${toAr(grandChr)}</div>
+                            </div>
+                            <div class="b-cover-card">
+                                <div class="b-cover-card-head">حالات الدمج</div>
+                                <div class="b-cover-card-val">${toAr(grandDmj)}</div>
+                            </div>
+                            <div class="b-cover-card">
+                                <div class="b-cover-card-head">أقصى عدد لجان</div>
+                                <div class="b-cover-card-val">${toAr(maxComms)}</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="b-sec-label" style="font-size:14.5px; margin-bottom:2mm;">الإحصاء العام لكل صف دراسي:</div>
+                            <table class="b-cover-table">
+                                <colgroup>
+                                    <col style="width: 22%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 18%;">
+                                    <col style="width: 16%;">
+                                    <col style="width: 15%;">
+                                    <col style="width: 15%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>الصف الدراسي</th>
+                                        <th>عدد اللجان</th>
+                                        <th>إجمالي التلاميذ</th>
+                                        <th>المسلمين</th>
+                                        <th>المسيحيين</th>
+                                        <th>حالات الدمج</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${tableRowsHtml}</tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td>الإجمالي العام</td>
+                                        <td>${toAr(maxComms)}</td>
+                                        <td>${toAr(grandTotal)}</td>
+                                        <td>${toAr(grandMus)}</td>
+                                        <td>${toAr(grandChr)}</td>
+                                        <td>${toAr(grandDmj)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="b-cover-footer">
+                            <div style="text-align:center; line-height:1.7;">
+                                <div>رئيس الكنترول</div>
+                                <div>${controlSigText}</div>
+                            </div>
+
+                            <div class="zizo-signature-wrap">
+                                <div class="zizo-signature">إعداد مستر زيزو</div>
+                                <svg class="zizo-signature-line" viewBox="0 0 140 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M8 9 C 42 2, 95 2, 132 7 C 102 10, 58 11, 22 12" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+
+                            <div style="text-align:center; line-height:1.7;">
+                                <div>مدير المدرسة</div>
+                                <div>${managerSigText}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return coverDiv;
+        }
+
+        function buildSingleBudgetPageHtml(grade, term, examTitle, yearLabel, schoolName, controlHead, manager, studentsData, schData, locMap) {
+            const commField = term === 't1' ? 'comm_t1' : 'comm_t2';
+            const seatField = term === 't1' ? 'seat_t1' : 'seat_t2';
+            const termLabel = term === 't1' ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني';
+
+            const totalStudents = studentsData.length;
+            const totalChristians = studentsData.filter(s => String(s.religion || '').includes('مسيح')).length;
+            const totalMuslims = totalStudents - totalChristians;
+            const totalDamj = studentsData.filter(s => String(s.dmj || '').includes('دمج')).length;
+
+            const committeesMap = new Map();
+            studentsData.forEach(s => {
+                const cNum = toNum(s[commField]);
+                if (cNum === null) return;
+                if (!committeesMap.has(cNum)) committeesMap.set(cNum, []);
+                committeesMap.get(cNum).push(s);
+            });
+
+            const sortedComms = Array.from(committeesMap.keys()).sort((a, b) => a - b);
+            const totalDistributed = sortedComms.reduce((acc, c) => acc + committeesMap.get(c).length, 0);
+            const undistributedCount = totalStudents - totalDistributed;
+
+            let schRowsHtml = "";
+            for (let i = 0; i < 5; i++) {
+                const r = (schData && schData[i]) ? schData[i] : { day: "", subj: "", from: "", to: "" };
+                schRowsHtml += `
+                    <tr>
+                        <td>${r.day || '&nbsp;'}</td>
+                        <td>${r.subj || '&nbsp;'}</td>
+                        <td>${r.from || '&nbsp;'}</td>
+                        <td>${r.to || '&nbsp;'}</td>
+                    </tr>
+                `;
+            }
+
+            let commRowsHtml = "";
+            let sumCommTotal = 0, sumCommMus = 0, sumCommChr = 0, sumCommDmj = 0;
+
+            if (sortedComms.length === 0) {
+                commRowsHtml = `
+                    <tr>
+                        <td colspan="8" style="color:#4b5563; padding:4mm; font-size:13px;">لم يتم توزيع لجان أو أرقام جلوس لهذا الصف في ${termLabel} بعد.</td>
+                    </tr>
+                `;
+            } else {
+                sortedComms.forEach(cNum => {
+                    const list = committeesMap.get(cNum);
+                    const seats = list.map(s => toNum(s[seatField])).filter(n => n !== null);
+                    const minSeat = seats.length ? Math.min(...seats) : null;
+                    const maxSeat = seats.length ? Math.max(...seats) : null;
+
+                    const cTotal = list.length;
+                    const cChr = list.filter(s => String(s.religion || '').includes('مسيح')).length;
+                    const cMus = cTotal - cChr;
+                    const cDmj = list.filter(s => String(s.dmj || '').includes('دمج')).length;
+                    const cLoc = (locMap && locMap[cNum]) ? locMap[cNum] : '';
+
+                    sumCommTotal += cTotal;
+                    sumCommMus += cMus;
+                    sumCommChr += cChr;
+                    sumCommDmj += cDmj;
+
+                    commRowsHtml += `
+                        <tr>
+                            <td class="b-num-cell">${toAr(cNum)}</td>
+                            <td class="b-num-cell">${minSeat !== null ? toAr(minSeat) : '-'}</td>
+                            <td class="b-num-cell">${maxSeat !== null ? toAr(maxSeat) : '-'}</td>
+                            <td class="b-num-cell">${toAr(cTotal)}</td>
+                            <td class="b-num-cell">${toAr(cMus)}</td>
+                            <td class="b-num-cell">${cChr > 0 ? toAr(cChr) : '٠'}</td>
+                            <td class="b-num-cell">${cDmj > 0 ? toAr(cDmj) : '٠'}</td>
+                            <td class="b-loc-cell">${cLoc}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const commCount = Math.max(1, sortedComms.length);
+            const rowH = Math.min(12.5, +(132 / Math.max(6, commCount)).toFixed(2));
+            const numFont = commCount > 20 ? '13.5px' : (commCount > 16 ? '15px' : (commCount > 12 ? '16.5px' : '18px'));
+            const locFont = commCount > 18 ? '10.5px' : (commCount > 14 ? '11.5px' : '12.5px');
+
+            const controlSigText = formatStaffDisplay(controlHead);
+            const managerSigText = formatStaffDisplay(manager);
+            const schoolPrefix = schoolName ? `${schoolName} • ` : '';
+            const undistributedNote = undistributedCount > 0
+                ? `<span style="font-size:10.5px; color:#374151; margin-right:8px;">(ملحوظة: يوجد ${toAr(undistributedCount)} تلميذ غير موزعين على لجان)</span>`
+                : '';
+
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'budget-a4-page';
+            pageDiv.style.setProperty('--b-row-h', `${rowH}mm`);
+            pageDiv.style.setProperty('--b-num-font', numFont);
+            pageDiv.style.setProperty('--b-loc-font', locFont);
+
+            pageDiv.innerHTML = `
+                <div class="b-title-box">
+                    <div class="b-title-main">استمارة ميزانية الصف ${grade} — ${examTitle}</div>
+                    <div class="b-title-sub">${schoolPrefix}${termLabel} &nbsp;•&nbsp; ${yearLabel}</div>
+                </div>
+
+                <div>
+                    <div class="b-sec-label">أولاً: الإحصاء العام لتلاميذ الصف ${undistributedNote}</div>
+                    <table class="b-summary-table">
+                        <thead>
+                            <tr>
+                                <th>إجمالي التلاميذ</th>
+                                <th>إجمالي المسلمين</th>
+                                <th>إجمالي المسيحيين</th>
+                                <th>إجمالي حالات الدمج</th>
+                                <th>عدد اللجان</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>${toAr(totalStudents)}</td>
+                                <td>${toAr(totalMuslims)}</td>
+                                <td>${toAr(totalChristians)}</td>
+                                <td>${toAr(totalDamj)}</td>
+                                <td>${toAr(sortedComms.length)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <div class="b-sec-label">ثانياً: جدول امتحانات الصف ${grade} (كما هو مسجل)</div>
+                    <table class="b-sch-table">
+                        <colgroup>
+                            <col style="width: 38%;">
+                            <col style="width: 36%;">
+                            <col style="width: 13%;">
+                            <col style="width: 13%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>اليوم والتاريخ</th>
+                                <th>المادة</th>
+                                <th>من</th>
+                                <th>إلى</th>
+                            </tr>
+                        </thead>
+                        <tbody>${schRowsHtml}</tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <div class="b-sec-label">ثالثاً: بيان توزيع وإحصاء اللجان</div>
+                    <table class="b-comm-table">
+                        <colgroup>
+                            <col style="width: 9%;">
+                            <col style="width: 11%;">
+                            <col style="width: 11%;">
+                            <col style="width: 11%;">
+                            <col style="width: 10%;">
+                            <col style="width: 10%;">
+                            <col style="width: 10%;">
+                            <col style="width: 28%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>اللجنة</th>
+                                <th>من جلوس</th>
+                                <th>إلى جلوس</th>
+                                <th>التلاميذ</th>
+                                <th>مسلمين</th>
+                                <th>مسيحيين</th>
+                                <th>دمج</th>
+                                <th>مكان اللجنة</th>
+                            </tr>
+                        </thead>
+                        <tbody>${commRowsHtml}</tbody>
+                        ${sortedComms.length > 0 ? `
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">الإجمالي</td>
+                                <td>${toAr(sumCommTotal)}</td>
+                                <td>${toAr(sumCommMus)}</td>
+                                <td>${toAr(sumCommChr)}</td>
+                                <td>${toAr(sumCommDmj)}</td>
+                                <td>${toAr(sortedComms.length)} لجنة</td>
+                            </tr>
+                        </tfoot>` : ''}
+                    </table>
+                </div>
+
+                <div class="b-footer-sigs">
+                    <div>رئيس الكنترول: ${controlSigText}</div>
+                    <div>مدير المدرسة: ${managerSigText}</div>
+                </div>
+            `;
+
+            return pageDiv;
+        }
+
+        async function generateBudgetSheets() {
+            const gradeChoice = document.getElementById('sel-grade-budget').value;
+            const term = document.getElementById('sel-term-budget').value;
+            const examTitle = document.getElementById('inp-budget-exam').value.trim() || (term === 't1' ? 'امتحان نصف العام' : 'امتحان آخر العام');
+            const yearLabel = document.getElementById('inp-budget-year').value.trim();
+            const edaraName = document.getElementById('inp-budget-edara').value.trim();
+            const schoolName = document.getElementById('inp-budget-school').value.trim() || 'مدرسة الشهيد أشرف حبيب';
+            const controlHead = document.getElementById('inp-budget-control-head').value.trim();
+            const manager = document.getElementById('inp-budget-manager').value.trim();
+            const includeCover = document.getElementById('chk-budget-cover').checked || gradeChoice === 'COVER_ONLY';
+            const container = document.getElementById('budget-container');
+
+            Swal.fire({ title: 'جاري إعداد الغلاف واستمارات الميزانية...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                container.innerHTML = '';
+                const gradeDataCache = {};
+
+                if (includeCover) {
+                    const results = await Promise.all(ALL_GRADES.map(g => fetchStudentsData(`control_master_grade_${g}`)));
+                    ALL_GRADES.forEach((g, idx) => { gradeDataCache[g] = results[idx] || []; });
+
+                    const coverEl = buildBudgetCoverPageHtml(
+                        term, examTitle, yearLabel, edaraName, schoolName, controlHead, manager, gradeDataCache
+                    );
+                    container.appendChild(coverEl);
+                }
+
+                if (gradeChoice === 'COVER_ONLY') {
+                    hasBudgetGenerated = true;
+                    updatePageOrientationStyle();
+                    document.getElementById('btn-print-main').style.display = 'flex';
+                    Swal.close();
+                    return;
+                }
+
+                const targetGrades = (gradeChoice === 'ALL') ? ALL_GRADES : [gradeChoice];
+                let generatedGrades = 0;
+
+                for (const g of targetGrades) {
+                    const studentsData = gradeDataCache[g] !== undefined
+                        ? gradeDataCache[g]
+                        : await fetchStudentsData(`control_master_grade_${g}`);
+
+                    if (!studentsData || studentsData.length === 0) {
+                        if (gradeChoice !== 'ALL') {
+                            Swal.fire('تنبيه', `لم يتم العثور على شيت كنترول معتمد للصف (${g}).`, 'warning');
+                            if (!includeCover) return;
+                            break;
+                        }
+                        continue;
+                    }
+
+                    const schData = await loadScheduleForGradeTerm(g, term);
+                    const locMap = await loadSavedLocationsMap(g, term);
+
+                    const pageEl = buildSingleBudgetPageHtml(
+                        g, term, examTitle, yearLabel, schoolName, controlHead, manager,
+                        studentsData, schData, locMap
+                    );
+                    container.appendChild(pageEl);
+                    generatedGrades++;
+                }
+
+                if (!includeCover && generatedGrades === 0) {
+                    Swal.fire('تنبيه', 'لا توجد بيانات مسجلة لأي صف حالياً.', 'warning');
+                    return;
+                }
+
+                hasBudgetGenerated = true;
+                updatePageOrientationStyle();
+                document.getElementById('btn-print-main').style.display = 'flex';
+                Swal.close();
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire('خطأ', 'حدث خطأ أثناء توليد استمارة الميزانية: ' + err.message, 'error');
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             loadMapPresets();
+            loadSavedStaffNames();
             updateRasedStageHint();
             updateReliStageHint();
             loadSavedRasedSettings();
