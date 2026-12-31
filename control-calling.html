@@ -208,7 +208,6 @@
             width: 100%; height: 100%; min-width: 0; min-height: 0;
             padding: var(--t-cell-pad); box-sizing: border-box; overflow: hidden;
         }
-        /* الصندوق الموحد للوجه والظهر: يرسم الحد الخارجي بدقة متطابقة تماماً */
         .ticket-box {
             display: block;
             width: 100%; height: 100%; min-width: 0; min-height: 0;
@@ -218,7 +217,6 @@
             overflow: hidden;
         }
         
-        /* الجدول الداخلي يرث أبعاد الصندوق دون زيادة أي بيكسل في الحدود الخارجية */
         .ticket-table {
             width: 100%; height: 100%;
             border-collapse: collapse; border-style: hidden;
@@ -236,7 +234,6 @@
         .ticket-table .t-num { font-family: Arial, sans-serif; font-size: var(--t-font-num) !important; font-weight: 900; }
         .ticket-table .ticket-loc-cell { font-size: var(--t-font-loc) !important; line-height: 1.15; padding: 1px 4px; }
 
-        /* منع تمدد النص داخل الخلايا للحفاظ على تطابق حدود الجدولين */
         .t-name-clamp, .t-loc-clamp {
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -291,6 +288,49 @@
         .r-col-seat-td { font-size: var(--r-font-nums) !important; }
         .r-col-sec-td  { font-family: Arial, sans-serif; font-size: var(--r-font-nums) !important; font-weight: 900; }
 
+        /* ---------- 4. كشف رصد اختبار الدين والتكنولوجيا (A4 عمودي: ١-٢٥ يمين + مسافة + ٢٦-باقي الفصل يسار) ---------- */
+        .reli-wrapper { display: none; flex-direction: column; gap: 20px; align-items: center; width: 100%; }
+        .reli-a4-page {
+            width: 210mm; height: 296mm; background: white; padding: 10mm 8mm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #cbd5e1;
+            display: grid; grid-template-columns: 1fr 10mm 1fr; align-items: start;
+            position: relative; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .reli-gap { width: 100%; height: 100%; position: relative; }
+        .reli-a4-page.has-cutline .reli-gap::after {
+            content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+            border-left: 1px dashed #94a3b8; transform: translateX(-50%); pointer-events: none;
+        }
+        .reli-half { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+        .reli-head-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; font-weight: 900; color: #000; table-layout: fixed;
+            margin-bottom: 2mm;
+        }
+        .reli-head-table td {
+            border: 1.5px solid #000; padding: 2px 4px; font-size: 12px;
+            line-height: 1.25; height: 7mm; vertical-align: middle;
+        }
+        .reli-table {
+            width: 100%; border-collapse: collapse; border: 2px solid #000;
+            text-align: center; font-weight: 900; color: #000; table-layout: fixed;
+        }
+        .reli-table th {
+            background-color: #e2e8f0; border: 1.5px solid #000;
+            padding: 2px 3px; font-size: 11.5px; font-weight: 900; height: 7.5mm;
+            vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .reli-table td {
+            border: 1.25px solid #000; padding: 1px 3px;
+            font-size: var(--reli-font-size, 12px);
+            height: var(--reli-row-h, 9.8mm);
+            vertical-align: middle; overflow: hidden;
+        }
+        .reli-col-m { width: 8mm; font-size: 11.5px; }
+        .reli-col-name { text-align: right !important; padding-right: 5px !important; white-space: nowrap; text-overflow: ellipsis; }
+        .reli-col-score-single { width: 22mm; }
+        .reli-col-score-dual { width: 17mm; }
+
         /* نوافذ منبثقة مشتركة */
         .modal-overlay {
             position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(3px);
@@ -334,17 +374,24 @@
             #print-area { display: block !important; width: 100% !important; gap: 0 !important; }
 
             body.mode-calling #tickets-workspace,
-            body.mode-calling #rased-container { display: none !important; }
+            body.mode-calling #rased-container,
+            body.mode-calling #reli-container { display: none !important; }
 
             body.mode-tickets #calling-container,
-            body.mode-tickets #rased-container { display: none !important; }
+            body.mode-tickets #rased-container,
+            body.mode-tickets #reli-container { display: none !important; }
 
             body.mode-rased #calling-container,
-            body.mode-rased #tickets-workspace { display: none !important; }
+            body.mode-rased #tickets-workspace,
+            body.mode-rased #reli-container { display: none !important; }
 
-            .calling-wrapper, .tickets-workspace, .tickets-wrapper, .rased-wrapper { display: block !important; gap: 0; }
+            body.mode-reli #calling-container,
+            body.mode-reli #tickets-workspace,
+            body.mode-reli #rased-container { display: none !important; }
+
+            .calling-wrapper, .tickets-workspace, .tickets-wrapper, .rased-wrapper, .reli-wrapper { display: block !important; gap: 0; }
             
-            .calling-a4-page, .rased-a4-page {
+            .calling-a4-page, .rased-a4-page, .reli-a4-page {
                 box-shadow: none !important; border: none !important; margin: 0 auto !important;
                 page-break-after: always; break-after: page; break-inside: avoid;
             }
@@ -359,7 +406,7 @@
                 margin-right: auto !important;
                 page-break-after: always; break-after: page; break-inside: avoid;
             }
-            .calling-a4-page:last-child, .a4-page:last-child, .rased-a4-page:last-child {
+            .calling-a4-page:last-child, .a4-page:last-child, .rased-a4-page:last-child, .reli-a4-page:last-child {
                 page-break-after: auto; break-after: auto;
             }
         }
@@ -409,16 +456,19 @@
             </div>
         </header>
 
-        <!-- التبويبات الثلاثة -->
+        <!-- التبويبات الأربعة -->
         <div class="flex gap-2 mb-4 no-print flex-wrap">
-            <button id="tab-btn-calling" onclick="switchTab('calling')" class="btn-3d flex-1 min-w-[170px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow">
+            <button id="tab-btn-calling" onclick="switchTab('calling')" class="btn-3d flex-1 min-w-[160px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow">
                 <i class="fa-solid fa-list-ol"></i> كشوف المناداة (لجنتين / A4)
             </button>
-            <button id="tab-btn-tickets" onclick="switchTab('tickets')" class="btn-3d flex-1 min-w-[170px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
+            <button id="tab-btn-tickets" onclick="switchTab('tickets')" class="btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
                 <i class="fa-solid fa-ticket"></i> تيكت أرقام الجلوس والجدول
             </button>
-            <button id="tab-btn-rased" onclick="switchTab('rased')" class="btn-3d flex-1 min-w-[170px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
+            <button id="tab-btn-rased" onclick="switchTab('rased')" class="btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
                 <i class="fa-solid fa-table-cells"></i> طباعة شيت الرصد
+            </button>
+            <button id="tab-btn-reli" onclick="switchTab('reli')" class="btn-3d flex-1 min-w-[175px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow">
+                <i class="fa-solid fa-book-quran"></i> كشف رصد الدين وICT
             </button>
         </div>
 
@@ -575,6 +625,90 @@
             </div>
         </div>
 
+        <!-- 5. لوحة التحكم (كشف رصد اختبار الدين والتكنولوجيا) -->
+        <div id="section-reli" class="bg-white border border-slate-200 rounded-2xl p-4 mb-4 shadow-sm no-print space-y-4 hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الصف الدراسي:</label>
+                    <select id="sel-grade-reli" onchange="onReliGradeChange()" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <optgroup label="الصفوف الأولى (م - الاسم - الدرجة)">
+                            <option value="الأول">الصف الأول</option>
+                            <option value="الثاني">الصف الثاني</option>
+                            <option value="الثالث">الصف الثالث</option>
+                        </optgroup>
+                        <optgroup label="الصفوف العليا (م - الاسم - الدين - ICT)">
+                            <option value="الرابع" selected>الصف الرابع</option>
+                            <option value="الخامس">الصف الخامس</option>
+                            <option value="السادس">الصف السادس</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الفصل:</label>
+                    <select id="sel-class-reli" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <option value="">جاري التحميل...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الفصل الدراسي (للطباعة):</label>
+                    <select id="sel-term-reli" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <option value="t1">نصف العام (الترم الأول)</option>
+                        <option value="t2">آخر العام (الترم الثاني)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">ترتيب الأسماء:</label>
+                    <select id="sel-reli-sort" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none">
+                        <option value="alpha" selected>أبجدي بالاسم</option>
+                        <option value="seat">برقم الجلوس</option>
+                        <option value="raw">ترتيب الشيت الأصلي</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">عدد التلاميذ بالنصف الأول:</label>
+                    <input type="number" id="inp-reli-per-half" value="25" min="10" max="45" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">عنوان الاختبار:</label>
+                    <input type="text" id="inp-reli-title" value="كشف رصد اختبار التربية الدينية والتكنولوجيا" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">الدرجة العظمى (الدين):</label>
+                    <input type="text" id="inp-reli-max-rel" value="٦٠" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
+                </div>
+                <div id="wrap-reli-max-ict">
+                    <label class="block text-xs font-black text-slate-700 mb-1">الدرجة العظمى (ICT):</label>
+                    <input type="text" id="inp-reli-max-ict" value="٦٠" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-black outline-none text-center">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">توزيع الجدول في الورقة (A4 عمودي):</label>
+                    <select id="sel-reli-layout" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-black outline-none">
+                        <option value="split" selected>مسلسل ١–٢٥ يميناً، و٢٦–باقي الفصل يساراً</option>
+                        <option value="duplicate">تكرار نفس الفصل مرتين (يمين ويسار)</option>
+                        <option value="pairs">فصلين متتاليين (فصل يمين + فصل يسار)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="reli-stage-hint" class="text-xs font-black text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
+                        الصفوف العليا: م | الاسم | الدين | ICT (١–٢٥ يميناً، و٢٦–باقي الفصل يساراً)
+                    </span>
+                    <label class="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" id="chk-reli-cutline" class="w-4 h-4 accent-[#0f2b48]" onchange="toggleReliCutline()">
+                        <span class="text-xs font-black text-slate-700">إظهار خط منقط في المسافة الفاضية</span>
+                    </label>
+                </div>
+                <button type="button" onclick="generateReliSheets()" class="btn-3d px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-sm font-black flex items-center gap-2 shadow">
+                    <i class="fa-solid fa-book-quran text-yellow-300"></i> توليد كشوف الدين وICT
+                </button>
+            </div>
+        </div>
+
         <!-- زر الطباعة الموحد -->
         <div class="flex justify-center mb-4 no-print">
             <button onclick="window.print()" id="btn-print-main" style="display:none;" class="btn-3d px-8 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-base font-black flex items-center gap-2 shadow-lg">
@@ -582,7 +716,7 @@
             </button>
         </div>
 
-        <!-- 5. منطقة عرض الأوراق للطباعة -->
+        <!-- 6. منطقة عرض الأوراق للطباعة -->
         <div id="print-area">
             <!-- كشوف المناداة -->
             <div id="calling-container" class="calling-wrapper">
@@ -640,6 +774,14 @@
                 <div class="text-center p-10 text-slate-400 font-bold no-print">
                     <i class="fa-solid fa-table-cells text-4xl mb-3 opacity-50"></i><br>
                     حدد الصف والترم واضغط "توليد شيت الرصد"...
+                </div>
+            </div>
+
+            <!-- كشوف الدين والتكنولوجيا -->
+            <div id="reli-container" class="reli-wrapper">
+                <div class="text-center p-10 text-slate-400 font-bold no-print">
+                    <i class="fa-solid fa-book-quran text-4xl mb-3 opacity-50"></i><br>
+                    حدد الصف والفصل واضغط "توليد كشوف الدين وICT"...
                 </div>
             </div>
         </div>
@@ -896,7 +1038,9 @@
         let hasCallingGenerated = false;
         let hasTicketsGenerated = false;
         let hasRasedGenerated = false;
+        let hasReliGenerated = false;
         let cachedTicketGradeStudents = [];
+        let cachedReliGradeStudents = [];
         let currentCommLocations = {};
         
         // المتغيرات الخاصة بجدول الامتحانات
@@ -1185,41 +1329,51 @@
             const secCalling = document.getElementById('section-calling');
             const secTickets = document.getElementById('section-tickets');
             const secRased   = document.getElementById('section-rased');
+            const secReli    = document.getElementById('section-reli');
 
             const btnCalling = document.getElementById('tab-btn-calling');
             const btnTickets = document.getElementById('tab-btn-tickets');
             const btnRased   = document.getElementById('tab-btn-rased');
+            const btnReli    = document.getElementById('tab-btn-reli');
 
             const callCont      = document.getElementById('calling-container');
             const tickWorkspace = document.getElementById('tickets-workspace');
             const rasedCont     = document.getElementById('rased-container');
+            const reliCont      = document.getElementById('reli-container');
             const printBtn      = document.getElementById('btn-print-main');
 
-            const activeBtnCls   = "btn-3d flex-1 min-w-[170px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow";
-            const inactiveBtnCls = "btn-3d flex-1 min-w-[170px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow";
+            const activeBtnCls   = "btn-3d flex-1 min-w-[160px] py-2 bg-[#0f2b48] text-white font-black rounded-xl text-sm shadow";
+            const inactiveBtnCls = "btn-3d flex-1 min-w-[160px] py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 font-black rounded-xl text-sm shadow";
 
-            document.body.classList.remove('mode-calling', 'mode-tickets', 'mode-rased');
+            document.body.classList.remove('mode-calling', 'mode-tickets', 'mode-rased', 'mode-reli');
             document.body.classList.add(`mode-${tab}`);
 
             secCalling.classList.toggle('hidden', tab !== 'calling');
             secTickets.classList.toggle('hidden', tab !== 'tickets');
             secRased.classList.toggle('hidden', tab !== 'rased');
+            secReli.classList.toggle('hidden', tab !== 'reli');
 
             btnCalling.className = (tab === 'calling') ? activeBtnCls : inactiveBtnCls;
             btnTickets.className = (tab === 'tickets') ? activeBtnCls : inactiveBtnCls;
             btnRased.className   = (tab === 'rased')   ? activeBtnCls : inactiveBtnCls;
+            btnReli.className    = (tab === 'reli')    ? activeBtnCls : inactiveBtnCls;
 
             callCont.style.display      = (tab === 'calling') ? 'flex' : 'none';
             tickWorkspace.style.display = (tab === 'tickets') ? 'flex' : 'none';
             rasedCont.style.display     = (tab === 'rased')   ? 'flex' : 'none';
+            reliCont.style.display      = (tab === 'reli')    ? 'flex' : 'none';
 
             if (tab === 'calling') {
                 printBtn.style.display = hasCallingGenerated ? 'flex' : 'none';
             } else if (tab === 'tickets') {
                 printBtn.style.display = hasTicketsGenerated ? 'flex' : 'none';
                 loadClassesForTickets();
-            } else {
+            } else if (tab === 'rased') {
                 printBtn.style.display = hasRasedGenerated ? 'flex' : 'none';
+            } else {
+                printBtn.style.display = hasReliGenerated ? 'flex' : 'none';
+                loadClassesForReli();
+                updateReliStageHint();
             }
 
             updatePageOrientationStyle();
@@ -1788,7 +1942,6 @@
 
             await saveLocationsToCloud(false);
             
-            // التأكد من توفر الجدول إذا تم طلب طباعته
             if (printSchedule) {
                 const key = getScheduleKey(grade, term);
                 if (!currentSchedulesMap[key]) {
@@ -1900,35 +2053,29 @@
                 const flipMode = TICKET_CFG.flipMode || 'long';
 
                 let finalHtml = '';
-                // تجميع كل 8 تيكتات في صفحة
                 for (let i = 0; i < ticketCells.length; i += 8) {
                     const pageTickets = ticketCells.slice(i, i + 8);
                     const count = pageTickets.length;
 
-                    // إكمال خلايا الوجه لـ 8 خلايا لتثبيت شبكة 2×4 بدقة
                     let frontCellsHtml = pageTickets.join('');
                     for (let k = count; k < 8; k++) {
                         frontCellsHtml += emptyCellHtml;
                     }
                     
-                    // صفحة التيكتات (الوجه)
                     finalHtml += `<div class="a4-page${hideCutCls}"><div class="tickets-grid">${cutGuidesHtml}${frontCellsHtml}</div></div>`;
 
-                    // صفحة الجداول (الظهر) - مطابقة تامة لخانات الوجه حسب اتجاه القلب
                     if (printSchedule) {
                         const scheduleHtml = buildScheduleBackHTML(grade, term);
                         let backCellsHtml = '';
 
                         for (let r = 0; r < 4; r++) {
                             if (flipMode === 'short') {
-                                // القلب الرأسي: الصف العلوي في الوجه يقابل الصف السفلي في الظهر، واليمين يبقى يميناً
                                 const fr = 3 - r;
                                 const rightHasTicket = (2 * fr) < count;
                                 const leftHasTicket  = (2 * fr + 1) < count;
                                 backCellsHtml += (rightHasTicket ? scheduleHtml : emptyCellHtml)
                                                + (leftHasTicket  ? scheduleHtml : emptyCellHtml);
                             } else {
-                                // القلب الجانبي / الدوبلكس الأوتوماتيك: نفس الصف، واليمين في الوجه يصبح يساراً في الظهر
                                 const rightHasTicket = (2 * r + 1) < count;
                                 const leftHasTicket  = (2 * r) < count;
                                 backCellsHtml += (rightHasTicket ? scheduleHtml : emptyCellHtml)
@@ -2326,9 +2473,288 @@
             }
         }
 
+        // ================= 4. كشف رصد اختبار الدين والتكنولوجيا (لكل فصل - A4 عمودي) =================
+        function updateReliStageHint() {
+            const grade = document.getElementById('sel-grade-reli').value;
+            const lower = isLowerGrade(grade);
+            const hint = document.getElementById('reli-stage-hint');
+            const ictWrap = document.getElementById('wrap-reli-max-ict');
+            const titleInp = document.getElementById('inp-reli-title');
+
+            if (lower) {
+                hint.innerText = "الصفوف الأولى: م | الاسم | الدرجة (٦٠) — مسافة فاضية — (١–٢٥ يميناً و٢٦–الباقي يساراً)";
+                ictWrap.style.opacity = '0.45';
+                document.getElementById('inp-reli-max-ict').disabled = true;
+                if (titleInp.value.includes('التكنولوجيا')) {
+                    titleInp.value = "كشف رصد اختبار التربية الدينية";
+                }
+            } else {
+                hint.innerText = "الصفوف العليا: م | الاسم | الدين | ICT — مسافة فاضية — (١–٢٥ يميناً و٢٦–الباقي يساراً)";
+                ictWrap.style.opacity = '1';
+                document.getElementById('inp-reli-max-ict').disabled = false;
+                if (!titleInp.value.includes('التكنولوجيا')) {
+                    titleInp.value = "كشف رصد اختبار التربية الدينية والتكنولوجيا";
+                }
+            }
+        }
+
+        function onReliGradeChange() {
+            updateReliStageHint();
+            loadClassesForReli();
+        }
+
+        function toggleReliCutline() {
+            const show = document.getElementById('chk-reli-cutline').checked;
+            document.querySelectorAll('.reli-a4-page').forEach(p => {
+                p.classList.toggle('has-cutline', show);
+            });
+        }
+
+        async function loadClassesForReli() {
+            const grade = document.getElementById('sel-grade-reli').value;
+            const classSelect = document.getElementById('sel-class-reli');
+            classSelect.innerHTML = '<option value="">جاري التحميل...</option>';
+
+            const capsuleKey = `control_master_grade_${grade}`;
+            const studentsData = await fetchStudentsData(capsuleKey);
+            cachedReliGradeStudents = studentsData || [];
+
+            if (!studentsData || !studentsData.length) {
+                classSelect.innerHTML = '<option value="">لا توجد بيانات</option>';
+                return;
+            }
+
+            const uniqueClasses = [...new Set(studentsData.map(s => s.class || s.class_name || s.classroom || '').filter(Boolean))];
+            uniqueClasses.sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }));
+
+            if (uniqueClasses.length === 0) {
+                classSelect.innerHTML = '<option value="">لا توجد فصول مسجلة</option>';
+            } else {
+                classSelect.innerHTML = '<option value="ALL" selected>جميع فصول الصف</option>';
+                uniqueClasses.forEach(c => {
+                    classSelect.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+            }
+        }
+
+        function buildReliHalfHtml(className, list, startIndex, grade, termLabel, sheetTitle, maxRel, maxIct, lower, targetRowsCount) {
+            if (!list || list.length === 0) {
+                return `<div class="reli-half"></div>`;
+            }
+
+            const colHeadersHtml = lower
+                ? `
+                    <th class="reli-col-m">م</th>
+                    <th class="reli-col-name" style="text-align:center !important; padding-right:0 !important;">الاسم</th>
+                    <th class="reli-col-score-single">الدرجة (${maxRel})</th>
+                  `
+                : `
+                    <th class="reli-col-m">م</th>
+                    <th class="reli-col-name" style="text-align:center !important; padding-right:0 !important;">الاسم</th>
+                    <th class="reli-col-score-dual">الدين (${maxRel})</th>
+                    <th class="reli-col-score-dual">ICT (${maxIct})</th>
+                  `;
+
+            const totalRows = Math.max(list.length, targetRowsCount || 0);
+            let rowsHtml = "";
+            for (let idx = 0; idx < totalRows; idx++) {
+                const st = list[idx];
+                if (st) {
+                    const mNum = startIndex + idx + 1;
+                    rowsHtml += lower
+                        ? `
+                            <tr>
+                                <td class="reli-col-m">${toAr(mNum)}</td>
+                                <td class="reli-col-name">${st.name || ''}</td>
+                                <td class="reli-col-score-single"></td>
+                            </tr>
+                          `
+                        : `
+                            <tr>
+                                <td class="reli-col-m">${toAr(mNum)}</td>
+                                <td class="reli-col-name">${st.name || ''}</td>
+                                <td class="reli-col-score-dual"></td>
+                                <td class="reli-col-score-dual"></td>
+                            </tr>
+                          `;
+                } else {
+                    rowsHtml += lower
+                        ? `
+                            <tr>
+                                <td class="reli-col-m"></td>
+                                <td class="reli-col-name"></td>
+                                <td class="reli-col-score-single"></td>
+                            </tr>
+                          `
+                        : `
+                            <tr>
+                                <td class="reli-col-m"></td>
+                                <td class="reli-col-name"></td>
+                                <td class="reli-col-score-dual"></td>
+                                <td class="reli-col-score-dual"></td>
+                            </tr>
+                          `;
+                }
+            }
+
+            return `
+                <div class="reli-half">
+                    <table class="reli-head-table">
+                        <tr>
+                            <td colspan="3" style="font-size: 12.5px;">${sheetTitle}</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 34%;">الصف ${grade}</td>
+                            <td style="width: 33%;">فصل: ${className}</td>
+                            <td style="width: 33%;">${termLabel}</td>
+                        </tr>
+                    </table>
+                    <table class="reli-table">
+                        <thead>
+                            <tr>${colHeadersHtml}</tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        async function generateReliSheets() {
+            const grade = document.getElementById('sel-grade-reli').value;
+            const classVal = document.getElementById('sel-class-reli').value;
+            const term = document.getElementById('sel-term-reli').value;
+            const sortMode = document.getElementById('sel-reli-sort').value;
+            const layoutMode = document.getElementById('sel-reli-layout').value;
+            const perHalfRaw = parseInt(document.getElementById('inp-reli-per-half').value, 10);
+            const perHalf = (Number.isFinite(perHalfRaw) && perHalfRaw >= 10 && perHalfRaw <= 45) ? perHalfRaw : 25;
+            const sheetTitle = document.getElementById('inp-reli-title').value.trim() || 'كشف رصد الاختبار';
+            const maxRel = document.getElementById('inp-reli-max-rel').value.trim() || '٦٠';
+            const maxIct = document.getElementById('inp-reli-max-ict').value.trim() || '٦٠';
+            const showCutline = document.getElementById('chk-reli-cutline').checked;
+            const container = document.getElementById('reli-container');
+
+            if (!classVal) {
+                Swal.fire('تنبيه', 'يرجى اختيار الفصل أو "جميع فصول الصف" أولاً.', 'warning');
+                return;
+            }
+
+            const capsuleKey = `control_master_grade_${grade}`;
+            Swal.fire({ title: 'جاري تجهيز كشوف الفصول...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                const studentsData = await fetchStudentsData(capsuleKey);
+                if (!studentsData || studentsData.length === 0) {
+                    Swal.fire('تنبيه', `لم يتم العثور على بيانات مسجلة للصف (${grade}).`, 'warning');
+                    return;
+                }
+
+                const seatField = term === 't1' ? 'seat_t1' : 'seat_t2';
+                const termLabel = term === 't1' ? 'نصف العام' : 'آخر العام';
+                const lower = isLowerGrade(grade);
+
+                const classMap = new Map();
+                studentsData.forEach(st => {
+                    const cls = String(st.class || st.class_name || st.classroom || '').trim();
+                    if (!cls) return;
+                    if (classVal !== 'ALL' && cls !== String(classVal)) return;
+                    if (!classMap.has(cls)) classMap.set(cls, []);
+                    classMap.get(cls).push(st);
+                });
+
+                const sortedClasses = Array.from(classMap.keys()).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }));
+                if (sortedClasses.length === 0) {
+                    Swal.fire('تنبيه', 'لا يوجد طلاب مطابقون لهذا الاختيار.', 'warning');
+                    return;
+                }
+
+                const sortStudents = (arr) => {
+                    const copy = [...arr];
+                    if (sortMode === 'alpha') {
+                        copy.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+                    } else if (sortMode === 'seat') {
+                        copy.sort((a, b) => (toNum(a[seatField]) ?? 999999) - (toNum(b[seatField]) ?? 999999));
+                    }
+                    return copy;
+                };
+
+                container.innerHTML = '';
+
+                const appendPage = (leftHalfObj, rightHalfObj, padRowsTo) => {
+                    const maxRows = Math.max(20, padRowsTo || 0, leftHalfObj.list.length, rightHalfObj.list.length);
+                    const rowHeightMm = +(Math.min(11.5, 246 / maxRows)).toFixed(2);
+                    const fontSizePx = maxRows > 38 ? '9.5px' : (maxRows > 30 ? '10.5px' : '12px');
+
+                    const rightHtml = buildReliHalfHtml(
+                        rightHalfObj.cls, rightHalfObj.list, rightHalfObj.startIndex,
+                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo
+                    );
+                    const leftHtml = buildReliHalfHtml(
+                        leftHalfObj.cls, leftHalfObj.list, leftHalfObj.startIndex,
+                        grade, termLabel, sheetTitle, maxRel, maxIct, lower, padRowsTo
+                    );
+
+                    const pageDiv = document.createElement('div');
+                    pageDiv.className = `reli-a4-page${showCutline ? ' has-cutline' : ''}`;
+                    pageDiv.style.setProperty('--reli-row-h', `${rowHeightMm}mm`);
+                    pageDiv.style.setProperty('--reli-font-size', fontSizePx);
+                    pageDiv.innerHTML = `${rightHtml}<div class="reli-gap"></div>${leftHtml}`;
+                    container.appendChild(pageDiv);
+                };
+
+                if (layoutMode === 'split') {
+                    // الافتراضي: اليمين 1..25 واليسار 26..باقي الفصل (أو حسب العدد المحدد)
+                    sortedClasses.forEach(cls => {
+                        const list = sortStudents(classMap.get(cls));
+                        for (let offset = 0; offset < list.length; offset += perHalf * 2) {
+                            const part1 = list.slice(offset, offset + perHalf);
+                            const part2 = list.slice(offset + perHalf, offset + perHalf * 2);
+                            const padRows = part2.length > 0 ? perHalf : part1.length;
+                            appendPage(
+                                { cls, list: part2, startIndex: offset + perHalf },
+                                { cls, list: part1, startIndex: offset },
+                                padRows
+                            );
+                        }
+                    });
+                } else if (layoutMode === 'duplicate') {
+                    sortedClasses.forEach(cls => {
+                        const list = sortStudents(classMap.get(cls));
+                        appendPage(
+                            { cls, list, startIndex: 0 },
+                            { cls, list, startIndex: 0 },
+                            list.length
+                        );
+                    });
+                } else if (layoutMode === 'pairs') {
+                    for (let i = 0; i < sortedClasses.length; i += 2) {
+                        const cls1 = sortedClasses[i];
+                        const list1 = sortStudents(classMap.get(cls1));
+                        const cls2 = sortedClasses[i + 1];
+                        const list2 = cls2 ? sortStudents(classMap.get(cls2)) : [];
+                        const maxSide = Math.max(list1.length, list2.length);
+                        appendPage(
+                            { cls: cls2 || '', list: list2, startIndex: 0 },
+                            { cls: cls1, list: list1, startIndex: 0 },
+                            maxSide
+                        );
+                    }
+                }
+
+                hasReliGenerated = true;
+                updatePageOrientationStyle();
+                document.getElementById('btn-print-main').style.display = 'flex';
+                Swal.close();
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire('خطأ', 'حدث خطأ أثناء توليد الكشوف: ' + err.message, 'error');
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             loadMapPresets();
             updateRasedStageHint();
+            updateReliStageHint();
             loadSavedRasedSettings();
             loadSavedTicketSettings();
         });
