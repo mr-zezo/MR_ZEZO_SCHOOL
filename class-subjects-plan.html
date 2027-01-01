@@ -14,6 +14,7 @@
     
     <!-- مكتبات Supabase & SheetJS & SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -375,12 +376,7 @@
 
     <!-- ================= المحرك البرمجي ================= -->
     <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
         const PLAN_CAPSULE_ID = "class_subjects_teachers_plan";
 
         // المواد المطلوبة بدقة حسب المرحلة
@@ -475,82 +471,32 @@
             return isLowerGrade(grade) ? LOWER_SUBJECTS : UPPER_SUBJECTS;
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-            });
-        }
-
         async function fetchCapsule(capsuleId) {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
-            let resData = null;
-
-            if (mode === 'online') {
-                try {
-                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', capsuleId).maybeSingle();
-                    if (data && data.data) resData = data.data;
-                } catch(e) { console.warn(e); }
-            }
-
-            if (!resData) {
-                try {
-                    const db = await openLocalDB();
-                    if (db.objectStoreNames.contains('system_capsules')) {
-                        resData = await new Promise(resolve => {
-                            const tx = db.transaction('system_capsules', 'readonly');
-                            const req = tx.objectStore('system_capsules').get(capsuleId);
-                            req.onsuccess = () => resolve(req.result ? req.result.data : null);
-                            req.onerror = () => resolve(null);
-                        });
-                    }
-                } catch(e){}
-            }
-            return resData;
+            try {
+                const { data } = await sbClient.from('system_capsules').select('data').eq('id', capsuleId).maybeSingle();
+                if (data && data.data) return data.data;
+            } catch(e) { console.warn(e); }
+            return null;
         }
 
         async function saveCapsule(capsuleId, payload) {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            let { error } = await sbClient.from('system_capsules').upsert({
+                id: capsuleId,
+                data: payload,
+                updatedat: new Date().toLocaleString('ar-EG')
+            }, { onConflict: 'id' });
 
-            try {
-                const db = await openLocalDB();
-                if (db.objectStoreNames.contains('system_capsules')) {
-                    await new Promise((resolve, reject) => {
-                        const tx = db.transaction('system_capsules', 'readwrite');
-                        tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
-                        tx.oncomplete = () => resolve();
-                        tx.onerror = () => reject(tx.error);
-                    });
-                }
-            } catch(e){}
-
-            if (mode === 'online') {
-                let { error } = await sbClient.from('system_capsules').upsert({
-                    id: capsuleId,
-                    data: payload,
-                    updatedat: new Date().toLocaleString('ar-EG')
-                }, { onConflict: 'id' });
-
-                if (error) {
-                    const r2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
-                    if (r2.error) throw r2.error;
-                }
+            if (error) {
+                const r2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
+                if (r2.error) throw r2.error;
             }
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (badge && ZezoDB.isLocal()) {
                 badge.className = "text-[11px] font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300";
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> الوضع المحلي';
             }
             await loadAllData();
         });
@@ -558,42 +504,27 @@
         // ================= تحميل المعلمين والفصول والخطة المحفوظة =================
         async function loadAllData(showToast = false) {
             try {
-                const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
                 let regTeachers = [];
                 let conTeachers = [];
                 let allStudents = [];
 
-                if (mode === 'offline') {
-                    const db = await openLocalDB();
-                    const readStore = (sName) => new Promise(res => {
-                        if (!db.objectStoreNames.contains(sName)) return res([]);
-                        const tx = db.transaction(sName, 'readonly');
-                        const req = tx.objectStore(sName).getAll();
-                        req.onsuccess = () => res(req.result || []);
-                        req.onerror = () => res([]);
-                    });
-                    [regTeachers, conTeachers, allStudents] = await Promise.all([
-                        readStore('teachers'), readStore('contract_teachers'), readStore('students')
-                    ]);
-                } else {
-                    const [resT, resC] = await Promise.all([
-                        sbClient.from('teachers').select('nid, name, short_name, subject, emp_status, cadre_job'),
-                        sbClient.from('contract_teachers').select('nid, name, subject, status')
-                    ]);
-                    regTeachers = resT.data || [];
-                    conTeachers = resC.data || [];
+                const [resT, resC] = await Promise.all([
+                    sbClient.from('teachers').select('nid, name, short_name, subject, emp_status, cadre_job'),
+                    sbClient.from('contract_teachers').select('nid, name, subject, status')
+                ]);
+                regTeachers = resT.data || [];
+                conTeachers = resC.data || [];
 
-                    // جلب كل التلاميذ لاستخراج الفصول الفعلية بالمدرسة
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient.from('students').select('grade, class, transfer_type').range(start, start + step - 1);
-                        if (error || !data || data.length === 0) break;
-                        allStudents = allStudents.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
+                // جلب كل التلاميذ لاستخراج الفصول الفعلية بالمدرسة
+                let start = 0;
+                const step = 1000;
+                let hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await sbClient.from('students').select('grade, class, transfer_type').range(start, start + step - 1);
+                    if (error || !data || data.length === 0) break;
+                    allStudents = allStudents.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
                 }
 
                 // 1. بناء قائمة المعلمين النشطين بالاسم المختصر كما في القاعدة

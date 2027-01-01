@@ -11,6 +11,7 @@
     
     <!-- مكتبة Supabase الرسمية -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     
     <!-- مكتبة التقاط الشاشة -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -394,11 +395,8 @@
     </div>
 
    <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
 
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
         const AGE_DATE_STORAGE_KEY = "ZEZO_PERSISTENT_AGE_CALC_DATE";
 
         // دوال التحكم في حقل الدمج ونوع الإعاقة
@@ -475,94 +473,40 @@
                        .replace(/ة/g, 'ه');
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+            getMode: () => ZezoDB.getMode(),
 
             async getStudent(code) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').get(code);
-                        req.onsuccess = () => resolve(req.result || null);
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from('students').select('*').eq('code', code).maybeSingle();
-                    if (error) throw error;
-                    return data;
-                }
+                const { data, error } = await sbClient.from('students').select('*').eq('code', code).maybeSingle();
+                if (error) throw error;
+                return data;
             },
 
             async checkNidExists(nid, excludeCode = null) {
                 if (!nid || nid.length !== 14) return false;
-                
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').getAll();
-                        req.onsuccess = () => {
-                            const all = req.result || [];
-                            const exists = all.some(s => s.nid === nid && s.code !== excludeCode);
-                            resolve(exists);
-                        };
-                        req.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    let query = sbClient.from('students').select('code').eq('nid', nid);
-                    if (excludeCode) query = query.neq('code', excludeCode);
-                    const { data, error } = await query.limit(1);
-                    if (error) throw error;
-                    return data && data.length > 0;
-                }
+                let query = sbClient.from('students').select('code').eq('nid', nid);
+                if (excludeCode) query = query.neq('code', excludeCode);
+                const { data, error } = await query.limit(1);
+                if (error) throw error;
+                return data && data.length > 0;
             },
 
             async searchStudents(val, grade, limit = 20) {
                 const cleanVal = normalizeArabic(val.trim());
                 if (!cleanVal) return [];
 
-                let allStudents = [];
-
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    allStudents = await new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                    
-                    if (grade && grade !== "") {
-                        allStudents = allStudents.filter(s => (s.grade || '').trim() === grade.trim());
-                    }
-                } else {
-                    let query = sbClient
-                        .from('students')
-                        .select('code, name, grade, class');
-                    
-                    if (grade && grade !== "") {
-                        query = query.eq('grade', grade);
-                    }
-
-                    const { data, error } = await query;
-                    
-                    if (error) return [];
-                    allStudents = data || [];
+                let query = sbClient
+                    .from('students')
+                    .select('code, name, grade, class');
+                
+                if (grade && grade !== "") {
+                    query = query.eq('grade', grade);
                 }
+
+                const { data, error } = await query;
+                
+                if (error) return [];
+                const allStudents = data || [];
 
                 const startsWith = [];
                 const contains = [];
@@ -585,90 +529,36 @@
             },
 
             async getStudentsByGrade(grade) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').getAll();
-                        req.onsuccess = () => {
-                            const filtered = (req.result || []).filter(s => (s.grade || '').trim() === grade.trim());
-                            resolve(filtered);
-                        };
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from('students').select('*').eq('grade', grade);
-                    if (error) throw error;
-                    return data || [];
-                }
+                const { data, error } = await sbClient.from('students').select('*').eq('grade', grade);
+                if (error) throw error;
+                return data || [];
             },
 
             async upsertStudent(record) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readwrite');
-                        tx.objectStore('students').put(record);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('students').upsert(record, { onConflict: 'code' });
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('students').upsert(record, { onConflict: 'code' });
+                if (error) throw error;
+                return true;
             },
 
             async upsertStudentsBatch(records) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readwrite');
-                        const store = tx.objectStore('students');
-                        records.forEach(r => store.put(r));
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const chunkSize = 200;
-                    for (let i = 0; i < records.length; i += chunkSize) {
-                        const chunk = records.slice(i, i + chunkSize);
-                        const { error } = await sbClient.from('students').upsert(chunk, { onConflict: 'code' });
-                        if (error) throw error;
-                    }
-                    return true;
+                const chunkSize = 200;
+                for (let i = 0; i < records.length; i += chunkSize) {
+                    const chunk = records.slice(i, i + chunkSize);
+                    const { error } = await sbClient.from('students').upsert(chunk, { onConflict: 'code' });
+                    if (error) throw error;
                 }
+                return true;
             },
 
             async deleteStudent(code) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readwrite');
-                        tx.objectStore('students').delete(code);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('students').delete().eq('code', code);
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('students').delete().eq('code', code);
+                if (error) throw error;
+                return true;
             },
 
             async getCapsule(id) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('system_capsules', 'readonly');
-                        const req = tx.objectStore('system_capsules').get(id);
-                        req.onsuccess = () => resolve(req.result ? req.result.data : null);
-                        req.onerror = () => resolve(null);
-                    });
-                } else {
-                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
-                    return data ? data.data : null;
-                }
+                const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
+                return data ? data.data : null;
             }
         };
 
@@ -736,11 +626,10 @@
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (SQLite)';
             } else {
                 badge.style.background = '#10b981';
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';

@@ -11,6 +11,8 @@
     
     <!-- Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
 
@@ -780,6 +782,24 @@ a{text-decoration:none;color:inherit}
             </div>
             
             <div class="gate-body">
+                <div id="firstRunPullCard" style="display:none; background:#fffbeb; border:2px solid #f59e0b; border-radius:14px; padding:14px 16px; margin-bottom:16px; text-align:right; color:#78350f;">
+                    <div style="font-weight:900; font-size:14px; display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                        <i class="fa-solid fa-database" style="color:#d97706;"></i>
+                        <span>القاعدة المحلية فارغة — اسحب أول نسخة من السحابة للبدء</span>
+                    </div>
+                    <p style="font-size:12px; font-weight:600; color:#92400e; margin-bottom:10px; line-height:1.5;">
+                        تم اكتشاف عدم وجود صلاحيات في قاعدة البيانات المحلية. تأكد من الاتصال بالإنترنت ثم اضغط الزر أدناه لتنزيل النسخة الأولى.
+                    </p>
+                    <label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:#78350f; margin-bottom:10px; cursor:pointer;">
+                        <input type="checkbox" id="firstRunRefreshTemplates" style="width:15px; height:15px; accent-color:#d97706;">
+                        <span>تحديث قوالب التصدير المحلية</span>
+                    </label>
+                    <button type="button" id="btnFirstRunPull" onclick="executeFirstRunPull()" style="width:100%; background:#d97706; color:#ffffff; border:none; border-radius:10px; padding:10px 14px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>سحب أول نسخة من السحابة</span>
+                    </button>
+                </div>
+
                 <div id="gateAlert" class="gate-alert"></div>
 
                 <!-- اختيار الصلاحية -->
@@ -1122,9 +1142,7 @@ a{text-decoration:none;color:inherit}
 
     <!-- ================= أكواد الجافاسكربت ================= -->
     <script>
-        const supabaseUrl = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+        const supabaseClient = ZezoDB.getClient();
 
         const toAr = n => String(n).replace(/[0-9]/g, w => ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'][w]);
 
@@ -1135,8 +1153,114 @@ a{text-decoration:none;color:inherit}
             return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
+        function showOnlineOnlyPortalNotice() {
+            const title = 'بوابة المعلمين تتطلب اتصالاً بالإنترنت';
+            const text = 'بوابة المعلمين هي بوابة خارجية مخصصة للعمل عبر الإنترنت فقط، ولا تعمل أثناء عدم الاتصال في الوضع المحلي.';
+            if (window.Swal && typeof window.Swal.fire === 'function') {
+                window.Swal.fire({
+                    icon: 'info',
+                    title,
+                    text,
+                    confirmButtonText: 'حسناً'
+                });
+            } else {
+                alert(text);
+            }
+        }
+
+        function installTeacherPortalOfflineGuard() {
+            document.addEventListener('click', (e) => {
+                if (!ZezoDB.isLocal() || navigator.onLine) return;
+                const link = e.target && e.target.closest ? e.target.closest('a[href*="teacher-portal.html"]') : null;
+                if (!link) return;
+                e.preventDefault();
+                e.stopPropagation();
+                showOnlineOnlyPortalNotice();
+            }, true);
+        }
+
+        async function checkFirstRunLocalState() {
+            const card = document.getElementById('firstRunPullCard');
+            if (!card) return;
+            if (!ZezoDB.isLocal()) {
+                card.style.display = 'none';
+                return;
+            }
+            try {
+                const health = await ZezoDB.getHealth();
+                if (health && Number(health.roles_count) === 0) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            } catch (err) {
+                console.warn('تعذر فحص حالة القاعدة المحلية:', err);
+            }
+        }
+
+        async function executeFirstRunPull() {
+            const card = document.getElementById('firstRunPullCard');
+            const btn = document.getElementById('btnFirstRunPull');
+            const refreshTemplates = Boolean(document.getElementById('firstRunRefreshTemplates')?.checked);
+            const oldHtml = btn ? btn.innerHTML : '';
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري سحب أول نسخة...</span>';
+            }
+            if (window.Swal && typeof window.Swal.fire === 'function') {
+                window.Swal.fire({
+                    title: 'جاري سحب البيانات من السحابة...',
+                    text: 'يرجى الانتظار حتى تكتمل تهيئة قاعدة البيانات المحلية.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => window.Swal.showLoading()
+                });
+            }
+
+            try {
+                const res = await ZezoDB.pullFromCloud({
+                    force_overwrite: false,
+                    refresh_templates: refreshTemplates
+                });
+                if (card) card.style.display = 'none';
+                if (typeof ZezoDB.refreshBanner === 'function') {
+                    await ZezoDB.refreshBanner();
+                }
+                const totalRows = (res && Number.isFinite(Number(res.total_rows))) ? Number(res.total_rows) : 0;
+                const msg = `تم سحب أول نسخة من السحابة بنجاح (${totalRows} سجل). يمكنك تسجيل الدخول الآن.`;
+                showGateAlert(msg, true);
+                if (window.Swal && typeof window.Swal.fire === 'function') {
+                    window.Swal.fire({
+                        icon: 'success',
+                        title: 'تمت تهيئة القاعدة المحلية بنجاح',
+                        text: msg,
+                        confirmButtonText: 'متابعة'
+                    });
+                }
+            } catch (err) {
+                const errMsg = (err && err.message) ? err.message : 'تعذر الاتصال بالسحابة';
+                showGateAlert('فشل سحب أول نسخة من السحابة: ' + errMsg, false);
+                if (window.Swal && typeof window.Swal.fire === 'function') {
+                    window.Swal.fire({
+                        icon: 'error',
+                        title: 'تعذر السحب من السحابة',
+                        text: errMsg,
+                        confirmButtonText: 'حسناً'
+                    });
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldHtml;
+                }
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
+            installTeacherPortalOfflineGuard();
             checkAuthSession();
+            checkFirstRunLocalState();
         });
 
         function checkAuthSession() {
@@ -1238,6 +1362,10 @@ a{text-decoration:none;color:inherit}
             const btnText = document.getElementById('btnGateText');
 
             if (role === 'teacher_portal') {
+                if (ZezoDB.isLocal() && !navigator.onLine) {
+                    showOnlineOnlyPortalNotice();
+                    return;
+                }
                 if (inputVal.length !== 14) {
                     showGateAlert('يرجى كتابة الرقم القومي كاملاً (14 رقم).');
                     return;

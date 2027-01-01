@@ -11,6 +11,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <style>
@@ -306,12 +308,20 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
+        const ATTACHMENT_PATH_RE = /\/storage\/v1\/object\/(?:public\/)?uploads\//i;
 
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        function showOnlineOnlyNotice(text, title = 'مرفق محفوظ على السحابة') {
+            if (window.Swal && typeof Swal.fire === 'function') {
+                return Swal.fire({
+                    icon: 'info',
+                    title,
+                    text,
+                    confirmButtonText: 'حسناً'
+                });
+            }
+            alert(text);
+        }
 
         let allTeachers = []; 
         let currentTeacherData = null;
@@ -319,76 +329,29 @@
 
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
-
             async getAllTeachers() {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readonly');
-                        const req = tx.objectStore('teachers').getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from('teachers').select('*');
-                    if (error) throw error;
-                    return data || [];
-                }
+                const { data, error } = await sbClient.from('teachers').select('*');
+                if (error) throw error;
+                return data || [];
             },
 
             async upsertTeacher(record) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        tx.objectStore('teachers').put(record);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('teachers').upsert(record, { onConflict: 'nid' });
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('teachers').upsert(record, { onConflict: 'nid' });
+                if (error) throw error;
+                return true;
             },
 
             async deleteTeacher(nidVal) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        tx.objectStore('teachers').delete(nidVal);
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('teachers').delete().eq('nid', nidVal);
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('teachers').delete().eq('nid', nidVal);
+                if (error) throw error;
+                return true;
             }
         };
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
                 badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
             } else {
@@ -520,10 +483,21 @@
                 alert("لا يوجد ملف مرفوع لهذا المعلم بعد!");
                 return;
             }
-            window.open(currentTeacherData[fieldName], '_blank');
+            const fileUrl = String(currentTeacherData[fieldName]);
+            if (ZezoDB.isLocal() && ATTACHMENT_PATH_RE.test(fileUrl)) {
+                showOnlineOnlyNotice("هذا المرفق محفوظ على السحابة ويتطلب اتصالاً بالإنترنت لعرضه؛ بيانات السجل الأساسية تعمل بشكل طبيعي.");
+                return;
+            }
+            window.open(fileUrl, '_blank');
         }
 
         async function handleFileUpload(inputElement, fieldName) {
+            if (ZezoDB.isLocal()) {
+                inputElement.value = "";
+                showOnlineOnlyNotice("رفع المرفقات يتطلب اتصالاً بالإنترنت.", "الرفع يتطلب إنترنت");
+                return;
+            }
+
             const nid = document.getElementById("teacher_nid").value.trim();
             const code = document.getElementById("teacher_code").value.trim();
             
@@ -545,57 +519,37 @@
                 targetBtn.classList.remove("empty");
             }
 
-            const mode = ZezoEngine.getMode();
+            try {
+                const fileExt = file.name.split('.').pop();
+                const safeFileName = `${fieldName}_${new Date().getTime()}.${fileExt}`;
+                const filePath = `teachers/${code || nid}/${safeFileName}`; 
 
-            if (mode === 'offline') {
-                const reader = new FileReader();
-                reader.onload = async (e) => {
-                    const dataUrl = e.target.result;
-                    if (currentTeacherData) currentTeacherData[fieldName] = dataUrl;
+                const { error: uploadError } = await sbClient.storage
+                    .from('uploads')
+                    .upload(filePath, file, { cacheControl: '3600', upsert: true });
 
-                    if (fieldName === 'photo') {
-                        document.getElementById("profile-img").src = dataUrl;
-                        document.getElementById("profile-img").style.opacity = "1";
-                    } else {
-                        let title = fieldName === 'nid_pdf' ? 'عرض الرقم القومي' : 'عرض بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${title}`;
-                    }
-                    showStatus("✅ تم حفظ الملف محلياً بنجاح! اضغط (حفظ التعديلات) لتثبيته.", "success");
-                };
-                reader.readAsDataURL(file);
-            } else {
-                try {
-                    const fileExt = file.name.split('.').pop();
-                    const safeFileName = `${fieldName}_${new Date().getTime()}.${fileExt}`;
-                    const filePath = `teachers/${code || nid}/${safeFileName}`; 
+                if (uploadError) throw uploadError;
 
-                    const { error: uploadError } = await sbClient.storage
-                        .from('uploads')
-                        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+                const { data: publicUrlData } = sbClient.storage.from('uploads').getPublicUrl(filePath);
+                const publicUrl = publicUrlData.publicUrl;
 
-                    if (uploadError) throw uploadError;
+                if (currentTeacherData) currentTeacherData[fieldName] = publicUrl;
 
-                    const { data: publicUrlData } = sbClient.storage.from('uploads').getPublicUrl(filePath);
-                    const publicUrl = publicUrlData.publicUrl;
-
-                    if (currentTeacherData) currentTeacherData[fieldName] = publicUrl;
-
-                    if (fieldName === 'photo') {
-                        document.getElementById("profile-img").src = publicUrl;
-                        document.getElementById("profile-img").style.opacity = "1";
-                    } else {
-                        let title = fieldName === 'nid_pdf' ? 'عرض الرقم القومي' : 'عرض بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${title}`;
-                    }
-                    showStatus("✅ تم رفع وحفظ الملف بالسحابة بنجاح!", "success");
-                } catch (error) {
-                    if (fieldName === 'photo') document.getElementById("profile-img").style.opacity = "1";
-                    else {
-                        let title = fieldName === 'nid_pdf' ? 'الرقم القومي' : 'بيان الحالة';
-                        targetBtn.innerHTML = `<i class="fa-solid fa-xmark"></i> فشل الرفع`;
-                    }
-                    showStatus("❌ فشل الرفع السحابي: " + error.message, "danger");
+                if (fieldName === 'photo') {
+                    document.getElementById("profile-img").src = publicUrl;
+                    document.getElementById("profile-img").style.opacity = "1";
+                } else {
+                    let title = fieldName === 'nid_pdf' ? 'عرض الرقم القومي' : 'عرض بيان الحالة';
+                    targetBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${title}`;
                 }
+                showStatus("✅ تم رفع وحفظ الملف بالسحابة بنجاح!", "success");
+            } catch (error) {
+                if (fieldName === 'photo') document.getElementById("profile-img").style.opacity = "1";
+                else {
+                    let title = fieldName === 'nid_pdf' ? 'الرقم القومي' : 'بيان الحالة';
+                    targetBtn.innerHTML = `<i class="fa-solid fa-xmark"></i> فشل الرفع`;
+                }
+                showStatus("❌ فشل الرفع السحابي: " + error.message, "danger");
             }
         }
 

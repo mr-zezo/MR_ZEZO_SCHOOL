@@ -160,6 +160,7 @@
             font-weight: 900;
         }
     </style>
+    <script src="zezo-db.js"></script>
 </head>
 <body>
 
@@ -368,15 +369,15 @@
 
     <script>
         window.addEventListener('DOMContentLoaded', () => {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            const isLocal = typeof ZezoDB !== 'undefined' && ZezoDB.isLocal();
             const tag = document.getElementById('system-mode-tag');
             if (tag) {
-                if (mode === 'offline') {
+                if (isLocal) {
                     tag.className = "text-[11px] font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5";
-                    tag.innerHTML = `<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)`;
+                    tag.innerHTML = `<i class="fa-solid fa-laptop"></i> الوضع المحلي`;
                 } else {
                     tag.className = "text-[11px] font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center gap-1.5";
-                    tag.innerHTML = `<i class="fa-solid fa-wifi"></i> متصل بالسحابة`;
+                    tag.innerHTML = `<i class="fa-solid fa-wifi"></i> الوضع السحابي`;
                 }
             }
         });
