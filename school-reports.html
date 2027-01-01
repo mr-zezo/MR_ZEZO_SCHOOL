@@ -14,6 +14,7 @@
     
     <!-- مكتبة Supabase الرسمية -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
@@ -420,13 +421,7 @@
     </main>
 
     <script>
-        // إعدادات Supabase والاتصال
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
 
         let RAW_STUDENTS = [];
         let RAW_TEACHERS = [];
@@ -501,33 +496,6 @@
                 .toLowerCase();
         }
 
-        // ================= IndexedDB Fallback =================
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
-            });
-        }
-
-        async function fetchOfflineTable(storeName) {
-            try {
-                const db = await openLocalDB();
-                return new Promise((resolve) => {
-                    const tx = db.transaction(storeName, 'readonly');
-                    const req = tx.objectStore(storeName).getAll();
-                    req.onsuccess = () => resolve(req.result || []);
-                    req.onerror = () => resolve([]);
-                });
-            } catch(e) { return []; }
-        }
-
         // ================= دورة حياة الصفحة =================
         window.addEventListener('DOMContentLoaded', async () => {
             initWeekSelector();
@@ -556,16 +524,15 @@
 
         // ================= سحب كافة بيانات المدرسة بدون قطع 1000 تلميذ =================
         async function fetchAllReportsData(isManual = false) {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
             const badge = document.getElementById('sys-mode-tag');
             const statusTxt = document.getElementById('data-status-txt');
             
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.className = "badge-chip bg-amber-100 text-amber-800";
-                badge.innerHTML = `<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)`;
+                badge.innerHTML = `<i class="fa-solid fa-laptop"></i> الوضع المحلي`;
             } else {
                 badge.className = "badge-chip bg-emerald-100 text-emerald-800";
-                badge.innerHTML = `<i class="fa-solid fa-wifi"></i> متصل بالسحابة`;
+                badge.innerHTML = `<i class="fa-solid fa-wifi"></i> الوضع السحابي`;
             }
 
             if (isManual) {
@@ -573,78 +540,57 @@
             }
 
             try {
-                if (mode === 'offline') {
-                    const [st, te, caps] = await Promise.all([
-                        fetchOfflineTable('students'),
-                        fetchOfflineTable('teachers'),
-                        fetchOfflineTable('system_capsules')
-                    ]);
-                    RAW_STUDENTS = (st || []).filter(s => {
-                        const tr = String(s.transfer_type || "").trim();
-                        return !tr.includes("محول من") && !tr.includes("محولمن") && !String(s.grade || "").includes("خريج");
-                    });
-                    RAW_TEACHERS = te || [];
-                    const planObj = (caps || []).find(c => c.id === 'school_plan');
-                    if (planObj && planObj.data) CAPSULE_PLAN = planObj.data;
-                    const dateObj = (caps || []).find(c => c.id === 'absence_dates');
-                    if (dateObj && dateObj.data) ABSENCE_DATES = dateObj.data;
-                    const statsObj = (caps || []).find(c => c.id === 'stats_2026');
-                    if (statsObj && statsObj.data) CAPSULE_STATS_2026 = statsObj.data;
-                    const infoObj = (caps || []).find(c => c.id === 'school_info');
-                    if (infoObj && infoObj.data) SCHOOL_INFO = infoObj.data;
-                } else {
-                    // سحب التلاميذ بحلقة تدريجية كاملة لتجاوز سقف الـ 1000
-                    let allStudents = [];
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
+                // سحب التلاميذ بحلقة تدريجية كاملة لتجاوز سقف الـ 1000
+                let allStudents = [];
+                let start = 0;
+                const step = 1000;
+                let hasMore = true;
 
-                    while (hasMore) {
-                        const { data, error } = await sbClient
-                            .from('students')
-                            .select('*')
-                            .range(start, start + step - 1);
+                while (hasMore) {
+                    const { data, error } = await sbClient
+                        .from('students')
+                        .select('*')
+                        .range(start, start + step - 1);
 
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
 
-                        allStudents = allStudents.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-
-                    RAW_STUDENTS = allStudents.filter(s => {
-                        const tr = String(s.transfer_type || "").trim();
-                        return !tr.includes("محول من") && !tr.includes("محولمن") && !String(s.grade || "").includes("خريج");
-                    });
-
-                    // سحب المعلمين
-                    let allTeachers = [];
-                    start = 0;
-                    hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient.from('teachers').select('*').range(start, start + step - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        allTeachers = allTeachers.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-                    RAW_TEACHERS = allTeachers;
-
-                    // سحب الكبسولات الإحصائية والخطط
-                    const [resPlan, resDates, resStats2026, resInfo] = await Promise.all([
-                        sbClient.from('system_capsules').select('data').eq('id', 'school_plan').maybeSingle(),
-                        sbClient.from('system_capsules').select('data').eq('id', 'absence_dates').maybeSingle(),
-                        sbClient.from('system_capsules').select('data').eq('id', 'stats_2026').maybeSingle(),
-                        sbClient.from('system_capsules').select('data').eq('id', 'school_info').maybeSingle()
-                    ]);
-
-                    if (resPlan.data && resPlan.data.data) CAPSULE_PLAN = resPlan.data.data;
-                    if (resDates.data && resDates.data.data) ABSENCE_DATES = resDates.data.data;
-                    if (resStats2026.data && resStats2026.data.data) CAPSULE_STATS_2026 = resStats2026.data.data;
-                    if (resInfo.data && resInfo.data.data) SCHOOL_INFO = resInfo.data.data;
+                    allStudents = allStudents.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
                 }
+
+                RAW_STUDENTS = allStudents.filter(s => {
+                    const tr = String(s.transfer_type || "").trim();
+                    return !tr.includes("محول من") && !tr.includes("محولمن") && !String(s.grade || "").includes("خريج");
+                });
+
+                // سحب المعلمين
+                let allTeachers = [];
+                start = 0;
+                hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await sbClient.from('teachers').select('*').range(start, start + step - 1);
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
+                    allTeachers = allTeachers.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
+                }
+                RAW_TEACHERS = allTeachers;
+
+                // سحب الكبسولات الإحصائية والخطط
+                const [resPlan, resDates, resStats2026, resInfo] = await Promise.all([
+                    sbClient.from('system_capsules').select('data').eq('id', 'school_plan').maybeSingle(),
+                    sbClient.from('system_capsules').select('data').eq('id', 'absence_dates').maybeSingle(),
+                    sbClient.from('system_capsules').select('data').eq('id', 'stats_2026').maybeSingle(),
+                    sbClient.from('system_capsules').select('data').eq('id', 'school_info').maybeSingle()
+                ]);
+
+                if (resPlan.data && resPlan.data.data) CAPSULE_PLAN = resPlan.data.data;
+                if (resDates.data && resDates.data.data) ABSENCE_DATES = resDates.data.data;
+                if (resStats2026.data && resStats2026.data.data) CAPSULE_STATS_2026 = resStats2026.data.data;
+                if (resInfo.data && resInfo.data.data) SCHOOL_INFO = resInfo.data.data;
 
                 statusTxt.innerText = `حصر دقيق: (${RAW_STUDENTS.length}) تلميذ فعلي مقيد بالمدرسة`;
                 document.getElementById('last-updated-time').innerText = new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});

@@ -14,6 +14,7 @@
     
     <!-- مكتبات Supabase و ExcelJS و XLSX و html2canvas -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
@@ -240,13 +241,7 @@
     </div>
 
     <script>
-        // إعدادات المحرك المزدوج (Online Supabase + Offline IndexedDB)
-        const SUPABASE_URL = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
 
         const TEMPLATE_LOWER_URL = "https://xgsyktjoerrymqoutqcb.supabase.co/storage/v1/object/public/templates/TAP%20a.xlsx";
         const TEMPLATE_UPPER_URL = "https://xgsyktjoerrymqoutqcb.supabase.co/storage/v1/object/public/templates/TAP%20b.xlsx";
@@ -269,69 +264,34 @@
 
         let masterTeachersList = [];
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('contract_teachers')) db.createObjectStore('contract_teachers', { keyPath: 'nid' });
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+            getMode: () => ZezoDB.getMode(),
 
             async getAll(table) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction(table, 'readonly');
-                        const req = tx.objectStore(table).getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from(table).select('*');
-                    if (error) throw error;
-                    return data || [];
-                }
+                const { data, error } = await sbClient.from(table).select('*');
+                if (error) throw error;
+                return data || [];
             },
 
             async upsert(table, records, conflictKey = 'nid') {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction(table, 'readwrite');
-                        const store = tx.objectStore(table);
-                        records.forEach(r => store.put(r));
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const chunkSize = 200;
-                    for (let i = 0; i < records.length; i += chunkSize) {
-                        const chunk = records.slice(i, i + chunkSize);
-                        const { error } = await sbClient.from(table).upsert(chunk, { onConflict: conflictKey });
-                        if (error) throw error;
-                    }
-                    return true;
+                const chunkSize = 200;
+                for (let i = 0; i < records.length; i += chunkSize) {
+                    const chunk = records.slice(i, i + chunkSize);
+                    const { error } = await sbClient.from(table).upsert(chunk, { onConflict: conflictKey });
+                    if (error) throw error;
                 }
+                return true;
             }
         };
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> الوضع المحلي';
             } else {
                 badge.style.background = '#10b981';
-                badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-globe"></i> الوضع السحابي';
             }
             await fetchAllScheduleTeachers();
         });

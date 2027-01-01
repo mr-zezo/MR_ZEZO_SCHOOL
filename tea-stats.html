@@ -14,6 +14,7 @@
     
     <!-- مكتبات Supabase و JSZip للماكرو و FileSaver و html2canvas -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -459,13 +460,8 @@
     </div>
 
     <script>
-        // إعدادات اتصال Supabase
-        const SUPABASE_URL = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        // إعدادات اتصال البيانات الموحد (ZezoDB)
+        const sbClient = ZezoDB.getClient();
 
         const TEMPLATE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co/storage/v1/object/public/TEAMEZAN/agstm.xlsm";
 
@@ -505,8 +501,7 @@
         function updateConnectionBadge() {
             const badge = document.getElementById('mode-badge');
             if (badge) {
-                const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
-                if (mode === 'offline') {
+                if (ZezoDB.isLocal()) {
                     badge.className = "text-xs px-3.5 py-1.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-black flex items-center gap-1 shadow-sm";
                     badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
                 } else {
@@ -517,77 +512,28 @@
         }
 
         async function loadAllDataSafely() {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
-
             try {
-                if (mode === 'offline') {
-                    const req = indexedDB.open(DB_NAME, DB_VERSION);
-                    req.onsuccess = () => {
-                        const db = req.result;
-                        if (db.objectStoreNames.contains('teachers')) {
-                            const tx = db.transaction('teachers', 'readonly');
-                            const getReq = tx.objectStore('teachers').getAll();
-                            getReq.onsuccess = () => {
-                                TEACHERS = getReq.result || [];
-                                renderAllComponents();
-                            };
-                        }
-                    };
-                } else {
-                    const { data, error } = await sbClient.from("teachers").select("*");
-                    if (!error && data) {
-                        TEACHERS = data;
-                        renderAllComponents();
-                    }
+                const { data, error } = await sbClient.from("teachers").select("*");
+                if (!error && data) {
+                    TEACHERS = data;
+                    renderAllComponents();
                 }
             } catch (err) {
                 console.error("خطأ في جلب المعلمين:", err);
             }
 
             try {
-                if (mode === 'offline') {
-                    const req = indexedDB.open(DB_NAME, DB_VERSION);
-                    req.onsuccess = () => {
-                        const db = req.result;
-                        if (db.objectStoreNames.contains('system_capsules')) {
-                            const tx = db.transaction('system_capsules', 'readonly');
-                            const getReq = tx.objectStore('system_capsules').get('school_plan');
-                            getReq.onsuccess = () => {
-                                if (getReq.result && getReq.result.data) PLAN = getReq.result.data;
-                                initPlanTable();
-                                renderAllComponents();
-                            };
-                        } else {
-                            initPlanTable();
-                        }
-                    };
-                } else {
-                    const { data } = await sbClient.from("system_capsules").select("data").eq("id", "school_plan").maybeSingle();
-                    if (data && data.data) PLAN = data.data;
-                    initPlanTable();
-                    renderAllComponents();
-                }
+                const { data } = await sbClient.from("system_capsules").select("data").eq("id", "school_plan").maybeSingle();
+                if (data && data.data) PLAN = data.data;
+                initPlanTable();
+                renderAllComponents();
             } catch (err) {
                 initPlanTable();
             }
 
             try {
-                if (mode === 'offline') {
-                    const req = indexedDB.open(DB_NAME, DB_VERSION);
-                    req.onsuccess = () => {
-                        const db = req.result;
-                        if (db.objectStoreNames.contains('system_capsules')) {
-                            const tx = db.transaction('system_capsules', 'readonly');
-                            const getReq = tx.objectStore('system_capsules').get('school_info');
-                            getReq.onsuccess = () => {
-                                if (getReq.result && getReq.result.data) INFO = getReq.result.data;
-                            };
-                        }
-                    };
-                } else {
-                    const { data } = await sbClient.from("system_capsules").select("data").eq("id", "school_info").maybeSingle();
-                    if (data && data.data) INFO = data.data;
-                }
+                const { data } = await sbClient.from("system_capsules").select("data").eq("id", "school_info").maybeSingle();
+                if (data && data.data) INFO = data.data;
             } catch (err) {}
         }
 
@@ -1218,18 +1164,8 @@
             });
             
             try {
-                const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
-                if (mode === 'offline') {
-                    const req = indexedDB.open(DB_NAME, DB_VERSION);
-                    req.onsuccess = () => {
-                        const db = req.result;
-                        const tx = db.transaction('system_capsules', 'readwrite');
-                        tx.objectStore('system_capsules').put({ id: "school_plan", data: d });
-                    };
-                } else {
-                    const { error } = await sbClient.from("system_capsules").upsert({ id: "school_plan", data: d }, { onConflict: 'id' });
-                    if (error) throw error;
-                }
+                const { error } = await sbClient.from("system_capsules").upsert({ id: "school_plan", data: d }, { onConflict: 'id' });
+                if (error) throw error;
                 
                 alert("✅ تم حفظ واعتماد خطة المدرسة بنجاح!"); 
                 location.reload();

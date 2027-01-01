@@ -11,6 +11,7 @@
     
     <!-- مكتبات Supabase و SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
@@ -853,17 +854,7 @@
 
     <!-- المحرك البرمجي المحدث -->
     <script>
-        const SUPABASE_URL = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        
-        let supabaseClient = null;
-        try {
-            if (typeof supabase !== 'undefined') {
-                supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            }
-        } catch (err) {
-            console.warn("Supabase init error:", err);
-        }
+        const supabaseClient = ZezoDB.getClient();
 
         let TEACHERS = [];
         let CURRENT_TEACHER = null;
@@ -907,25 +898,6 @@
         ];
 
         const toArDigits = (s) => String(s || "").replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-
-        function fetchTeachersFromLocalDB() {
-            return new Promise((resolve) => {
-                const req = indexedDB.open("MR_ZEZO_SCHOOL_OFFLINE_DB");
-                req.onsuccess = (e) => {
-                    const db = e.target.result;
-                    if (db.objectStoreNames.contains("teachers")) {
-                        const tx = db.transaction("teachers", "readonly");
-                        const store = tx.objectStore("teachers");
-                        const allReq = store.getAll();
-                        allReq.onsuccess = () => resolve(allReq.result || []);
-                        allReq.onerror = () => resolve([]);
-                    } else {
-                        resolve([]);
-                    }
-                };
-                req.onerror = () => resolve([]);
-            });
-        }
 
         window.addEventListener('DOMContentLoaded', async () => {
             loadSavedDimensions();
@@ -1080,23 +1052,20 @@
                         .select("*");
                     if (!error && data && data.length > 0) {
                         rawData = data;
-                        if (badge) {
-                            badge.className = "mode-badge-online";
-                            badge.innerHTML = '<i class="fa-solid fa-wifi"></i> متصل بالسحابة';
-                        }
                     }
                 } catch (e) {
-                    console.warn("السحابة غير متاحة، استخدام المحلي:", e);
+                    console.warn("تعذر تحميل المعلمين:", e);
                 }
             }
 
-            if (rawData.length === 0) {
-                rawData = await fetchTeachersFromLocalDB();
-                if (badge && rawData.length > 0) {
-                    badge.className = "mode-badge-online";
+            if (badge) {
+                badge.className = "mode-badge-online";
+                if (ZezoDB.isLocal()) {
                     badge.style.background = "#d97706";
                     badge.style.borderColor = "#f59e0b";
-                    badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                    badge.innerHTML = '<i class="fa-solid fa-laptop"></i> الوضع المحلي';
+                } else {
+                    badge.innerHTML = '<i class="fa-solid fa-wifi"></i> الوضع السحابي';
                 }
             }
 

@@ -11,6 +11,7 @@
     
     <!-- مكتبات Supabase و Excel الرسمية -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
@@ -247,11 +248,8 @@
     <div class="zizo-signature">منظومة مستر زيزو لإدارة بيانات المدرسة © 2026/2027</div>
 
    <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
 
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
         const stdGrades = ["KG1", "KG2", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
         const AGE_DATE_STORAGE_KEY = "ZEZO_PERSISTENT_AGE_CALC_DATE";
 
@@ -268,122 +266,67 @@
             return isNaN(parsed) ? 0 : parsed;
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('students')) {
-                        db.createObjectStore('students', { keyPath: 'internal_key' });
-                    }
-                    if (!db.objectStoreNames.contains('system_capsules')) {
-                        db.createObjectStore('system_capsules', { keyPath: 'id' });
-                    }
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+            getMode: () => ZezoDB.getMode(),
 
             async getAll(table) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction(table, 'readonly');
-                        const store = tx.objectStore(table);
-                        const req = store.getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    let allData = [];
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient.from(table).select('*').range(start, start + step - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        allData = allData.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-                    return allData;
+                let allData = [];
+                let start = 0;
+                const step = 1000;
+                let hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await sbClient.from(table).select('*').range(start, start + step - 1);
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
+                    allData = allData.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
                 }
+                return allData;
             },
 
             async upsert(table, records, conflictKey = 'code') {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction(table, 'readwrite');
-                        const store = tx.objectStore(table);
-                        records.forEach(r => {
-                            if (table === 'students') {
-                                r.internal_key = String(r.code || r.nid || ("KEY_" + Math.random().toString(36).substr(2, 9)));
+                const chunkSize = 300;
+                for (let i = 0; i < records.length; i += chunkSize) {
+                    let chunk = records.slice(i, i + chunkSize);
+                    let payload;
+
+                    if (table === 'students') {
+                        payload = chunk.map(r => {
+                            const clean = { ...r };
+                            delete clean.internal_key;
+                            delete clean.age_day;
+                            delete clean.age_month;
+                            delete clean.age_year;
+                            delete clean.is_class_transferred;
+
+                            if (!clean.code || String(clean.code).trim() === "") {
+                                clean.code = clean.nid ? `NID_${clean.nid}` : `TEMP_${Math.random().toString(36).substr(2, 9)}`;
                             }
-                            store.put(r);
+                            return clean;
                         });
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const chunkSize = 300;
-                    for (let i = 0; i < records.length; i += chunkSize) {
-                        let chunk = records.slice(i, i + chunkSize);
-                        let payload;
-
-                        if (table === 'students') {
-                            payload = chunk.map(r => {
-                                const clean = { ...r };
-                                delete clean.internal_key;
-                                delete clean.age_day;
-                                delete clean.age_month;
-                                delete clean.age_year;
-                                delete clean.is_class_transferred;
-
-                                if (!clean.code || String(clean.code).trim() === "") {
-                                    clean.code = clean.nid ? `NID_${clean.nid}` : `TEMP_${Math.random().toString(36).substr(2, 9)}`;
-                                }
-                                return clean;
-                            });
-                        } else {
-                            payload = chunk;
-                        }
-
-                        const targetKey = (table === 'system_capsules') ? 'id' : conflictKey;
-                        const { error } = await sbClient.from(table).upsert(payload, { onConflict: targetKey });
-                        if (error) throw error;
+                    } else {
+                        payload = chunk;
                     }
-                    return true;
+
+                    const targetKey = (table === 'system_capsules') ? 'id' : conflictKey;
+                    const { error } = await sbClient.from(table).upsert(payload, { onConflict: targetKey });
+                    if (error) throw error;
                 }
+                return true;
             },
 
             async delete(table, keyField, keyValues) {
                 const keys = Array.isArray(keyValues) ? keyValues : [keyValues];
                 if (keys.length === 0) return true;
 
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction(table, 'readwrite');
-                        const store = tx.objectStore(table);
-                        keys.forEach(k => store.delete(k));
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const chunkSize = 300;
-                    for (let i = 0; i < keys.length; i += chunkSize) {
-                        const chunk = keys.slice(i, i + chunkSize);
-                        const { error } = await sbClient.from(table).delete().in(keyField, chunk);
-                        if (error) throw error;
-                    }
-                    return true;
+                const chunkSize = 300;
+                for (let i = 0; i < keys.length; i += chunkSize) {
+                    const chunk = keys.slice(i, i + chunkSize);
+                    const { error } = await sbClient.from(table).delete().in(keyField, chunk);
+                    if (error) throw error;
                 }
+                return true;
             }
         };
 
@@ -590,11 +533,10 @@ function sortStudents(arr) {
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (SQLite)';
             } else {
                 badge.style.background = '#10b981';
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';

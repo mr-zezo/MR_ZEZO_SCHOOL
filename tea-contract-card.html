@@ -8,6 +8,8 @@
     
     <!-- Supabase, JSZip & FileSaver (المكتبات الرسمية المعتمدة لملفات الماكرو) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
@@ -482,10 +484,21 @@
     </div>
 
     <script>
-        // ================= إعدادات Supabase =================
-        const supabaseUrl = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+        // ================= إعدادات محرك البيانات الموحد (ZezoDB) =================
+        const supabaseClient = ZezoDB.getClient();
+        const ATTACHMENT_PATH_RE = /\/storage\/v1\/object\/(?:public\/)?uploads\//i;
+
+        function showOnlineOnlyNotice(text, title = 'مرفق محفوظ على السحابة') {
+            if (window.Swal && typeof Swal.fire === 'function') {
+                return Swal.fire({
+                    icon: 'info',
+                    title,
+                    text,
+                    confirmButtonText: 'حسناً'
+                });
+            }
+            alert(text);
+        }
 
         let allTeachers = []; let currentDocId = null; let currentTeacherData = null;
         let activeAbsenceData = {}; let activeAbsenceTeacherId = null;
@@ -549,6 +562,11 @@
 
         // ================= الرفع للسحابة (Supabase) للصور والبطاقة =================
         async function uploadToSupabase(inputElement, fieldName) {
+            if (ZezoDB.isLocal()) {
+                inputElement.value = "";
+                showOnlineOnlyNotice("رفع المرفقات يتطلب اتصالاً بالإنترنت.", "الرفع يتطلب إنترنت");
+                return;
+            }
             const nid = document.getElementById("teacher_nid").value.trim();
             if(!nid || nid.length !== 14) { alert("يرجى إدخال الرقم القومي (14 رقم) أولاً لرفع الملفات!"); inputElement.value = ""; return; }
             const file = inputElement.files[0]; if(!file) return;
@@ -583,7 +601,12 @@
 
         function viewSupabaseFile(fieldName) {
             if(!currentTeacherData || !currentTeacherData[fieldName]) { alert("لا يوجد ملف مرفوع!"); return; }
-            window.open(currentTeacherData[fieldName], '_blank');
+            const fileUrl = String(currentTeacherData[fieldName]);
+            if (ZezoDB.isLocal() && ATTACHMENT_PATH_RE.test(fileUrl)) {
+                showOnlineOnlyNotice("هذا المرفق محفوظ على السحابة ويتطلب اتصالاً بالإنترنت لعرضه؛ بيانات السجل الأساسية تعمل بشكل طبيعي.");
+                return;
+            }
+            window.open(fileUrl, '_blank');
         }
 
         // ================= دوال المعلمين وإدارة البطاقة =================
@@ -595,25 +618,6 @@
         async function fetchAllTeachers() {
             try {
                 let { data, error } = await supabaseClient.from("contract_teachers").select("*");
-                
-                if (error || !data || data.length === 0) {
-                    try {
-                        const localDBReq = indexedDB.open("MR_ZEZO_SCHOOL_OFFLINE_DB");
-                        localDBReq.onsuccess = (e) => {
-                            const db = e.target.result;
-                            if (db.objectStoreNames.contains("contract_teachers")) {
-                                const tx = db.transaction("contract_teachers", "readonly");
-                                const storeReq = tx.objectStore("contract_teachers").getAll();
-                                storeReq.onsuccess = () => {
-                                    if (storeReq.result && storeReq.result.length > 0) {
-                                        applyLoadedTeachers(storeReq.result);
-                                    }
-                                };
-                            }
-                        };
-                    } catch(err){}
-                }
-
                 if (error) throw error;
                 applyLoadedTeachers(data || []);
             } catch(e) { 
@@ -741,6 +745,10 @@
                     label.innerHTML = `<i class="fa-solid fa-download"></i> ${m.name}`;
                     label.className = "month-label has-file";
                     label.onclick = async () => {
+                        if (ZezoDB.isLocal() && ATTACHMENT_PATH_RE.test(String(formUrl))) {
+                            showOnlineOnlyNotice("هذا المرفق محفوظ على السحابة ويتطلب اتصالاً بالإنترنت لعرضه؛ بيانات السجل الأساسية تعمل بشكل طبيعي.");
+                            return;
+                        }
                         try {
                             const response = await fetch(formUrl);
                             const blob = await response.blob();
@@ -1469,6 +1477,23 @@
 
                 const cleanName = (teacher.name || "معلم").trim().replace(/\s+/g, ' ');
                 saveAs(finalBlob, `${cleanName}.xlsm`);
+
+                if (ZezoDB.isLocal()) {
+                    await supabaseClient.from("contract_teachers").update({ 
+                        [scheduleKey]: scheduleData, 
+                        schedule: scheduleData,
+                        weekly_quota: LIVE_WEEKLY_QUOTA, 
+                        [targetMonthField]: LIVE_NET_CLASSES
+                    }).eq("nid", String(id));
+
+                    await fetchAllTeachers();
+                    if(currentDocId === id) {
+                        const updatedTeacher = allTeachers.find(t => t.id === id);
+                        if(updatedTeacher) populateCard(updatedTeacher);
+                    }
+                    showOnlineOnlyNotice("تم حفظ البيانات وتنزيل الاستمارة محلياً؛ رفع المرفقات يتطلب اتصالاً بالإنترنت.", "الرفع يتطلب إنترنت");
+                    return;
+                }
 
                 statusBox.innerText = "3. جاري حفظ النسخة السحابية وتحديث البطاقة...";
 
