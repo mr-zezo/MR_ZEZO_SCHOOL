@@ -11,6 +11,7 @@
     
     <!-- مكتبات Supabase & Excel -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
@@ -248,107 +249,53 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
 
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
         const CAPSULE_ID = "grade1_names5"; // الكبسولة المستقلة للأسماء الخماسية
 
         let GRADE1_STUDENTS = [];
         let SAVED_NAMES5 = {}; 
         let CURRENT_STUDENT = null;
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+            getMode: () => ZezoDB.getMode(),
 
             async getGrade1Students() {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const req = tx.objectStore('students').getAll();
-                        req.onsuccess = () => {
-                            const all = req.result || [];
-                            const g1 = all.filter(s => {
-                                const g = String(s.grade || '').trim();
-                                return (g === 'الأول' || g === 'الاول' || g === '1' || g.includes('الأول'));
-                            });
-                            resolve(g1);
-                        };
-                        req.onerror = () => reject(req.error);
-                    });
-                } else {
-                    const { data, error } = await sbClient
-                        .from('students')
-                        .select('*')
-                        .in('grade', ['الأول', 'الاول', '1', 'الصف الأول'])
-                        .order('register_num', { ascending: true });
-                    
-                    if (error) throw error;
-                    return data || [];
-                }
+                const { data, error } = await sbClient
+                    .from('students')
+                    .select('*')
+                    .in('grade', ['الأول', 'الاول', '1', 'الصف الأول'])
+                    .order('register_num', { ascending: true });
+                
+                if (error) throw error;
+                return data || [];
             },
 
             async getNames5Capsule() {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('system_capsules', 'readonly');
-                        const req = tx.objectStore('system_capsules').get(CAPSULE_ID);
-                        req.onsuccess = () => resolve(req.result ? req.result.data : {});
-                        req.onerror = () => resolve({});
-                    });
-                } else {
-                    const { data, error } = await sbClient
-                        .from('system_capsules')
-                        .select('data')
-                        .eq('id', CAPSULE_ID)
-                        .maybeSingle();
+                const { data, error } = await sbClient
+                    .from('system_capsules')
+                    .select('data')
+                    .eq('id', CAPSULE_ID)
+                    .maybeSingle();
 
-                    if (error || !data) return {};
-                    return data.data || {};
-                }
+                if (error || !data) return {};
+                return data.data || {};
             },
 
             async saveNames5Capsule(capsuleData) {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('system_capsules', 'readwrite');
-                        tx.objectStore('system_capsules').put({ id: CAPSULE_ID, data: capsuleData });
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient
-                        .from('system_capsules')
-                        .upsert({ id: CAPSULE_ID, data: capsuleData }, { onConflict: 'id' });
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient
+                    .from('system_capsules')
+                    .upsert({ id: CAPSULE_ID, data: capsuleData }, { onConflict: 'id' });
+                if (error) throw error;
+                return true;
             }
         };
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (SQLite)';
             } else {
                 badge.style.background = '#10b981';
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';

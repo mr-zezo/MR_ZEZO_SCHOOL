@@ -11,6 +11,7 @@
     
     <!-- مكتبات Supabase و SweetAlert2 و html2canvas -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -412,9 +413,7 @@
 
     <!-- ================= المحرك البرمجي ================= -->
     <script>
-        const supabaseUrl = 'https://xgsyktjoerrymqoutqcb.supabase.co';
-        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM';
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+        const supabaseClient = ZezoDB.getClient();
 
         let ALL_TEACHERS = [];
         let SCHOOL_MAP = [];
@@ -532,29 +531,6 @@
             return TEACHER_SHORT_MAP[clean] || TEACHER_SHORT_MAP[norm] || computeScheduleShortName(clean, "");
         }
 
-        function fetchTeachersFromOfflineDB() {
-            return new Promise((resolve) => {
-                try {
-                    const req = indexedDB.open("MR_ZEZO_SCHOOL_OFFLINE_DB");
-                    req.onsuccess = (e) => {
-                        const db = e.target.result;
-                        if (db.objectStoreNames.contains("teachers")) {
-                            const tx = db.transaction("teachers", "readonly");
-                            const store = tx.objectStore("teachers");
-                            const allReq = store.getAll();
-                            allReq.onsuccess = () => resolve(allReq.result || []);
-                            allReq.onerror = () => resolve([]);
-                        } else {
-                            resolve([]);
-                        }
-                    };
-                    req.onerror = () => resolve([]);
-                } catch (e) {
-                    resolve([]);
-                }
-            });
-        }
-
         function populateDatalist(filterText = "") {
             const datalist = document.getElementById("teachers-list");
             let html = "";
@@ -654,14 +630,14 @@
         });
 
         function initSystemModeUI() {
-            const mode = localStorage.getItem('APP_MODE') || 'ONLINE';
             const badge = document.getElementById('system-mode-badge');
-            if (mode === 'ONLINE') {
+            if (!badge) return;
+            if (!ZezoDB.isLocal()) {
                 badge.className = 'mode-badge mode-online';
-                badge.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>متصل بالسحابة</span>';
+                badge.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>الوضع السحابي</span>';
             } else {
                 badge.className = 'mode-badge mode-offline';
-                badge.innerHTML = '<i class="fa-solid fa-plane"></i> <span>يعمل أوفلاين (محلي)</span>';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> <span>الوضع المحلي</span>';
             }
         }
 
@@ -683,13 +659,8 @@
                     if (!resCon.error && resCon.data) contractData = resCon.data;
                     const resMap = await supabaseClient.from("school_map").select("*").eq("id", "main_layout").maybeSingle();
                     if (!resMap.error && resMap.data && resMap.data.map_data) mapData = resMap.data.map_data;
-                } catch(e) {}
+                } catch(e) { console.warn(e); }
             }
-
-            if (teachersData.length === 0) teachersData = JSON.parse(localStorage.getItem('local_teachers')) || [];
-            if (teachersData.length === 0) teachersData = await fetchTeachersFromOfflineDB();
-            if (contractData.length === 0) contractData = JSON.parse(localStorage.getItem('local_contract_teachers')) || [];
-            if (mapData.length === 0) mapData = JSON.parse(localStorage.getItem('local_school_map')) || [];
 
             const combinedRecords = [...teachersData, ...contractData];
             buildTeacherShortMap(combinedRecords);
@@ -723,10 +694,7 @@
                 try {
                     const { data } = await supabaseClient.from("supervision").select("*").eq("day", day);
                     if (data && data.length > 0) supervisionRecords = data;
-                } catch(e) {}
-            }
-            if (supervisionRecords.length === 0) {
-                supervisionRecords = JSON.parse(localStorage.getItem(`local_supervision_${day}`)) || [];
+                } catch(e) { console.warn(e); }
             }
 
             supervisionRecords.forEach(record => {
@@ -755,17 +723,14 @@
                 { id: `${day}_upper`, day: day, stage: 'upper', data: upperData }
             ];
 
-            localStorage.setItem(`local_supervision_${day}`, JSON.stringify(recordsToUpsert));
-
             if (supabaseClient) {
                 try {
-                    await supabaseClient.from("supervision").upsert(recordsToUpsert);
+                    const { error } = await supabaseClient.from("supervision").upsert(recordsToUpsert);
+                    if (error) throw error;
                     Swal.fire({ icon: 'success', title: 'تم الحفظ بنجاح!', timer: 1500, showConfirmButton: false });
-                } catch(e) { 
-                    Swal.fire({ icon: 'warning', title: 'تم الحفظ محلياً على جهازك' });
+                } catch(e) {
+                    Swal.fire({ icon: 'error', title: 'تعذر الحفظ', text: e.message || String(e) });
                 }
-            } else {
-                Swal.fire({ icon: 'success', title: 'تم الحفظ محلياً بنجاح', timer: 1500, showConfirmButton: false });
             }
         }
 
@@ -888,11 +853,7 @@
                     try {
                         const { data } = await supabaseClient.from("supervision").select("*").eq("day", day).eq("stage", stage);
                         if (data && data.length > 0) dayRecords = data;
-                    } catch(e) {}
-                }
-                if (dayRecords.length === 0) {
-                    const localData = JSON.parse(localStorage.getItem(`local_supervision_${day}`)) || [];
-                    dayRecords = localData.filter(r => r.stage === stage);
+                    } catch(e) { console.warn(e); }
                 }
 
                 if (dayRecords.length > 0 && dayRecords[0].data) {

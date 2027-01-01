@@ -14,6 +14,7 @@
 
     <!-- Supabase & Excel & SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -325,12 +326,7 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
 
         let MASTER_STUDENTS = [];
         let SCORES_DATA = { t1: {}, t2: {} };
@@ -395,76 +391,27 @@
             return m ? parseInt(m[1], 10) : 999999;
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('system_capsules')) {
-                        db.createObjectStore('system_capsules', { keyPath: 'id' });
-                    }
-                };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-            });
-        }
-
         async function fetchCapsuleData(capsuleKey) {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
-            let dataOut = null;
-
-            if (mode === 'online') {
-                try {
-                    const { data, error } = await sbClient.from("system_capsules").select("data").eq("id", capsuleKey).maybeSingle();
-                    if (!error && data) dataOut = data.data;
-                } catch (e) { console.warn(e); }
-            }
-
-            if (!dataOut) {
-                try {
-                    const db = await openLocalDB();
-                    if (db.objectStoreNames.contains('system_capsules')) {
-                        dataOut = await new Promise((resolve) => {
-                            const tx = db.transaction('system_capsules', 'readonly');
-                            const req = tx.objectStore('system_capsules').get(capsuleKey);
-                            req.onsuccess = () => resolve(req.result ? req.result.data : null);
-                            req.onerror = () => resolve(null);
-                        });
-                    }
-                } catch (e) {}
-            }
-            return dataOut;
+            try {
+                const { data, error } = await sbClient.from("system_capsules").select("data").eq("id", capsuleKey).maybeSingle();
+                if (!error && data) return data.data;
+            } catch (e) { console.warn(e); }
+            return null;
         }
 
         async function saveCapsuleData(capsuleKey, payload) {
-            const mode = localStorage.getItem('ZEZO_APP_MODE') || 'online';
+            let { error } = await sbClient.from("system_capsules").upsert({
+                id: capsuleKey,
+                data: payload,
+                updatedat: new Date().toLocaleString('ar-EG')
+            }, { onConflict: 'id' });
 
-            try {
-                const db = await openLocalDB();
-                if (db.objectStoreNames.contains('system_capsules')) {
-                    await new Promise((resolve, reject) => {
-                        const tx = db.transaction('system_capsules', 'readwrite');
-                        tx.objectStore('system_capsules').put({ id: capsuleKey, data: payload });
-                        tx.oncomplete = () => resolve();
-                        tx.onerror = () => reject(tx.error);
-                    });
-                }
-            } catch (e) { console.warn(e); }
-
-            if (mode === 'online') {
-                let { error } = await sbClient.from("system_capsules").upsert({
+            if (error) {
+                const res2 = await sbClient.from("system_capsules").upsert({
                     id: capsuleKey,
-                    data: payload,
-                    updatedat: new Date().toLocaleString('ar-EG')
+                    data: payload
                 }, { onConflict: 'id' });
-
-                if (error) {
-                    const res2 = await sbClient.from("system_capsules").upsert({
-                        id: capsuleKey,
-                        data: payload
-                    }, { onConflict: 'id' });
-                    if (res2.error) throw res2.error;
-                }
+                if (res2.error) throw res2.error;
             }
         }
 

@@ -10,6 +10,7 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
@@ -378,12 +379,7 @@
         /* ═══════════════════════════════════════════════════════════
            1. الإعدادات وقاعدة البيانات الموحدة
            ═══════════════════════════════════════════════════════════ */
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
 
         const BROADCAST_LOG_ID = "admin_broadcast_messages_v1";
         const BAN_LOG_ID = "banned_teachers_v1";
@@ -401,172 +397,78 @@
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
         /* ═══════════════════════════════════════════════════════════
-           2. دعم النمطين السحابي والمحلي (Online / Offline)
+           2. واجهة التعامل الموحدة مع قاعدة البيانات عبر ZezoDB
            ═══════════════════════════════════════════════════════════ */
-        function getAppMode() {
-            return localStorage.getItem('ZEZO_APP_MODE') || 'online';
-        }
-
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('daily_logs')) db.createObjectStore('daily_logs', { keyPath: 'id' });
-                    if (!db.objectStoreNames.contains('teacher_requests')) db.createObjectStore('teacher_requests', { keyPath: 'id', autoIncrement: true });
-                };
-            });
-        }
-
         const ZezoEngine = {
             async getAllTeachers() {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('teachers', 'readonly');
-                        const req = tx.objectStore('teachers').getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => resolve([]);
-                    });
-                } else {
-                    const { data, error } = await sbClient.from('teachers').select('*');
-                    if (error) {
-                        console.error("خطأ جلب المعلمين:", error);
-                        throw error;
-                    }
-                    return data || [];
+                const { data, error } = await sbClient.from('teachers').select('*');
+                if (error) {
+                    console.error("خطأ جلب المعلمين:", error);
+                    throw error;
                 }
+                return data || [];
             },
 
             async updateTeacher(nid, updateFields) {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teachers', 'readwrite');
-                        const store = tx.objectStore('teachers');
-                        const req = store.get(nid);
-                        req.onsuccess = () => {
-                            let rec = req.result;
-                            if (rec) {
-                                Object.assign(rec, updateFields);
-                                store.put(rec);
-                            }
-                            resolve(true);
-                        };
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('teachers').update(updateFields).eq('nid', nid);
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('teachers').update(updateFields).eq('nid', nid);
+                if (error) throw error;
+                return true;
             },
 
             async getDailyLog(logId) {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('daily_logs', 'readonly');
-                        const req = tx.objectStore('daily_logs').get(logId);
-                        req.onsuccess = () => resolve(req.result ? req.result.data : null);
-                        req.onerror = () => resolve(null);
-                    });
-                } else {
-                    try {
-                        const { data } = await sbClient.from('daily_logs').select('data').eq('id', logId).maybeSingle();
-                        return data ? data.data : null;
-                    } catch(e) {
-                        return null;
-                    }
+                try {
+                    const { data } = await sbClient.from('daily_logs').select('data').eq('id', logId).maybeSingle();
+                    return data ? data.data : null;
+                } catch(e) {
+                    return null;
                 }
             },
 
             async upsertDailyLog(logId, dataObj, logType = 'system') {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('daily_logs', 'readwrite');
-                        tx.objectStore('daily_logs').put({ id: logId, log_type: logType, data: dataObj, updated_at: new Date().toISOString() });
-                        tx.oncomplete = () => resolve(true);
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    const { error } = await sbClient.from('daily_logs').upsert({
-                        id: logId,
-                        log_type: logType,
-                        data: dataObj,
-                        updated_at: new Date().toISOString()
-                    });
-                    if (error) throw error;
-                    return true;
-                }
+                const { error } = await sbClient.from('daily_logs').upsert({
+                    id: logId,
+                    log_type: logType,
+                    data: dataObj,
+                    updated_at: new Date().toISOString()
+                });
+                if (error) throw error;
+                return true;
             },
 
             async getTeacherRequests() {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve) => {
-                        const tx = db.transaction('teacher_requests', 'readonly');
-                        const req = tx.objectStore('teacher_requests').getAll();
-                        req.onsuccess = () => resolve((req.result || []).reverse());
-                        req.onerror = () => resolve([]);
-                    });
-                } else {
-                    try {
-                        const { data, error } = await sbClient.from('teacher_requests').select('*').order('created_at', { ascending: false }).limit(300);
-                        if (error) {
-                            console.warn("تنبيه جلب teacher_requests:", error);
-                            return [];
-                        }
-                        return data || [];
-                    } catch(e) {
+                try {
+                    const { data, error } = await sbClient.from('teacher_requests').select('*').order('created_at', { ascending: false }).limit(300);
+                    if (error) {
+                        console.warn("تنبيه جلب teacher_requests:", error);
                         return [];
                     }
+                    return data || [];
+                } catch(e) {
+                    return [];
                 }
             },
 
             async updateTeacherRequest(id, fields) {
-                if (getAppMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('teacher_requests', 'readwrite');
-                        const store = tx.objectStore('teacher_requests');
-                        const req = store.get(Number(id) || id);
-                        req.onsuccess = () => {
-                            let rec = req.result;
-                            if (rec) {
-                                Object.assign(rec, fields);
-                                store.put(rec);
-                            }
-                            resolve(true);
-                        };
-                        tx.onerror = () => reject(tx.error);
-                    });
-                } else {
-                    let { error } = await sbClient.from('teacher_requests').update(fields).eq('id', id);
+                let { error } = await sbClient.from('teacher_requests').update(fields).eq('id', id);
 
-                    if (error && error.message && error.message.includes('admin_reply')) {
-                        console.warn("⚠️ عمود admin_reply غير موجود، جاري الحفظ داخل خانة message كحل بديل...");
-                        const replyContent = fields.admin_reply || '';
-                        
-                        const { data: oldReq } = await sbClient.from('teacher_requests').select('message').eq('id', id).maybeSingle();
-                        const combinedMsg = (oldReq && oldReq.message ? oldReq.message : '') + `\n\n[رد الإدارة]: ${replyContent}`;
-                        
-                        const res2 = await sbClient.from('teacher_requests').update({
-                            message: combinedMsg,
-                            status: fields.status || 'منجز'
-                        }).eq('id', id);
+                if (error && error.message && error.message.includes('admin_reply')) {
+                    console.warn("⚠️ عمود admin_reply غير موجود، جاري الحفظ داخل خانة message كحل بديل...");
+                    const replyContent = fields.admin_reply || '';
+                    
+                    const { data: oldReq } = await sbClient.from('teacher_requests').select('message').eq('id', id).maybeSingle();
+                    const combinedMsg = (oldReq && oldReq.message ? oldReq.message : '') + `\n\n[رد الإدارة]: ${replyContent}`;
+                    
+                    const res2 = await sbClient.from('teacher_requests').update({
+                        message: combinedMsg,
+                        status: fields.status || 'منجز'
+                    }).eq('id', id);
 
-                        if (res2.error) throw res2.error;
-                        return true;
-                    }
-
-                    if (error) throw error;
+                    if (res2.error) throw res2.error;
                     return true;
                 }
+
+                if (error) throw error;
+                return true;
             }
         };
 
@@ -579,9 +481,8 @@
         });
 
         function updateModeBadge() {
-            const mode = getAppMode();
             const b = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 b.className = "text-[11px] px-3 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-black";
                 b.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
             } else {
@@ -777,15 +678,9 @@
 
             Swal.fire({ title: 'جاري فك الربط...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
-                if (getAppMode() === 'offline') {
-                    for (let t of bound) {
-                        await ZezoEngine.updateTeacher(t.nid, { device_id: null });
-                        t.device_id = null;
-                    }
-                } else {
-                    await sbClient.from('teachers').update({ device_id: null }).not('device_id', 'is', null);
-                    TEACHERS.forEach(t => t.device_id = null);
-                }
+                const { error } = await sbClient.from('teachers').update({ device_id: null }).not('device_id', 'is', null);
+                if (error) throw error;
+                TEACHERS.forEach(t => t.device_id = null);
                 renderStats();
                 renderTeachersList();
                 Swal.fire({ icon: 'success', title: 'تم فك جميع البصمات بنجاح', timer: 1500, showConfirmButton: false });
@@ -856,17 +751,11 @@
 
             Swal.fire({ title: 'جاري فك التجميد...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
-                if (getAppMode() === 'offline') {
-                    for (let t of frozen) {
-                        await ZezoEngine.updateTeacher(t.nid, { is_frozen: false, freeze_reason: null, device_id: null });
-                        t.is_frozen = false; t.freeze_reason = null; t.device_id = null;
-                    }
-                } else {
-                    await sbClient.from('teachers').update({ is_frozen: false, freeze_reason: null, device_id: null }).eq('is_frozen', true);
-                    TEACHERS.forEach(t => {
-                        if (t.is_frozen) { t.is_frozen = false; t.freeze_reason = null; t.device_id = null; }
-                    });
-                }
+                const { error } = await sbClient.from('teachers').update({ is_frozen: false, freeze_reason: null, device_id: null }).eq('is_frozen', true);
+                if (error) throw error;
+                TEACHERS.forEach(t => {
+                    if (t.is_frozen) { t.is_frozen = false; t.freeze_reason = null; t.device_id = null; }
+                });
                 renderStats();
                 renderTeachersList();
                 Swal.fire({ icon: 'success', title: 'تم فك جميع التجميدات بنجاح', timer: 1500, showConfirmButton: false });
@@ -1133,17 +1022,15 @@
             try {
                 await ZezoEngine.upsertDailyLog(BROADCAST_LOG_ID, { messages: BROADCASTS }, 'broadcast');
 
-                if (getAppMode() === 'online') {
-                    await sbClient.from('teacher_requests').insert([{
-                        teacher_nid: nid,
-                        teacher_name: name,
-                        message: "رسالة إدارية خاصة من إدارة المدرسة",
-                        admin_reply: text,
-                        status: "منجز",
-                        created_at: new Date().toISOString(),
-                        updated_at: new Date().toISOString()
-                    }]);
-                }
+                await sbClient.from('teacher_requests').insert([{
+                    teacher_nid: nid,
+                    teacher_name: name,
+                    message: "رسالة إدارية خاصة من إدارة المدرسة",
+                    admin_reply: text,
+                    status: "منجز",
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                }]);
 
                 closeModal('sendToOneModal');
                 renderSent();

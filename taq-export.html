@@ -11,6 +11,7 @@
     
     <!-- مكتبة Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     
     <!-- مكتبات JSZip & FileSaver -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -219,13 +220,9 @@
     </div>
 
    <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
 
         const TEMPLATE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co/storage/v1/object/public/templates/taqv2.xlsm";
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
 
         let ALL_STUDENTS = [];
         let TEMPLATE_ARRAY_BUFFER = null;
@@ -243,48 +240,23 @@
             return isNaN(parsed) ? 0 : parsed;
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('students')) {
-                        db.createObjectStore('students', { keyPath: 'internal_key' });
-                    }
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
+            getMode: () => ZezoDB.getMode(),
 
             async getAllStudents() {
-                if (this.getMode() === 'offline') {
-                    const db = await openLocalDB();
-                    return new Promise((resolve, reject) => {
-                        const tx = db.transaction('students', 'readonly');
-                        const store = tx.objectStore('students');
-                        const req = store.getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => resolve([]);
-                    });
-                } else {
-                    let allData = [];
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient.from("students").select("*").range(start, start + step - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        allData = allData.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-                    return allData;
+                let allData = [];
+                let start = 0;
+                const step = 1000;
+                let hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await sbClient.from("students").select("*").range(start, start + step - 1);
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
+                    allData = allData.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
                 }
+                return allData;
             }
         };
 
@@ -310,11 +282,10 @@
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.style.background = '#d97706';
-                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
+                badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (SQLite)';
             } else {
                 badge.style.background = '#10b981';
                 badge.innerHTML = '<i class="fa-solid fa-globe"></i> متصل بالسحابة (أونلاين)';

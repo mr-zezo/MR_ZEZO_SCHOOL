@@ -13,6 +13,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- مكتبة Supabase الرسمية -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
@@ -36,7 +38,7 @@
                 </div>
                 <div>
                     <h1 class="text-sm sm:text-lg md:text-xl font-black text-white leading-snug">منظومة مستر زيزو لادارة بيانات المدرسة</h1>
-                    <p class="text-[11px] sm:text-xs text-blue-200">مركز إدارة قواعد البيانات، الأمان، والتبديل (أونلاين / أوفلاين)</p>
+                    <p class="text-[11px] sm:text-xs text-blue-200">مركز إدارة قواعد البيانات، الأمان، والمزامنة التفاضلية</p>
                 </div>
             </div>
 
@@ -54,7 +56,7 @@
         <!-- صندوق التنبيهات -->
         <div id="alertBox" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-300 shadow-md"></div>
 
-        <!-- 2. حالة المنظومة والتبديل المباشر بين النمطين -->
+        <!-- 2. حالة المنظومة التلقائية -->
         <div class="card-3d p-3.5 sm:p-5 md:p-6">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-2.5 border-b border-slate-200 pb-3 mb-3.5">
                 <div class="flex items-center gap-2">
@@ -67,21 +69,6 @@
                 <div class="text-[11px] sm:text-xs text-slate-500 font-bold flex items-center gap-1">
                     <i class="fa-solid fa-clock-rotate-left text-slate-400"></i> آخر تحديث / مزامنة: <span id="lblLastActivity" class="text-slate-800 font-black">لم تسجل بعد</span>
                 </div>
-            </div>
-
-            <!-- أزرار التبديل لنمط التشغيل -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
-                <button type="button" onclick="setAppMode('online')" id="btnSetOnline"
-                        class="btn-3d p-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white shadow cursor-pointer">
-                    <i class="fa-solid fa-globe text-emerald-300 text-base sm:text-lg"></i>
-                    <span>وضع أونلاين (قاعدة سوبابيز السحابية)</span>
-                </button>
-
-                <button type="button" onclick="setAppMode('offline')" id="btnSetOffline"
-                        class="btn-3d p-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white shadow cursor-pointer">
-                    <i class="fa-solid fa-laptop text-amber-200 text-base sm:text-lg"></i>
-                    <span>وضع أوفلاين (البيانات المحلية على الجهاز)</span>
-                </button>
             </div>
 
             <!-- إحصاءات الجداول السريعة -->
@@ -148,46 +135,147 @@
             </div>
         </div>
 
-        <!-- 4. عمليات النسخ الاحتياطي والاستعادة -->
-        <div class="card-3d p-3.5 sm:p-5 md:p-6 bg-gradient-to-br from-white via-slate-50 to-blue-50/40">
-            <div class="flex items-center gap-2.5 mb-3.5">
-                <div class="p-2 sm:p-2.5 bg-indigo-100 text-indigo-700 rounded-xl text-lg sm:text-xl">
-                    <i class="fa-solid fa-database"></i>
+        <!-- 4. لوحة المزامنة والنسخ الاحتياطي (anchor target for status banner) -->
+        <div id="sync-panel" class="card-3d p-3.5 sm:p-5 md:p-6 bg-gradient-to-br from-white via-slate-50 to-blue-50/40 scroll-mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 sm:p-2.5 bg-indigo-100 text-indigo-700 rounded-xl text-lg sm:text-xl">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base md:text-lg font-black text-slate-800">إدارة المزامنة والنسخ الاحتياطي</h2>
+                        <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">حفظ النسخ الاحتياطية في مجلد <span class="font-mono text-slate-700" id="lblBackupDirHint">./Backup/</span> واسترجاعها بأمان</p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="text-sm sm:text-base md:text-lg font-black text-slate-800">إدارة الباك أب واستعادة البيانات</h2>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">تصدير النسخ إلى (D:\MR_ZEZO_SCHOOL\Backup) واسترجاعها بأمان</p>
+                <button type="button" id="btnRefreshSyncPanel" onclick="refreshLocalSyncPanel()" class="hidden text-xs px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-arrows-rotate"></i> تحديث الحالة
+                </button>
+            </div>
+
+            <!-- رسالة الوضع السحابي -->
+            <div id="cloudModeSyncNote" class="hidden mb-4 p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs sm:text-sm font-bold leading-relaxed">
+                <i class="fa-solid fa-circle-info text-sky-600 ml-1"></i>
+                أنت تعمل حالياً في <b>الوضع السحابي</b>. عمليات السحب إلى SQLite (<b>Pull</b>)، والمزامنة التفاضلية (<b>Delta Sync</b>)، وإدارة النسخ الاحتياطية المحلية (<b>.db</b>) تعمل محلياً عبر تشغيل <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-sky-200">تشغيل_المنظومة.bat</span> على الرابط <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-sky-200">http://localhost:3000</span>.
+            </div>
+
+            <!-- أدوات الوضع المحلي (SQLite) -->
+            <div id="localSyncControls" class="hidden space-y-4 mb-4">
+                <!-- بطاقة حالة طابور المزامنة المباشرة -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-center">
+                    <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-xl">
+                        <div class="text-[11px] text-amber-800 font-bold">تعديلات معلّقة</div>
+                        <div id="syncPendingCount" class="text-lg sm:text-2xl font-black text-amber-900 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 bg-rose-50 border border-rose-200 rounded-xl">
+                        <div class="text-[11px] text-rose-800 font-bold">عمليات فاشلة</div>
+                        <div id="syncFailedCount" class="text-lg sm:text-2xl font-black text-rose-900 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl">
+                        <div class="text-[11px] text-indigo-800 font-bold">عمليات مدمجة</div>
+                        <div id="syncCompactedCount" class="text-lg sm:text-2xl font-black text-indigo-900 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 bg-slate-100 border border-slate-200 rounded-xl">
+                        <div class="text-[11px] text-slate-700 font-bold">آخر سحب من السحابة</div>
+                        <div id="syncLastPullAt" class="text-[11px] sm:text-xs font-black text-slate-800 mt-1.5 leading-snug">-</div>
+                    </div>
+                </div>
+
+                <!-- أزرار Pull و Delta Sync -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Pull -->
+                    <div class="p-3.5 bg-white border border-blue-200 rounded-xl flex flex-col justify-between gap-2.5 shadow-sm">
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-black text-blue-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-down text-blue-600"></i>
+                                تحديث القاعدة المحلية من السحابة (Pull)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 font-semibold mt-1">يسحب جميع الجداول الـ 11 من Supabase مع حفظ نسخة أمان تلقائية (<span class="font-mono">pre_pull_*.db</span>).</p>
+                        </div>
+                        <label class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200">
+                            <input type="checkbox" id="chkRefreshTemplates" class="w-4 h-4 accent-blue-600">
+                            <span>تحديث قوالب التصدير (templates/TEAMEZAN)</span>
+                        </label>
+                        <button type="button" id="btnCloudPull" onclick="executeCloudPull()"
+                                class="btn-3d w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-download"></i> سحب وتحديث القاعدة المحلية
+                        </button>
+                    </div>
+
+                    <!-- Delta Sync -->
+                    <div class="p-3.5 bg-white border border-emerald-200 rounded-xl flex flex-col justify-between gap-2.5 shadow-sm">
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-black text-emerald-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i>
+                                مزامنة التغييرات مع السحابة (Delta Sync)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 font-semibold mt-1">يعرض ملخص التعديلات (Upserts / Deletes) قبل التأكيد، ولا يمسح أي بيانات سحابية لم تُعدَّل محلياً.</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <button type="button" id="btnDeltaSync" onclick="executeDeltaSync()"
+                                    class="btn-3d flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-arrows-rotate"></i> مزامنة التغييرات الآن
+                            </button>
+                            <button type="button" id="btnRetryFailedSync" onclick="executeRetryFailedSync()"
+                                    class="hidden btn-3d py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-black items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-rotate-right"></i> إعادة محاولة الفاشل فقط
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- آخر أخطاء المزامنة إن وجدت -->
+                <div id="syncErrorsBox" class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900">
+                    <div class="font-black mb-1.5 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-rose-600"></i> عمليات مزامنة فاشلة تحتاج مراجعة:</div>
+                    <ul id="syncErrorsList" class="list-disc pr-5 space-y-1 font-semibold"></ul>
+                </div>
+
+                <!-- جدول النسخ الاحتياطية المحلية (.db / .json) -->
+                <div class="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <h3 class="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> النسخ الاحتياطية المحلية (<span class="font-mono">.db / .json</span>)
+                        </h3>
+                        <button type="button" onclick="loadLocalBackupsList()" class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate"></i> تحديث القائمة
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-black sticky top-0">
+                                    <th class="p-2">اسم الملف</th>
+                                    <th class="p-2 text-center">النوع</th>
+                                    <th class="p-2 text-center">الحجم</th>
+                                    <th class="p-2">التاريخ</th>
+                                    <th class="p-2 text-center">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="backupsTableBody">
+                                <tr><td colspan="5" class="p-4 text-center text-slate-400 font-bold">جاري تحميل قائمة النسخ الاحتياطية...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3.5 pt-1">
-                
-                <!-- 1. تنزيل نسخة احتياطية على الجهاز -->
+            <!-- تصدير واستيراد JSON (11 جدولاً) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5 pt-1">
+                <!-- تصدير JSON -->
                 <button type="button" onclick="executeDownloadBackup()" id="btnDownload"
                         class="btn-3d p-3.5 sm:p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 shadow-sm text-center cursor-pointer">
                     <i class="fa-solid fa-file-arrow-down text-2xl sm:text-3xl text-emerald-200"></i>
-                    <span class="text-xs sm:text-sm font-black">1. تنزيل باك أب للجهاز (.json)</span>
-                    <span class="text-[10px] sm:text-[11px] text-emerald-100 font-normal">حفظ كامل الجداول في مجلد الباك أب</span>
+                    <span class="text-xs sm:text-sm font-black">تصدير باك أب JSON (11 جدولاً)</span>
+                    <span class="text-[10px] sm:text-[11px] text-emerald-100 font-normal">تنزيل ملف كامل للجهاز وحفظ نسخة في <span class="font-mono">./Backup/</span> محلياً</span>
                 </button>
 
-                <!-- 2. تحديث السحابة من ملف باك أب -->
-                <input type="file" id="fileCloudRestore" accept=".json" class="hidden" onchange="handleRestoreDirectToCloud(event)">
-                <button type="button" onclick="document.getElementById('fileCloudRestore').click()" id="btnRestoreCloud"
-                        class="btn-3d p-3.5 sm:p-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 shadow-sm text-center cursor-pointer">
-                    <i class="fa-solid fa-cloud-arrow-up text-2xl sm:text-3xl text-blue-200"></i>
-                    <span class="text-xs sm:text-sm font-black">2. تحديث السحابة من ملف باك أب</span>
-                    <span class="text-[10px] sm:text-[11px] text-blue-100 font-normal">اختيار ملف وتحديث سوبابيز مباشرة</span>
-                </button>
-
-                <!-- 3. استيراد الباك أب للعمل أوفلاين -->
+                <!-- استيراد JSON محلياً (يظهر في الوضع المحلي) -->
                 <input type="file" id="fileLocalBackup" accept=".json" class="hidden" onchange="handleImportLocalFile(event)">
                 <button type="button" onclick="document.getElementById('fileLocalBackup').click()" id="btnImportLocal"
-                        class="btn-3d p-3.5 sm:p-4 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold flex flex-col items-center justify-center gap-1.5 shadow-sm text-center cursor-pointer">
+                        class="hidden btn-3d p-3.5 sm:p-4 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold flex-col items-center justify-center gap-1.5 shadow-sm text-center cursor-pointer">
                     <i class="fa-solid fa-laptop-file text-2xl sm:text-3xl text-amber-200"></i>
-                    <span class="text-xs sm:text-sm font-black">3. استيراد باك أب للعمل أوفلاين</span>
-                    <span class="text-[10px] sm:text-[11px] text-amber-100 font-normal">تغذية قاعدة الجهاز والعمل بدون إنترنت</span>
+                    <span class="text-xs sm:text-sm font-black">استيراد باك أب JSON إلى SQLite المحلية</span>
+                    <span class="text-[10px] sm:text-[11px] text-amber-100 font-normal">يأخذ نسخة أمان تلقائية (<span class="font-mono">pre_restore_*.db</span>) قبل الاستبدال</span>
                 </button>
-
             </div>
 
             <!-- شريط تقدم العمليات -->
@@ -198,6 +286,26 @@
                 </div>
                 <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                     <div id="syncProgressBar" class="bg-gradient-to-r from-blue-600 to-indigo-600 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- قسم منفصل للطوارئ فقط: استعادة JSON مباشرة إلى السحابة -->
+            <div class="mt-4 pt-3.5 border-t border-dashed border-rose-300">
+                <div class="p-3 bg-rose-50/70 border border-rose-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                    <div class="text-center sm:text-right">
+                        <div class="text-xs font-black text-rose-800 flex items-center justify-center sm:justify-start gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                            استعادة طوارئ للسحابة من JSON (للحالات القصوى فقط)
+                        </div>
+                        <p class="text-[11px] text-rose-700 font-semibold mt-0.5">
+                            قد يسبب استبدال بيانات سحابية أحدث أو إعادة إحياء سجلات محذوفة (<b>Ghost Deletes</b>). يُفضّل استخدام المزامنة التفاضلية.
+                        </p>
+                    </div>
+                    <input type="file" id="fileCloudRestore" accept=".json" class="hidden" onchange="handleRestoreDirectToCloud(event)">
+                    <button type="button" onclick="confirmAndPickEmergencyCloudRestore()" id="btnRestoreCloud"
+                            class="shrink-0 px-3.5 py-2 bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> استعادة طوارئ للسحابة
+                    </button>
                 </div>
             </div>
         </div>
@@ -429,13 +537,8 @@
     </div>
 
     <script>
-        // إعدادات Supabase
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const sbClient = ZezoDB.getClient();
 
-        const DEFAULT_BACKUP_PATH = "D:\\MR_ZEZO_SCHOOL\\Backup";
-        let directoryHandle = null;
         let globalFrozenList = [];
         let currentModalItem = null;
 
@@ -443,12 +546,41 @@
             { id: 'students', label: 'التلاميذ', conflict: 'code', keyField: 'code' },
             { id: 'teachers', label: 'المعلمون', conflict: 'nid', keyField: 'nid' },
             { id: 'contract_teachers', label: 'معلمو الأجر', conflict: 'nid', keyField: 'nid' },
+            { id: 'primary_registration', label: 'تسجيل الصف الأول', conflict: 'id', keyField: 'id' },
+            { id: 'reserve_exclusions', label: 'استثناءات الاحتياطي', conflict: 'id', keyField: 'id' },
+            { id: 'school_map', label: 'خريطة المدرسة', conflict: 'id', keyField: 'id' },
             { id: 'system_roles', label: 'الصلاحيات', conflict: 'role_key', keyField: 'role_key' },
             { id: 'system_capsules', label: 'بيانات المدرسة', conflict: 'id', keyField: 'id' },
             { id: 'supervision', label: 'الإشراف', conflict: 'id', keyField: 'id' },
             { id: 'daily_logs', label: 'السجلات', conflict: 'id', keyField: 'id' },
             { id: 'teacher_requests', label: 'الطلبات', conflict: 'id', keyField: 'id' }
         ];
+
+        const TABLE_LABELS = Object.fromEntries(SYSTEM_TABLES.map(t => [t.id, t.label]));
+
+        function escapeHtml(val) {
+            return String(val ?? '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return 'لم يُسجّل بعد';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return String(isoStr);
+            try {
+                return d.toLocaleString('ar-EG', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch (_) {
+                return d.toISOString().replace('T', ' ').slice(0, 16);
+            }
+        }
+
+        function hasSwal() {
+            return Boolean(window.Swal && typeof window.Swal.fire === 'function');
+        }
 
         // ================= محرك التشفير الآمن SHA-256 =================
         async function cryptoHashSHA256(message) {
@@ -458,124 +590,64 @@
             return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
-        // ================= محرك IndexedDB المحلي =================
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        function configureSyncPanelMode() {
+            const isLocal = ZezoDB.isLocal();
+            const localControls = document.getElementById('localSyncControls');
+            const cloudNote = document.getElementById('cloudModeSyncNote');
+            const btnRefresh = document.getElementById('btnRefreshSyncPanel');
+            const btnImport = document.getElementById('btnImportLocal');
 
-        function openIndexedDB() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, DB_VERSION);
-                request.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    SYSTEM_TABLES.forEach(t => {
-                        if (db.objectStoreNames.contains(t.id)) {
-                            db.deleteObjectStore(t.id);
-                        }
-                        db.createObjectStore(t.id, { 
-                            keyPath: t.keyField, 
-                            autoIncrement: (t.keyField === 'id') 
-                        });
-                    });
-                };
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function saveTableToIndexedDB(tableName, records) {
-            const db = await openIndexedDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(tableName, "readwrite");
-                const store = tx.objectStore(tableName);
-                store.clear();
-                records.forEach(r => {
-                    if (tableName === 'students' && !r.code) r.code = "TEMP_" + Math.random().toString(36).substr(2, 9);
-                    try { store.put(r); } catch(e) { console.warn(e); }
-                });
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => reject(tx.error);
-            });
-        }
-
-        async function getTableFromIndexedDB(tableName) {
-            const db = await openIndexedDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(tableName, "readonly");
-                const store = tx.objectStore(tableName);
-                const request = store.getAll();
-                request.onsuccess = () => resolve(request.result || []);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        function getAppMode() {
-            return localStorage.getItem('ZEZO_APP_MODE') || 'online';
-        }
-
-        async function setAppMode(mode) {
-            localStorage.setItem('ZEZO_APP_MODE', mode);
-            await refreshLiveStats();
-            await loadFrozenTeachers();
-            if (mode === 'online') {
-                showAlert(`🌐 تم تفعيل وضع أونلاين بنجاح! المنظومة تعتمد الآن كلياً على سوبابيز.`);
-            } else {
-                showAlert(`💻 تم تفعيل وضع أوفلاين بنجاح! المنظومة تعمل الآن محلياً من قاعدة بيانات الجهاز.`);
+            if (localControls) localControls.classList.toggle('hidden', !isLocal);
+            if (btnRefresh) btnRefresh.classList.toggle('hidden', !isLocal);
+            if (btnImport) {
+                btnImport.classList.toggle('hidden', !isLocal);
+                btnImport.classList.toggle('flex', isLocal);
             }
+            if (cloudNote) cloudNote.classList.toggle('hidden', isLocal);
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
+            configureSyncPanelMode();
             await refreshLiveStats();
             await loadFrozenTeachers();
+            if (ZezoDB.isLocal()) {
+                await refreshLocalSyncPanel();
+            }
         });
 
         async function refreshLiveStats() {
-            const mode = getAppMode();
             const badge = document.getElementById('badgeMode');
             const lastSync = localStorage.getItem('ZEZO_LAST_SYNC_DATE') || 'لم تسجل بعد';
             document.getElementById('lblLastActivity').innerText = lastSync;
 
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.className = "text-[11px] sm:text-xs px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full font-black flex items-center gap-1";
-                badge.innerHTML = `<i class="fa-solid fa-laptop"></i> وضع العمل المحلي (Offline)`;
-                
-                try {
-                    const [st, te, sup, cap] = await Promise.all([
-                        getTableFromIndexedDB('students'),
-                        getTableFromIndexedDB('teachers'),
-                        getTableFromIndexedDB('supervision'),
-                        getTableFromIndexedDB('system_capsules')
-                    ]);
-                    document.getElementById('cnt_students').innerText = st.length.toLocaleString('ar-EG');
-                    document.getElementById('cnt_teachers').innerText = te.length.toLocaleString('ar-EG');
-                    document.getElementById('cnt_supervision').innerText = sup.length.toLocaleString('ar-EG');
-                    document.getElementById('cnt_capsules').innerText = cap.length.toLocaleString('ar-EG');
-                } catch(e) {}
-
+                badge.innerHTML = `<i class="fa-solid fa-laptop"></i> الوضع المحلي (SQLite)`;
             } else {
                 badge.className = "text-[11px] sm:text-xs px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-black flex items-center gap-1";
                 badge.innerHTML = `<i class="fa-solid fa-globe"></i> وضع السحابة المتصل (Online)`;
+            }
 
-                try {
-                    const [stCount, teCount, supCount, capCount] = await Promise.all([
-                        sbClient.from('students').select('id', { count: 'exact', head: true }),
-                        sbClient.from('teachers').select('id', { count: 'exact', head: true }),
-                        sbClient.from('supervision').select('id', { count: 'exact', head: true }),
-                        sbClient.from('system_capsules').select('id', { count: 'exact', head: true })
-                    ]);
+            try {
+                const [stCount, teCount, supCount, capCount] = await Promise.all([
+                    sbClient.from('students').select('id', { count: 'exact', head: true }),
+                    sbClient.from('teachers').select('id', { count: 'exact', head: true }),
+                    sbClient.from('supervision').select('id', { count: 'exact', head: true }),
+                    sbClient.from('system_capsules').select('id', { count: 'exact', head: true })
+                ]);
 
-                    document.getElementById('cnt_students').innerText = (stCount.count || 0).toLocaleString('ar-EG');
-                    document.getElementById('cnt_teachers').innerText = (teCount.count || 0).toLocaleString('ar-EG');
-                    document.getElementById('cnt_supervision').innerText = (supCount.count || 0).toLocaleString('ar-EG');
-                    document.getElementById('cnt_capsules').innerText = (capCount.count || 0).toLocaleString('ar-EG');
-                } catch (e) {
-                    console.log("تعذر فحص العدادات السحابية");
-                }
+                document.getElementById('cnt_students').innerText = (stCount.count || 0).toLocaleString('ar-EG');
+                document.getElementById('cnt_teachers').innerText = (teCount.count || 0).toLocaleString('ar-EG');
+                document.getElementById('cnt_supervision').innerText = (supCount.count || 0).toLocaleString('ar-EG');
+                document.getElementById('cnt_capsules').innerText = (capCount.count || 0).toLocaleString('ar-EG');
+            } catch (e) {
+                console.log("تعذر فحص عدادات الجداول:", e);
             }
         }
 
         function showAlert(msg, isSuccess = true) {
             const box = document.getElementById('alertBox');
-            box.className = isSuccess 
+            box.className = isSuccess
                 ? 'p-3.5 rounded-xl text-xs sm:text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-300 shadow-md'
                 : 'p-3.5 rounded-xl text-xs sm:text-sm font-bold border bg-rose-50 text-rose-800 border-rose-300 shadow-md';
             box.innerHTML = msg;
@@ -583,29 +655,381 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ================= [جديد] كشف وإدارة الحسابات المجمدة =================
+        // ================= لوحة المزامنة والنسخ الاحتياطي المحلية =================
+        async function refreshLocalSyncPanel() {
+            if (!ZezoDB.isLocal()) return;
+            try {
+                const [health, syncStatus] = await Promise.all([
+                    ZezoDB.getHealth().catch(() => null),
+                    ZezoDB.getSyncStatus().catch(() => null)
+                ]);
+
+                if (health) {
+                    document.getElementById('syncLastPullAt').innerText = formatDateTime(health.last_pull_at);
+                    if (typeof ZezoDB.renderStatusBanner === 'function') {
+                        ZezoDB.renderStatusBanner(health);
+                    }
+                }
+
+                if (syncStatus) {
+                    const pendingTotal = Number(syncStatus.pending_total || 0);
+                    const failedTotal = Number(syncStatus.failed_total || 0);
+                    const compactedTotal = Number(syncStatus.compacted_total || 0);
+
+                    document.getElementById('syncPendingCount').innerText = pendingTotal.toLocaleString('ar-EG');
+                    document.getElementById('syncFailedCount').innerText = failedTotal.toLocaleString('ar-EG');
+                    document.getElementById('syncCompactedCount').innerText = compactedTotal.toLocaleString('ar-EG');
+
+                    const retryBtn = document.getElementById('btnRetryFailedSync');
+                    if (retryBtn) {
+                        retryBtn.classList.toggle('hidden', failedTotal === 0);
+                        retryBtn.classList.toggle('flex', failedTotal > 0);
+                    }
+
+                    const errorsBox = document.getElementById('syncErrorsBox');
+                    const errorsList = document.getElementById('syncErrorsList');
+                    const failedItems = Array.isArray(syncStatus.failed_items) ? syncStatus.failed_items : [];
+                    if (failedItems.length > 0 && errorsBox && errorsList) {
+                        errorsList.innerHTML = failedItems.map(it =>
+                            `<li><b>${escapeHtml(TABLE_LABELS[it.table_name] || it.table_name)}</b> (${escapeHtml(it.operation)} / <span class="font-mono">${escapeHtml(it.record_key)}</span>): ${escapeHtml(it.error_msg || 'خطأ غير معروف')}</li>`
+                        ).join('');
+                        errorsBox.classList.remove('hidden');
+                    } else if (errorsBox) {
+                        errorsBox.classList.add('hidden');
+                    }
+                }
+            } catch (err) {
+                console.warn('تعذر تحديث حالة المزامنة المحلية:', err);
+            }
+            await loadLocalBackupsList();
+        }
+
+        async function loadLocalBackupsList() {
+            if (!ZezoDB.isLocal()) return;
+            const tbody = document.getElementById('backupsTableBody');
+            if (!tbody) return;
+            try {
+                const res = await ZezoDB.listBackups();
+                const files = (res && Array.isArray(res.files)) ? res.files : [];
+                if (files.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400 font-bold">لا توجد نسخ احتياطية محفوظة في ./Backup/ حتى الآن.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = files.map(f => {
+                    const isDb = String(f.type || '').toLowerCase() === 'db' || String(f.name || '').toLowerCase().endsWith('.db');
+                    const typeBadge = isDb
+                        ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-black text-[10px]">SQLite .db</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px]">JSON</span>';
+                    const safeName = escapeHtml(f.name);
+                    const encodedName = encodeURIComponent(String(f.name || ''));
+                    const restoreBtn = isDb
+                        ? `<button type="button" onclick="confirmRestoreDbBackup('${safeName.replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-clock-rotate-left"></i> استعادة</button>`
+                        : '';
+                    return `
+                        <tr class="border-b border-slate-100 hover:bg-slate-50 font-semibold">
+                            <td class="p-2 font-mono text-[11px] text-slate-800">${safeName}</td>
+                            <td class="p-2 text-center">${typeBadge}</td>
+                            <td class="p-2 text-center text-[11px] text-slate-600">${Number(f.size_kb || 0).toFixed(1)} KB</td>
+                            <td class="p-2 text-[11px] text-slate-600">${escapeHtml(formatDateTime(f.created_at))}</td>
+                            <td class="p-2 text-center">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a href="/api/backup/download?filename=${encodedName}" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-download"></i></a>
+                                    ${restoreBtn}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-600 font-bold">تعذر قراءة النسخ الاحتياطية: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        async function confirmRestoreDbBackup(filename) {
+            if (!ZezoDB.isLocal()) return;
+            const warningText = `سيتم إنشاء نسخة أمان تلقائية (pre_restore_*.db) من الحالة الحالية قبل استعادة الملف:\n${filename}\nهل تريد المتابعة؟`;
+            let confirmed = false;
+            if (hasSwal()) {
+                const res = await window.Swal.fire({
+                    icon: 'warning',
+                    title: 'تأكيد استعادة قاعدة البيانات',
+                    text: warningText,
+                    showCancelButton: true,
+                    confirmButtonColor: '#d97706',
+                    confirmButtonText: 'نعم، استعادة النسخة',
+                    cancelButtonText: 'إلغاء'
+                });
+                confirmed = Boolean(res.isConfirmed);
+            } else {
+                confirmed = confirm(warningText);
+            }
+            if (!confirmed) return;
+
+            try {
+                const result = await ZezoDB.restoreBackup(filename);
+                const msg = `تمت استعادة (${filename}) بنجاح. نسخة الأمان قبل الاستعادة: ${result.safety_backup || result.backup_file || '-'}`;
+                showAlert(`✅ ${escapeHtml(msg)}`);
+                await refreshLiveStats();
+                await loadFrozenTeachers();
+                await refreshLocalSyncPanel();
+                if (hasSwal()) {
+                    window.Swal.fire({ icon: 'success', title: 'تمت الاستعادة بنجاح', text: msg, confirmButtonText: 'حسناً' });
+                }
+            } catch (err) {
+                showAlert(`❌ فشل استعادة النسخة الاحتياطية: ${escapeHtml(err.message)}`, false);
+                if (hasSwal()) {
+                    window.Swal.fire({ icon: 'error', title: 'فشل الاستعادة', text: err.message, confirmButtonText: 'حسناً' });
+                }
+            }
+        }
+
+        async function executeCloudPull(forceOverwrite = false) {
+            if (!ZezoDB.isLocal()) return;
+            const btn = document.getElementById('btnCloudPull');
+            const refreshTemplates = Boolean(document.getElementById('chkRefreshTemplates')?.checked);
+            if (btn) btn.disabled = true;
+
+            if (hasSwal()) {
+                window.Swal.fire({
+                    title: 'جاري سحب البيانات من السحابة...',
+                    text: 'يتم تنزيل جميع الجداول الـ 11 وحفظ نسخة أمان محلية قبل الاستبدال.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => window.Swal.showLoading()
+                });
+            }
+
+            try {
+                const res = await ZezoDB.pullFromCloud({
+                    force_overwrite: forceOverwrite,
+                    refresh_templates: refreshTemplates
+                });
+
+                const nowStr = new Date().toLocaleString('ar-EG');
+                localStorage.setItem('ZEZO_LAST_SYNC_DATE', nowStr + ' (سحب محلي)');
+
+                await refreshLiveStats();
+                await loadFrozenTeachers();
+                await refreshLocalSyncPanel();
+                if (typeof ZezoDB.refreshBanner === 'function') await ZezoDB.refreshBanner();
+
+                const tableLines = Object.entries(res.tables || {})
+                    .map(([tbl, cnt]) => `<div class="flex justify-between border-b border-slate-100 py-1"><span>${escapeHtml(TABLE_LABELS[tbl] || tbl)}</span><b>${Number(cnt).toLocaleString('ar-EG')}</b></div>`)
+                    .join('');
+
+                showAlert(`✅ اكتمل السحب من السحابة بنجاح (${Number(res.total_rows || 0).toLocaleString('ar-EG')} سجل). نسخة الأمان: <span class="font-mono">${escapeHtml(res.backup_file || '-')}</span>`);
+                if (hasSwal()) {
+                    window.Swal.fire({
+                        icon: 'success',
+                        title: 'تم تحديث القاعدة المحلية بنجاح',
+                        html: `<div class="text-right text-xs space-y-1">
+                                <div class="mb-2 font-bold">إجمالي السجلات: <b>${Number(res.total_rows || 0).toLocaleString('ar-EG')}</b> | نسخة الأمان: <span class="font-mono">${escapeHtml(res.backup_file || '-')}</span></div>
+                                <div class="max-h-56 overflow-y-auto bg-slate-50 p-2 rounded-lg border border-slate-200">${tableLines}</div>
+                               </div>`,
+                        confirmButtonText: 'حسناً'
+                    });
+                }
+            } catch (err) {
+                if (err && err.status === 409) {
+                    const pendingCnt = (err.data && Number(err.data.pending_sync)) || 0;
+                    const failedCnt = (err.data && Number(err.data.failed_sync)) || 0;
+                    if (hasSwal()) {
+                        const choice = await window.Swal.fire({
+                            icon: 'warning',
+                            title: 'توجد تعديلات محلية غير متزامنة!',
+                            html: `<div class="text-right text-sm leading-relaxed">
+                                    يحتوي طابور المزامنة على <b>${pendingCnt}</b> تعديل معلّق و <b>${failedCnt}</b> عملية فاشلة.<br>
+                                    <b>الموصى به:</b> إلغاء السحب ومزامنة التغييرات مع السحابة أولاً.<br>
+                                    الاستبدال القسري سيمسح التعديلات المحلية غير المرفوعة (بعد أخذ نسخة أمان تلقائية).
+                                   </div>`,
+                            showCancelButton: true,
+                            confirmButtonColor: '#be123c',
+                            confirmButtonText: 'استبدال قسري وتجاهل المعلّق',
+                            cancelButtonText: 'إلغاء (مزامنة أولاً)'
+                        });
+                        if (choice.isConfirmed) {
+                            if (btn) btn.disabled = false;
+                            return await executeCloudPull(true);
+                        }
+                    } else if (confirm(`توجد ${pendingCnt} تعديلات معلّقة و ${failedCnt} فاشلة. هل تريد الاستبدال القسري؟`)) {
+                        if (btn) btn.disabled = false;
+                        return await executeCloudPull(true);
+                    }
+                } else {
+                    showAlert(`❌ فشل السحب من السحابة: ${escapeHtml(err.message)}`, false);
+                    if (hasSwal()) {
+                        window.Swal.fire({ icon: 'error', title: 'فشل السحب من السحابة', text: err.message, confirmButtonText: 'حسناً' });
+                    }
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function executeDeltaSync() {
+            if (!ZezoDB.isLocal()) return;
+            try {
+                const status = await ZezoDB.getSyncStatus();
+                const pendingTotal = Number(status.pending_total || 0);
+                const failedTotal = Number(status.failed_total || 0);
+
+                if (pendingTotal === 0 && failedTotal === 0) {
+                    if (hasSwal()) {
+                        window.Swal.fire({ icon: 'info', title: 'لا توجد تعديلات معلّقة', text: 'قاعدة البيانات المحلية متزامنة بالفعل مع السحابة.', confirmButtonText: 'حسناً' });
+                    } else {
+                        showAlert('ℹ️ لا توجد تعديلات معلّقة للمزامنة حالياً.');
+                    }
+                    return;
+                }
+
+                const byTable = status.by_table || {};
+                const rowsHtml = Object.entries(byTable).map(([tbl, stats]) => `
+                    <tr class="border-b border-slate-100">
+                        <td class="p-1.5 font-bold">${escapeHtml(TABLE_LABELS[tbl] || tbl)}</td>
+                        <td class="p-1.5 text-center text-emerald-700 font-black">${Number(stats.upserts || 0)}</td>
+                        <td class="p-1.5 text-center text-rose-700 font-black">${Number(stats.deletes || 0)}</td>
+                        <td class="p-1.5 text-center text-amber-700 font-black">${Number(stats.failed || 0)}</td>
+                    </tr>
+                `).join('');
+
+                const failedItems = Array.isArray(status.failed_items) ? status.failed_items : [];
+                const failedHtml = failedItems.length > 0
+                    ? `<div class="mt-2 p-2 bg-rose-50 border border-rose-200 rounded text-right text-[11px] text-rose-900 max-h-28 overflow-y-auto">
+                        <b>أخطاء سابقة (${failedItems.length}):</b>
+                        <ul class="list-disc pr-4 mt-1">${failedItems.map(f => `<li>${escapeHtml(f.table_name)} / ${escapeHtml(f.record_key)}: ${escapeHtml(f.error_msg || '')}</li>`).join('')}</ul>
+                       </div>`
+                    : '';
+
+                let confirmed = false;
+                if (hasSwal()) {
+                    const choice = await window.Swal.fire({
+                        icon: 'question',
+                        title: 'ملخص المزامنة التفاضلية قبل التأكيد',
+                        html: `<div class="text-right text-xs">
+                                <p class="mb-2">سيتم رفع العمليات المدمجة التالية فقط إلى السحابة مع إنشاء نسخة أمان (<span class="font-mono">pre_sync_*.db</span>) قبل الرفع:</p>
+                                <table class="w-full text-right border border-slate-200 rounded-lg overflow-hidden">
+                                    <thead><tr class="bg-slate-100 font-black"><th class="p-1.5">الجدول</th><th class="p-1.5 text-center">إضافة/تعديل</th><th class="p-1.5 text-center">حذف</th><th class="p-1.5 text-center">فاشل سابق</th></tr></thead>
+                                    <tbody>${rowsHtml}</tbody>
+                                </table>
+                                ${failedHtml}
+                               </div>`,
+                        showCancelButton: true,
+                        confirmButtonColor: '#059669',
+                        confirmButtonText: 'تأكيد ورفع التعديلات الآن',
+                        cancelButtonText: 'إلغاء'
+                    });
+                    confirmed = Boolean(choice.isConfirmed);
+                } else {
+                    confirmed = confirm(`هل تريد مزامنة ${pendingTotal} عملية معلّقة و ${failedTotal} فاشلة مع السحابة؟`);
+                }
+
+                if (confirmed) {
+                    await runSyncPush(false);
+                }
+            } catch (err) {
+                showAlert(`❌ تعذر جلب ملخص المزامنة: ${escapeHtml(err.message)}`, false);
+            }
+        }
+
+        async function executeRetryFailedSync() {
+            if (!ZezoDB.isLocal()) return;
+            await runSyncPush(true);
+        }
+
+        async function runSyncPush(retryFailedOnly) {
+            const btn = document.getElementById('btnDeltaSync');
+            const retryBtn = document.getElementById('btnRetryFailedSync');
+            if (btn) btn.disabled = true;
+            if (retryBtn) retryBtn.disabled = true;
+
+            if (hasSwal()) {
+                window.Swal.fire({
+                    title: retryFailedOnly ? 'جاري إعادة محاولة العمليات الفاشلة...' : 'جاري مزامنة التغييرات مع السحابة...',
+                    text: 'يرجى الانتظار وعدم إغلاق الصفحة.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => window.Swal.showLoading()
+                });
+            }
+
+            try {
+                const res = await ZezoDB.pushToCloud({ retry_failed_only: Boolean(retryFailedOnly) });
+                const synced = Number((res && res.synced) || 0);
+                const failed = Number((res && res.failed) || 0);
+                const errors = (res && Array.isArray(res.errors)) ? res.errors : [];
+
+                const nowStr = new Date().toLocaleString('ar-EG');
+                localStorage.setItem('ZEZO_LAST_SYNC_DATE', nowStr + ' (مزامنة تفاضلية)');
+
+                if (failed === 0) {
+                    showAlert(`✅ اكتملت المزامنة التفاضلية بنجاح! تم رفع ${synced} عملية.`);
+                    if (hasSwal()) {
+                        window.Swal.fire({
+                            icon: 'success',
+                            title: 'تمت المزامنة بنجاح',
+                            text: `تم رفع ${synced} عملية بنجاح. نسخة الأمان: ${res.backup_file || '-'}`,
+                            confirmButtonText: 'حسناً'
+                        });
+                    }
+                } else {
+                    const errListHtml = errors.map(e => `<li><b>${escapeHtml(e.table_name || '')}</b> (${escapeHtml(e.record_key || '')}): ${escapeHtml(e.error || e.message || JSON.stringify(e))}</li>`).join('');
+                    showAlert(`⚠️ مزامنة جزئية: نجح ${synced} وفشل ${failed}. يمكنك الضغط على "إعادة محاولة الفاشل فقط".`, false);
+                    if (hasSwal()) {
+                        window.Swal.fire({
+                            icon: 'warning',
+                            title: `نجح ${synced} وفشل ${failed} (207)`,
+                            html: `<div class="text-right text-xs max-h-56 overflow-y-auto"><ul class="list-disc pr-4 space-y-1">${errListHtml}</ul></div>`,
+                            confirmButtonText: 'حسناً'
+                        });
+                    }
+                }
+            } catch (err) {
+                const errors = (err && err.data && Array.isArray(err.data.errors)) ? err.data.errors : [];
+                if (err && err.status === 503) {
+                    showAlert(`📡 تعذر الوصول إلى السحابة حالياً. تحقق من الإنترنت وأعد المحاولة.`, false);
+                    if (hasSwal()) {
+                        window.Swal.fire({ icon: 'warning', title: 'لا يوجد اتصال بالسحابة', text: err.message, confirmButtonText: 'حسناً' });
+                    }
+                } else if (errors.length > 0) {
+                    const errListHtml = errors.map(e => `<li><b>${escapeHtml(e.table_name || '')}</b> (${escapeHtml(e.record_key || '')}): ${escapeHtml(e.error || e.message || JSON.stringify(e))}</li>`).join('');
+                    showAlert(`❌ فشلت المزامنة (${errors.length} أخطاء). يمكنك مراجعتها ثم إعادة المحاولة.`, false);
+                    if (hasSwal()) {
+                        window.Swal.fire({
+                            icon: 'error',
+                            title: 'فشلت المزامنة',
+                            html: `<div class="text-right text-xs max-h-56 overflow-y-auto"><ul class="list-disc pr-4 space-y-1">${errListHtml}</ul></div>`,
+                            confirmButtonText: 'حسناً'
+                        });
+                    }
+                } else {
+                    showAlert(`❌ خطأ أثناء المزامنة: ${escapeHtml(err.message)}`, false);
+                    if (hasSwal()) {
+                        window.Swal.fire({ icon: 'error', title: 'خطأ في المزامنة', text: err.message, confirmButtonText: 'حسناً' });
+                    }
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+                if (retryBtn) retryBtn.disabled = false;
+                await refreshLiveStats();
+                await refreshLocalSyncPanel();
+                if (typeof ZezoDB.refreshBanner === 'function') await ZezoDB.refreshBanner();
+            }
+        }
+
+        // ================= كشف وإدارة الحسابات المجمدة =================
         async function loadFrozenTeachers() {
             const tbody = document.getElementById('frozenTeachersTable');
             const badge = document.getElementById('frozenBadgeCount');
-            const mode = getAppMode();
 
             try {
+                const [res1, res2] = await Promise.all([
+                    sbClient.from('teachers').select('*').eq('is_frozen', true),
+                    sbClient.from('contract_teachers').select('*').eq('is_frozen', true)
+                ]);
+
                 let frozenList = [];
-                if (mode === 'offline') {
-                    const [t1, t2] = await Promise.all([
-                        getTableFromIndexedDB('teachers'),
-                        getTableFromIndexedDB('contract_teachers')
-                    ]);
-                    (t1 || []).filter(t => t.is_frozen).forEach(t => frozenList.push({ ...t, table: 'teachers', category: 'معلم أساسي' }));
-                    (t2 || []).filter(t => t.is_frozen).forEach(t => frozenList.push({ ...t, table: 'contract_teachers', category: 'معلم أجر / عقد' }));
-                } else {
-                    const [res1, res2] = await Promise.all([
-                        sbClient.from('teachers').select('*').eq('is_frozen', true),
-                        sbClient.from('contract_teachers').select('*').eq('is_frozen', true)
-                    ]);
-                    (res1.data || []).forEach(t => frozenList.push({ ...t, table: 'teachers', category: 'معلم أساسي' }));
-                    (res2.data || []).forEach(t => frozenList.push({ ...t, table: 'contract_teachers', category: 'معلم أجر / عقد' }));
-                }
+                (res1.data || []).forEach(t => frozenList.push({ ...t, table: 'teachers', category: 'معلم أساسي' }));
+                (res2.data || []).forEach(t => frozenList.push({ ...t, table: 'contract_teachers', category: 'معلم أجر / عقد' }));
 
                 globalFrozenList = frozenList;
                 badge.innerText = frozenList.length;
@@ -627,17 +1051,17 @@
                     tr.className = "border-b border-slate-200 hover:bg-rose-50/40 font-bold transition";
                     tr.innerHTML = `
                         <td class="p-2.5 font-black text-slate-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-user-xmark text-rose-600"></i> ${t.name}
+                            <i class="fa-solid fa-user-xmark text-rose-600"></i> ${escapeHtml(t.name)}
                         </td>
-                        <td class="p-2.5 font-mono text-slate-700 text-xs">${t.nid}</td>
-                        <td class="p-2.5 text-xs text-slate-600">${t.category}</td>
+                        <td class="p-2.5 font-mono text-slate-700 text-xs">${escapeHtml(t.nid)}</td>
+                        <td class="p-2.5 text-xs text-slate-600">${escapeHtml(t.category)}</td>
                         <td class="p-2.5 text-xs">
                             <button onclick="openFreezeModal(${idx})" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-lg font-black flex items-center gap-1 border border-rose-300">
                                 <i class="fa-solid fa-magnifying-glass"></i> كشف من حاول الدخول باسمه
                             </button>
                         </td>
                         <td class="p-2.5 text-center">
-                            <button onclick="unfreezeTeacherDirect('${t.nid}', '${t.table}', '${t.name}')" 
+                            <button onclick="unfreezeTeacherDirect('${escapeHtml(t.nid)}', '${escapeHtml(t.table)}', '${escapeHtml(t.name)}')"
                                     class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-black text-xs shadow flex items-center gap-1 mx-auto cursor-pointer">
                                 <i class="fa-solid fa-lock-open"></i> فك التجميد
                             </button>
@@ -648,11 +1072,10 @@
 
             } catch (err) {
                 console.error(err);
-                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-600 font-bold">خطأ في جلب الحسابات المجمدة: ${err.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-600 font-bold">خطأ في جلب الحسابات المجمدة: ${escapeHtml(err.message)}</td></tr>`;
             }
         }
 
-        // كشف تفاصيل الزميل المستهدف
         async function openFreezeModal(index) {
             const item = globalFrozenList[index];
             if (!item) return;
@@ -669,7 +1092,6 @@
             targetNidEl.innerText = "غير محدد";
             targetRoleEl.innerText = "";
 
-            // استخراج الرقم القومي المحاول من نص السبب
             const reason = item.freeze_reason || "";
             const matchNid = reason.match(/\b\d{14}\b/);
 
@@ -678,31 +1100,19 @@
                 targetNidEl.innerText = targetNid;
 
                 try {
-                    // البحث عن اسم صاحب هذا الرقم القومي
-                    let targetTeacher = null;
-                    const mode = getAppMode();
-
-                    if (mode === 'offline') {
-                        const [allT1, allT2] = await Promise.all([
-                            getTableFromIndexedDB('teachers'),
-                            getTableFromIndexedDB('contract_teachers')
-                        ]);
-                        targetTeacher = (allT1 || []).find(t => t.nid === targetNid) || (allT2 || []).find(t => t.nid === targetNid);
-                    } else {
-                        const [q1, q2] = await Promise.all([
-                            sbClient.from('teachers').select('name, subject, cadre_job').eq('nid', targetNid).maybeSingle(),
-                            sbClient.from('contract_teachers').select('name, subject').eq('nid', targetNid).maybeSingle()
-                        ]);
-                        targetTeacher = q1.data || q2.data;
-                    }
+                    const [q1, q2] = await Promise.all([
+                        sbClient.from('teachers').select('name, subject, cadre_job').eq('nid', targetNid).maybeSingle(),
+                        sbClient.from('contract_teachers').select('name, subject').eq('nid', targetNid).maybeSingle()
+                    ]);
+                    const targetTeacher = q1.data || q2.data;
 
                     if (targetTeacher) {
-                        targetNameEl.innerHTML = `<span class="text-rose-700 font-black">أ/ ${targetTeacher.name}</span>`;
+                        targetNameEl.innerHTML = `<span class="text-rose-700 font-black">أ/ ${escapeHtml(targetTeacher.name)}</span>`;
                         targetRoleEl.innerText = `(${targetTeacher.cadre_job || 'معلم'} - مادة ${targetTeacher.subject || 'غير محددة'})`;
                     } else {
                         targetNameEl.innerText = "رقم قومي غير مسجل بالمنظومة (أو كتبه المعلم بالخطأ)";
                     }
-                } catch(e) {
+                } catch (e) {
                     targetNameEl.innerText = "تعذر مطابقة الاسم، الرقم المحاول: " + targetNid;
                 }
             } else {
@@ -725,65 +1135,55 @@
             closeFreezeModal();
         }
 
-        // تنفيذ عملية فك التجميد ومسح ارتباط الجهاز
         async function unfreezeTeacherDirect(nid, table, teacherName) {
             if (!confirm(`هل أنت متأكد من فك تجميد حساب المعلم:\n(${teacherName})\n\n- سيتم إتاحة الدخول له فوراً.\n- سيتم تصفير ربط الجهاز ليتمكن من ربط هاتفه الجديد تلقائياً عند أول دخول.`)) {
                 return;
             }
 
-            const mode = getAppMode();
             try {
-                if (mode === 'offline') {
-                    const db = await openIndexedDB();
-                    const tx = db.transaction(table, 'readwrite');
-                    const store = tx.objectStore(table);
-                    const req = store.get(nid);
-                    req.onsuccess = () => {
-                        let record = req.result;
-                        if (record) {
-                            record.is_frozen = false;
-                            record.freeze_reason = null;
-                            record.device_id = null; // تصفير الجهاز للسماح بربط هاتف جديد
-                            store.put(record);
-                        }
-                    };
-                } else {
-                    const { error } = await sbClient.from(table).update({
-                        is_frozen: false,
-                        freeze_reason: null,
-                        device_id: null // مسح البصمة السابقة لتوثيق جهازه من جديد
-                    }).eq('nid', nid);
+                const { error } = await sbClient.from(table).update({
+                    is_frozen: false,
+                    freeze_reason: null,
+                    device_id: null
+                }).eq('nid', nid);
 
-                    if (error) throw error;
-                }
+                if (error) throw error;
 
-                showAlert(`🔓 تم بنجاح فك تجميد حساب المعلم (${teacherName}) وتصفير بصمة جهازه.`);
+                showAlert(`🔓 تم بنجاح فك تجميد حساب المعلم (${escapeHtml(teacherName)}) وتصفير بصمة جهازه.`);
                 await loadFrozenTeachers();
-
+                if (ZezoDB.isLocal()) await refreshLocalSyncPanel();
             } catch (err) {
-                showAlert(`❌ فشل فك التجميد: ${err.message}`, false);
+                showAlert(`❌ فشل فك التجميد: ${escapeHtml(err.message)}`, false);
             }
         }
 
-        // ================= 1. تنزيل نسخة احتياطية على الجهاز =================
+        // ================= 1. تصدير باك أب JSON (11 جدولاً) =================
         async function fetchAllFromSource(tableId) {
-            const mode = getAppMode();
-            if (mode === 'offline') {
-                return await getTableFromIndexedDB(tableId);
-            } else {
-                let all = [];
-                let start = 0;
-                const step = 1000;
-                let hasMore = true;
-                while(hasMore) {
-                    const { data, error } = await sbClient.from(tableId).select('*').range(start, start + step - 1);
-                    if (error || !data || data.length === 0) break;
-                    all = all.concat(data);
-                    start += step;
-                    if (data.length < step) hasMore = false;
-                }
-                return all;
+            let all = [];
+            let start = 0;
+            const step = 1000;
+            let hasMore = true;
+            while (hasMore) {
+                const { data, error } = await sbClient.from(tableId).select('*').range(start, start + step - 1);
+                if (error) throw error;
+                if (!data || data.length === 0) break;
+                all = all.concat(data);
+                start += step;
+                if (data.length < step) hasMore = false;
             }
+            return all;
+        }
+
+        function triggerJsonDownload(content, fileName) {
+            const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
 
         async function executeDownloadBackup() {
@@ -796,92 +1196,172 @@
             btn.disabled = true;
             progressBox.classList.remove('hidden');
 
-            const masterBackup = {
-                app: "MR_ZEZO_SCHOOL",
-                version: "2026_2027",
-                source: getAppMode(),
-                exported_at: new Date().toISOString(),
-                arabic_date: new Date().toLocaleString('ar-EG'),
-                tables: {}
-            };
-
-            let totalCount = 0;
-
             try {
-                for (let i = 0; i < SYSTEM_TABLES.length; i++) {
-                    const t = SYSTEM_TABLES[i];
-                    const pct = Math.round(((i + 1) / SYSTEM_TABLES.length) * 100);
-                    statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-600 ml-1"></i> استخراج جدول [${t.label}]...`;
-                    percentTxt.innerText = `${pct}%`;
-                    pBar.style.width = `${pct}%`;
+                if (ZezoDB.isLocal()) {
+                    statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-600 ml-1"></i> إنشاء نسخة JSON من SQLite المحلية (11 جدولاً)...`;
+                    percentTxt.innerText = `50%`;
+                    pBar.style.width = `50%`;
 
-                    const rows = await fetchAllFromSource(t.id);
-                    masterBackup.tables[t.id] = rows;
-                    totalCount += rows.length;
+                    const res = await ZezoDB.exportJsonBackup();
+
+                    const backupObj = (res && (res.backup || res.data)) || null;
+                    if (!backupObj) throw new Error('لم يُعد الخادم بيانات النسخة الاحتياطية.');
+                    const fileName = (res && res.filename) || `zezo_full_backup_${Date.now()}.json`;
+                    triggerJsonDownload(JSON.stringify(backupObj, null, 2), fileName);
+
+                    const totalCount = Number((res && res.total_rows) || 0);
+                    statusTxt.innerHTML = `<i class="fa-solid fa-check text-emerald-600 ml-1"></i> اكتمل التصدير (${totalCount} سجل).`;
+                    percentTxt.innerText = `100%`;
+                    pBar.style.width = `100%`;
+
+                    const dateStr = new Date().toLocaleString('ar-EG');
+                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', dateStr);
+                    document.getElementById('lblLastActivity').innerText = dateStr;
+
+                    showAlert(`🎉 تم بنجاح تصدير باك أب JSON المحلي (${totalCount} سجل) وحفظه في ./Backup/${escapeHtml(fileName)}.`);
+                    await loadLocalBackupsList();
+                } else {
+                    const masterBackup = {
+                        app: "MR_ZEZO_SCHOOL",
+                        version: "2026_2027",
+                        source: "cloud",
+                        exported_at: new Date().toISOString(),
+                        arabic_date: new Date().toLocaleString('ar-EG'),
+                        tables: {}
+                    };
+
+                    let totalCount = 0;
+                    for (let i = 0; i < SYSTEM_TABLES.length; i++) {
+                        const t = SYSTEM_TABLES[i];
+                        const pct = Math.round(((i + 1) / SYSTEM_TABLES.length) * 100);
+                        statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-600 ml-1"></i> استخراج جدول [${t.label}]...`;
+                        percentTxt.innerText = `${pct}%`;
+                        pBar.style.width = `${pct}%`;
+
+                        const rows = await fetchAllFromSource(t.id);
+                        masterBackup.tables[t.id] = rows;
+                        totalCount += rows.length;
+                    }
+
+                    const now = new Date();
+                    const fileName = `zezo_cloud_backup_${now.getFullYear()}_${now.getMonth() + 1}_${now.getDate()}.json`;
+                    triggerJsonDownload(JSON.stringify(masterBackup, null, 2), fileName);
+
+                    const dateStr = new Date().toLocaleString('ar-EG');
+                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', dateStr);
+                    document.getElementById('lblLastActivity').innerText = dateStr;
+
+                    showAlert(`🎉 تم بنجاح تصدير الباك أب السحابي الشامل (${totalCount} سجل — 11 جدولاً).`);
                 }
-
-                statusTxt.innerHTML = `<i class="fa-solid fa-check text-emerald-600 ml-1"></i> اكتمل تجميع (${totalCount}) سجل! حفظ الملف...`;
-
-                const jsonStr = JSON.stringify(masterBackup, null, 2);
-                const now = new Date();
-                const fileName = `نسخة_منظومة_مستر_زيزو_${now.getFullYear()}_${now.getMonth()+1}_${now.getDate()}.json`;
-
-                await saveFileToLocalPath(jsonStr, fileName);
-
-                const dateStr = new Date().toLocaleString('ar-EG');
-                localStorage.setItem('ZEZO_LAST_SYNC_DATE', dateStr);
-                document.getElementById('lblLastActivity').innerText = dateStr;
-
-                showAlert(`🎉 تم بنجاح تصدير الباك أب الشامل (${totalCount} سجل) وحفظه بنجاح.`);
-
             } catch (err) {
-                showAlert(`❌ خطأ أثناء تنزيل النسخة: ${err.message}`, false);
+                showAlert(`❌ خطأ أثناء تصدير النسخة: ${escapeHtml(err.message)}`, false);
             } finally {
                 btn.disabled = false;
                 setTimeout(() => progressBox.classList.add('hidden'), 3000);
             }
         }
 
-        async function saveFileToLocalPath(content, fileName) {
-            if (window.electronAPI && window.electronAPI.saveBackupDirectly) {
-                return await window.electronAPI.saveBackupDirectly(DEFAULT_BACKUP_PATH, fileName, content);
-            }
-
-            if ('showDirectoryPicker' in window) {
-                try {
-                    if (!directoryHandle) {
-                        showAlert(`ℹ️ حدد مجلد الباك أب (${DEFAULT_BACKUP_PATH}) مرة واحدة للربط التلقائي.`, true);
-                        directoryHandle = await window.showDirectoryPicker();
-                    }
-                    const fileHandle = await directoryHandle.getFileHandle(fileName, { create: true });
-                    const writable = await fileHandle.createWritable();
-                    await writable.write(content);
-                    await writable.close();
-                    return true;
-                } catch (e) {
-                    if (e.name === 'AbortError') return false;
-                }
-            }
-
-            const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = fileName;
-            document.body.appendChild(a); a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            return true;
-        }
-
-        // ================= 2. تحديث السحابة من ملف باك أب =================
-        async function handleRestoreDirectToCloud(event) {
+        // ================= 2. استيراد JSON إلى SQLite المحلية =================
+        async function handleImportLocalFile(event) {
             const file = event.target.files[0];
             if (!file) return;
 
-            if (!confirm(`⚠️ تحذير أمني:\nهل أنت متأكد من رغبتك في تحديث قاعدة بيانات سوبابيز من ملف الباك أب (${file.name})؟`)) {
+            if (!ZezoDB.isLocal()) {
                 event.target.value = '';
+                showAlert('ℹ️ استيراد JSON إلى SQLite المحلية متاح فقط في الوضع المحلي (localhost).', false);
                 return;
             }
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const progressBox = document.getElementById('syncProgressBox');
+                const statusTxt = document.getElementById('syncStatusText');
+                const percentTxt = document.getElementById('syncPercent');
+                const pBar = document.getElementById('syncProgressBar');
+
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !parsed.tables || typeof parsed.tables !== 'object') {
+                        throw new Error("ملف النسخ الاحتياطي غير صالح (لا يحتوي على كائن tables)!");
+                    }
+
+                    let confirmed = false;
+                    if (hasSwal()) {
+                        const res = await window.Swal.fire({
+                            icon: 'warning',
+                            title: 'تأكيد استيراد ملف JSON محلياً',
+                            text: `سيتم أخذ نسخة أمان تلقائية (pre_restore_*.db) ثم استبدال الجداول الموجودة داخل الملف (${file.name}) في SQLite المحلية.`,
+                            showCancelButton: true,
+                            confirmButtonColor: '#d97706',
+                            confirmButtonText: 'نعم، استيراد إلى المحلية',
+                            cancelButtonText: 'إلغاء'
+                        });
+                        confirmed = Boolean(res.isConfirmed);
+                    } else {
+                        confirmed = confirm(`هل تريد استيراد (${file.name}) إلى SQLite المحلية؟`);
+                    }
+                    if (!confirmed) return;
+
+                    progressBox.classList.remove('hidden');
+                    statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-600 ml-1"></i> استيراد البيانات إلى SQLite المحلية...`;
+                    percentTxt.innerText = `50%`;
+                    pBar.style.width = `50%`;
+
+                    const result = await ZezoDB.importJsonBackup(parsed);
+                    percentTxt.innerText = `100%`;
+                    pBar.style.width = `100%`;
+
+                    const syncDate = parsed.arabic_date || new Date().toLocaleString('ar-EG');
+                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', syncDate + ' (استيراد محلي)');
+
+                    await refreshLiveStats();
+                    await loadFrozenTeachers();
+                    await refreshLocalSyncPanel();
+                    if (typeof ZezoDB.refreshBanner === 'function') await ZezoDB.refreshBanner();
+
+                    showAlert(`✅ تم استيراد (${Number(result.total_rows || 0)}) سجل إلى SQLite المحلية! نسخة الأمان: <span class="font-mono">${escapeHtml(result.backup_file || '-')}</span>`);
+                } catch (err) {
+                    showAlert(`❌ فشل استيراد الملف محلياً: ${escapeHtml(err.message)}`, false);
+                } finally {
+                    setTimeout(() => progressBox.classList.add('hidden'), 2500);
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ================= 3. استعادة طوارئ للسحابة من JSON (تحذير صريح من Ghost Deletes) =================
+        async function confirmAndPickEmergencyCloudRestore() {
+            let confirmed = false;
+            if (hasSwal()) {
+                const res = await window.Swal.fire({
+                    icon: 'error',
+                    title: 'تحذير حرج — استعادة طوارئ للسحابة!',
+                    html: `<div class="text-right text-sm leading-relaxed">
+                            هذه العملية مخصصة <b>للحالات القصوى فقط</b> وقد تؤدي إلى:<br>
+                            <ul class="list-disc pr-5 mt-2 space-y-1 text-rose-800 font-bold">
+                                <li>الكتابة فوق تعديلات سحابية أحدث.</li>
+                                <li>إعادة إحياء سجلات تم حذفها سابقاً (<b>Ghost Deletes</b>).</li>
+                            </ul>
+                            <p class="mt-2">يُوصى بشدة باستخدام <b>المزامنة التفاضلية (Delta Sync)</b> بدلاً من ذلك.</p>
+                           </div>`,
+                    showCancelButton: true,
+                    confirmButtonColor: '#be123c',
+                    confirmButtonText: 'أفهم المخاطر، اختر ملف JSON',
+                    cancelButtonText: 'إلغاء (الأكثر أماناً)'
+                });
+                confirmed = Boolean(res.isConfirmed);
+            } else {
+                confirmed = confirm('⚠️ تحذير حرج: الاستعادة المباشرة للسحابة قد تسبب Ghost Deletes أو تستبدل تعديلات أحدث. هل أنت متأكد من المتابعة؟');
+            }
+            if (confirmed) {
+                document.getElementById('fileCloudRestore').click();
+            }
+        }
+
+        async function handleRestoreDirectToCloud(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
             const progressBox = document.getElementById('syncProgressBox');
             const statusTxt = document.getElementById('syncStatusText');
@@ -889,7 +1369,7 @@
             const pBar = document.getElementById('syncProgressBar');
 
             progressBox.classList.remove('hidden');
-            statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600 ml-1"></i> قراءة ملف الباك أب...`;
+            statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-rose-600 ml-1"></i> قراءة ملف الباك أب...`;
             percentTxt.innerText = `10%`;
             pBar.style.width = `10%`;
 
@@ -901,13 +1381,18 @@
                         throw new Error("الملف المحدد غير صالح أو تالف!");
                     }
 
+                    const cloudClient = ZezoDB.getCloudClient();
+                    if (!cloudClient) {
+                        throw new Error('تعذر تهيئة عميل Supabase السحابي للاستعادة الطارئة.');
+                    }
+
                     let totalPushed = 0;
                     for (let i = 0; i < SYSTEM_TABLES.length; i++) {
                         const t = SYSTEM_TABLES[i];
                         const records = parsed.tables[t.id] || [];
                         const pct = Math.round(((i + 1) / SYSTEM_TABLES.length) * 100);
-                        
-                        statusTxt.innerHTML = `<i class="fa-solid fa-cloud-arrow-up fa-bounce text-blue-600 ml-1"></i> تحديث جدول [${t.label}] في سوبابيز...`;
+
+                        statusTxt.innerHTML = `<i class="fa-solid fa-cloud-arrow-up fa-bounce text-rose-600 ml-1"></i> تحديث جدول [${t.label}] في سوبابيز...`;
                         percentTxt.innerText = `${pct}%`;
                         pBar.style.width = `${pct}%`;
 
@@ -915,86 +1400,37 @@
                             const cleanRecords = records.map(item => {
                                 const clean = { ...item };
                                 if (t.id === 'contract_teachers' && typeof clean.id === 'number') delete clean.id;
+                                if (t.id === 'students') {
+                                    delete clean.internal_key;
+                                    delete clean.age_day;
+                                    delete clean.age_month;
+                                    delete clean.age_year;
+                                    delete clean.is_class_transferred;
+                                }
                                 return clean;
                             });
 
                             const chunkSize = 200;
                             for (let j = 0; j < cleanRecords.length; j += chunkSize) {
                                 const chunk = cleanRecords.slice(j, j + chunkSize);
-                                const { error } = await sbClient.from(t.id).upsert(chunk, { onConflict: t.conflict });
+                                const { error } = await cloudClient.from(t.id).upsert(chunk, { onConflict: t.conflict });
                                 if (error) throw new Error(`خطأ في رفع جدول ${t.label}: ${error.message}`);
                             }
                             totalPushed += records.length;
                         }
                     }
 
-                    localStorage.setItem('ZEZO_APP_MODE', 'online');
                     const nowStr = new Date().toLocaleString('ar-EG');
-                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', nowStr + ' (تحديث سحابي)');
+                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', nowStr + ' (استعادة طوارئ سحابية)');
 
                     await refreshLiveStats();
                     await loadFrozenTeachers();
-                    showAlert(`🚀 تم تحديث قاعدة بيانات سوبابيز السحابية بنجاح (${totalPushed} سجل).`);
-
+                    if (ZezoDB.isLocal()) await refreshLocalSyncPanel();
+                    showAlert(`🚀 تم تنفيذ استعادة الطوارئ بنجاح (${totalPushed} سجل).`);
                 } catch (err) {
-                    showAlert(`❌ فشل تحديث السحابة: ${err.message}`, false);
+                    showAlert(`❌ فشل استعادة الطوارئ للسحابة: ${escapeHtml(err.message)}`, false);
                 } finally {
                     setTimeout(() => progressBox.classList.add('hidden'), 3000);
-                    event.target.value = '';
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        // ================= 3. استيراد وتفعيل العمل محلياً =================
-        async function handleImportLocalFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const progressBox = document.getElementById('syncProgressBox');
-            const statusTxt = document.getElementById('syncStatusText');
-            const percentTxt = document.getElementById('syncPercent');
-            const pBar = document.getElementById('syncProgressBar');
-
-            progressBox.classList.remove('hidden');
-            statusTxt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-600 ml-1"></i> فحص ملف الباك أب...`;
-            percentTxt.innerText = `10%`;
-            pBar.style.width = `10%`;
-
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed.app || !parsed.tables) {
-                        throw new Error("ملف النسخ الاحتياطي غير صالح!");
-                    }
-
-                    let importedCount = 0;
-                    for (let i = 0; i < SYSTEM_TABLES.length; i++) {
-                        const t = SYSTEM_TABLES[i];
-                        const records = parsed.tables[t.id] || [];
-                        const pct = Math.round(((i + 1) / SYSTEM_TABLES.length) * 100);
-                        
-                        statusTxt.innerHTML = `<i class="fa-solid fa-laptop-file text-amber-600 ml-1"></i> تهيئة جدول [${t.label}] محلياً...`;
-                        percentTxt.innerText = `${pct}%`;
-                        pBar.style.width = `${pct}%`;
-
-                        await saveTableToIndexedDB(t.id, records);
-                        importedCount += records.length;
-                    }
-
-                    localStorage.setItem('ZEZO_APP_MODE', 'offline');
-                    const syncDate = parsed.arabic_date || new Date().toLocaleString('ar-EG');
-                    localStorage.setItem('ZEZO_LAST_SYNC_DATE', syncDate + ' (محلي)');
-
-                    await refreshLiveStats();
-                    await loadFrozenTeachers();
-                    showAlert(`✅ تم استيراد (${importedCount}) سجل بنجاح! تم تفعيل وضع الأوفلاين.`);
-
-                } catch (err) {
-                    showAlert(`❌ فشل استيراد الملف محلياً: ${err.message}`, false);
-                } finally {
-                    setTimeout(() => progressBox.classList.add('hidden'), 2500);
                     event.target.value = '';
                 }
             };
@@ -1042,16 +1478,7 @@
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...`;
 
             try {
-                let adminRole = null;
-                const mode = getAppMode();
-
-                if (mode === 'offline') {
-                    const roles = await getTableFromIndexedDB('system_roles');
-                    adminRole = roles.find(r => r.role_key === 'super_admin');
-                } else {
-                    const { data } = await sbClient.from('system_roles').select('*').eq('role_key', 'super_admin').maybeSingle();
-                    adminRole = data;
-                }
+                const { data: adminRole } = await sbClient.from('system_roles').select('*').eq('role_key', 'super_admin').maybeSingle();
 
                 const enteredHash = await cryptoHashSHA256(enteredPass);
                 const localAdminPass = localStorage.getItem('zezo_plain_super_admin') || '';
@@ -1068,17 +1495,12 @@
                 }
 
                 if (isMatch) {
-                    let allRoles = [];
-                    if (mode === 'offline') {
-                        allRoles = await getTableFromIndexedDB('system_roles');
-                    } else {
-                        const { data } = await sbClient.from('system_roles').select('*');
-                        allRoles = data || [];
-                    }
+                    const { data } = await sbClient.from('system_roles').select('*');
+                    const allRoles = data || [];
 
                     allRoles.forEach(r => {
                         const plain = r.plain_password || localStorage.getItem('zezo_plain_' + r.role_key) || '';
-                        
+
                         let targetInput = null;
                         if (r.role_key === 'super_admin') targetInput = document.getElementById('pass_super_admin');
                         if (r.role_key === 'student_affairs') targetInput = document.getElementById('pass_student_affairs');
@@ -1117,7 +1539,7 @@
         async function saveAllRoles() {
             const btn = document.getElementById('btnSave');
             const btnText = document.getElementById('btnSaveText');
-            
+
             const adminPassInput = document.getElementById('pass_super_admin').value.trim();
             if (!adminPassInput) {
                 showAlert(`⚠️ يجب إدخال كلمة مرور (المدير العام) لحفظ وتأمين باقي الصلاحيات بها!`, false);
@@ -1137,7 +1559,6 @@
             ];
 
             let savedRecords = [];
-            const mode = getAppMode();
 
             try {
                 for (const item of rolesConfig) {
@@ -1168,17 +1589,12 @@
                 }
 
                 if (savedRecords.length > 0) {
-                    if (mode === 'online') {
-                        const { error } = await sbClient.from('system_roles').upsert(savedRecords, { onConflict: 'role_key' });
-                        if (error) throw error;
-                    }
+                    const { error } = await sbClient.from('system_roles').upsert(savedRecords, { onConflict: 'role_key' });
+                    if (error) throw error;
 
-                    const db = await openIndexedDB();
-                    const tx = db.transaction('system_roles', 'readwrite');
-                    savedRecords.forEach(r => tx.objectStore('system_roles').put(r));
-                    
                     localStorage.setItem('zezo_plain_super_admin', adminPassInput);
-                    showAlert(`✅ تم حفظ وتحديث (${savedRecords.length}) صلاحيات بنجاح وفق النمط [${mode}].`);
+                    showAlert(`✅ تم حفظ وتحديث (${savedRecords.length}) صلاحيات بنجاح وفق النمط [${ZezoDB.getMode()}].`);
+                    if (ZezoDB.isLocal()) await refreshLocalSyncPanel();
                 } else {
                     showAlert(`ℹ️ أدخل كلمة مرور في أي خانة أولاً لحفظها.`, false);
                 }

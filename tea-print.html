@@ -14,6 +14,7 @@
     
     <!-- مكتبات Supabase & html2canvas & SheetJS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="zezo-db.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -582,12 +583,7 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://xgsyktjoerrymqoutqcb.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc3lrdGpvZXJyeW1xb3V0cWNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NzI2OTUsImV4cCI6MjA5OTA0ODY5NX0.fVdQnU8lQnacNzDTNXtAODbV3Jbgq5ACg5KIw0HFYLM";
-        const sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const DB_NAME = "MR_ZEZO_SCHOOL_OFFLINE_DB";
-        const DB_VERSION = 2;
+        const sbClient = ZezoDB.getClient();
         const IMPEDIMENTS_CAPSULE_ID = "teachers_exam_impediments";
         const SETTINGS_STORAGE_KEY = "ZEZO_TEA_PRINT_IMP_SETTINGS_V4";
 
@@ -738,114 +734,55 @@
             return deg || cadre || "معلم";
         }
 
-        function openLocalDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('teachers')) db.createObjectStore('teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('contract_teachers')) db.createObjectStore('contract_teachers', { keyPath: 'nid' });
-                    if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'code' });
-                    if (!db.objectStoreNames.contains('system_capsules')) db.createObjectStore('system_capsules', { keyPath: 'id' });
-                };
-            });
-        }
-
         const ZezoEngine = {
-            getMode: () => localStorage.getItem('ZEZO_APP_MODE') || 'online',
-
-            async readLocalStore(storeName) {
-                try {
-                    const db = await openLocalDB();
-                    if (!db.objectStoreNames.contains(storeName)) return [];
-                    return await new Promise((resolve) => {
-                        const tx = db.transaction(storeName, 'readonly');
-                        const req = tx.objectStore(storeName).getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => resolve([]);
-                    });
-                } catch (e) { return []; }
-            },
-
             async getCapsule(id) {
-                if (this.getMode() === 'offline') {
-                    const all = await this.readLocalStore('system_capsules');
-                    const found = all.find(x => x.id === id);
-                    return found ? found.data : null;
-                } else {
-                    const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
-                    return data ? data.data : null;
-                }
+                const { data } = await sbClient.from('system_capsules').select('data').eq('id', id).maybeSingle();
+                return data ? data.data : null;
             },
 
             async saveCapsule(capsuleId, payload) {
-                try {
-                    const db = await openLocalDB();
-                    if (db.objectStoreNames.contains('system_capsules')) {
-                        await new Promise((resolve, reject) => {
-                            const tx = db.transaction('system_capsules', 'readwrite');
-                            tx.objectStore('system_capsules').put({ id: capsuleId, data: payload });
-                            tx.oncomplete = () => resolve(true);
-                            tx.onerror = () => reject(tx.error);
-                        });
-                    }
-                } catch (e) { console.warn(e); }
-
-                if (this.getMode() !== 'offline') {
-                    let { error } = await sbClient.from('system_capsules').upsert({
-                        id: capsuleId,
-                        data: payload,
-                        updatedat: new Date().toLocaleString('ar-EG')
-                    }, { onConflict: 'id' });
-                    if (error) {
-                        const res2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
-                        if (res2.error) throw res2.error;
-                    }
+                let { error } = await sbClient.from('system_capsules').upsert({
+                    id: capsuleId,
+                    data: payload,
+                    updatedat: new Date().toLocaleString('ar-EG')
+                }, { onConflict: 'id' });
+                if (error) {
+                    const res2 = await sbClient.from('system_capsules').upsert({ id: capsuleId, data: payload }, { onConflict: 'id' });
+                    if (res2.error) throw res2.error;
                 }
                 return true;
             },
 
             async getTable(tableName) {
-                if (this.getMode() === 'offline') {
-                    return await this.readLocalStore(tableName);
-                } else {
-                    const { data, error } = await sbClient.from(tableName).select('*');
-                    if (error) throw error;
-                    return data || [];
-                }
+                const { data, error } = await sbClient.from(tableName).select('*');
+                if (error) throw error;
+                return data || [];
             },
 
             async getAllStudents() {
-                if (this.getMode() === 'offline') {
-                    return await this.readLocalStore('students');
-                } else {
-                    let allData = [];
-                    let start = 0;
-                    const step = 1000;
-                    let hasMore = true;
-                    while (hasMore) {
-                        const { data, error } = await sbClient
-                            .from('students')
-                            .select('code, name, nid, grade, class, transfer_type')
-                            .range(start, start + step - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        allData = allData.concat(data);
-                        start += step;
-                        if (data.length < step) hasMore = false;
-                    }
-                    return allData;
+                let allData = [];
+                let start = 0;
+                const step = 1000;
+                let hasMore = true;
+                while (hasMore) {
+                    const { data, error } = await sbClient
+                        .from('students')
+                        .select('code, name, nid, grade, class, transfer_type')
+                        .range(start, start + step - 1);
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
+                    allData = allData.concat(data);
+                    start += step;
+                    if (data.length < step) hasMore = false;
                 }
+                return allData;
             }
         };
 
         window.addEventListener('DOMContentLoaded', async () => {
             loadSavedSettings();
-            const mode = ZezoEngine.getMode();
             const badge = document.getElementById('mode-badge');
-            if (mode === 'offline') {
+            if (ZezoDB.isLocal()) {
                 badge.className = "text-xs px-3.5 py-1.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-black flex items-center gap-1.5 shadow-sm";
                 badge.innerHTML = '<i class="fa-solid fa-laptop"></i> وضع محلي (أوفلاين)';
             } else {
